@@ -64,4 +64,4 @@ Dev environment: `dev/docker-compose.yml` (NC 34 and 35, PostgreSQL, Redis). Sec
 generated into `dev/secrets/` (git-ignored).
 
 Publishing: [docs/PUBLISHING.md](docs/PUBLISHING.md). Vulnerabilities: [SECURITY.md](SECURITY.md).
-License: AGPL-3.0-or-later; fonts and icons: [LICENSES](LICENSES), [themes/FONTS.md](themes/FONTS.md).
+License: AGPL-3.0-or-later. Bundled libraries (AGPL, GPL, MIT, ISC, Apache-2.0) are named next to each built file in `js/*.license`; license texts, fonts and icons: [LICENSES](LICENSES), [themes/FONTS.md](themes/FONTS.md).

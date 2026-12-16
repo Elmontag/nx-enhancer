@@ -4,14 +4,17 @@
 # make build     – clean production build of js/ and css/
 # make test      – Vitest + PHP tests (needs the dev containers) + l10n check
 # make appstore  – build/artifacts/nxenhancer.tar.gz for the Nextcloud App Store
+# make sign       – signs the files in that package (appinfo/signature.json) and prints the signature
+#                  for the App Store; needs CERT_DIR with nxenhancer.key and nxenhancer.crt
 # make test-store – puts that package into the test store (tools/appstore-server), needs STORE_URL and CERT_DIR
 # make l10n      – regenerate l10n/ from tools/l10n/de.py
 
 app_name := nxenhancer
 build_dir := build/artifacts
+sign_image = nextcloud:35-apache
 compose := docker compose -f dev/docker-compose.yml
 
-.PHONY: build test l10n appstore test-store clean
+.PHONY: build test l10n appstore sign test-store clean
 
 build:
 	npm ci --no-audit --no-fund
@@ -36,6 +39,15 @@ appstore: l10n build
 	rm -rf $(build_dir)/$(app_name)/themes/src
 	tar --sort=name --owner=0 --group=0 --numeric-owner -czf $(build_dir)/$(app_name).tar.gz -C $(build_dir) $(app_name)
 	@echo "→ $(build_dir)/$(app_name).tar.gz"
+
+sign:
+	@test -n "$(CERT_DIR)" || { echo "usage: make sign CERT_DIR=…"; exit 1; }
+	docker run --rm --network none --user $$(id -u):$$(id -g) --entrypoint sh \
+		-v $(abspath $(build_dir)/$(app_name)):/app -v $(abspath $(CERT_DIR)):/cert:ro $(sign_image) -c \
+		'cp -r /usr/src/nextcloud /tmp/nc && cd /tmp/nc && php occ integrity:sign-app --path=/app --privateKey=/cert/$(app_name).key --certificate=/cert/$(app_name).crt'
+	test -s $(build_dir)/$(app_name)/appinfo/signature.json
+	tar --sort=name --owner=0 --group=0 --numeric-owner -czf $(build_dir)/$(app_name).tar.gz -C $(build_dir) $(app_name)
+	@openssl dgst -sha512 -sign $(CERT_DIR)/$(app_name).key $(build_dir)/$(app_name).tar.gz | openssl base64
 
 test-store:
 	@test -n "$(STORE_URL)" -a -n "$(CERT_DIR)" || { echo "usage: make test-store STORE_URL=https://… CERT_DIR=…"; exit 1; }

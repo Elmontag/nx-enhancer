@@ -159,7 +159,7 @@ function records<T>(k: string): T[] {
 				<label for="nxe-max-pinned" class="nxe-setting__label">{{ t('Maximum number of pinned apps') }}</label>
 				<input
 					id="nxe-max-pinned"
-					class="nxe-select nxe-select--num"
+					class="nxe-select nxe-select--number"
 					type="number"
 					min="3"
 					max="30"

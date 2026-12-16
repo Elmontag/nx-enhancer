@@ -54,7 +54,7 @@ Works with apps it has never seen: rail, palette, shortcuts and media handling a
 
 Funktioniert mit Apps, die es nie gesehen hat: Leiste, Palette, Lesezeichen und Medien sind allgemein gehalten.]]></description>
 	<version>1.2.0</version>
-	<licence>agpl</licence>
+	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/Elmontag">Ludwig Montag</author>
 	<namespace>NxEnhancer</namespace>
 	<types>

@@ -62,7 +62,7 @@
 	font: inherit;
 	max-width: 100%;
 
-	&--num { width: 100px; }
+	&--number { width: 100px; }
 	&:focus-visible { border-color: var(--color-primary-element); outline: none; }
 }
 

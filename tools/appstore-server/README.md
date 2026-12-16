@@ -10,6 +10,7 @@ trying the installation and updates on test instances before something goes to t
 ```sh
 tools/appstore-server/test-cert.sh ~/.nextcloud/certificates/nxenhancer-test   # once
 make appstore
+make sign CERT_DIR=~/.nextcloud/certificates/nxenhancer-test
 make test-store STORE_URL=https://store.example.org CERT_DIR=~/.nextcloud/certificates/nxenhancer-test
 docker compose -f tools/appstore-server/docker-compose.yml up -d               # 127.0.0.1:8833
 ```

@@ -24,4 +24,6 @@ tools/appstore-server/public/
 __pycache__/
 tools/l10n/strings.json
 .claude/
+.nextcloud/certificates/
+.nextcloud/
 /cert/
