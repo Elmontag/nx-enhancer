@@ -1,10 +1,10 @@
 node_modules/
-vendor/
+/vendor/
 # built by "npm run build"; releases contain them
-js/
-css/
-build/
-coverage/
+/js/
+/css/
+/build/
+/coverage/
 # local secrets and settings
 dev/secrets/
 .env
@@ -24,4 +24,4 @@ tools/appstore-server/public/
 __pycache__/
 tools/l10n/strings.json
 .claude/
-cert/
+/cert/
