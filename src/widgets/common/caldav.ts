@@ -1,0 +1,263 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import { calendarObject, completeTodo, component, date, dateStamp, escapeText, prop, text, utcStamp } from '../today/ics'
+import { uid } from './context'
+import { forget, shared } from './sources'
+import { dav, encodePath } from '@/shared/api'
+
+const DAV = 'DAV:'
+const CAL = 'urn:ietf:params:xml:ns:caldav'
+
+export interface Calendar {
+	href: string
+	key: string
+	name: string
+	color: string
+	comps: string[]
+	enabled: boolean
+	writable: boolean
+	generated: boolean
+}
+
+export interface CalEvent {
+	id: string
+	title: string
+	start: Date
+	end: Date
+	allDay: boolean
+	location: string
+	/** link to join (Talk, or another https meeting link from the event) */
+	link: string | null
+	calendar: Calendar
+}
+
+export interface CalTask {
+	href: string
+	etag: string | null
+	title: string
+	due: Date | null
+	calendar: Calendar
+}
+
+/**
+ *
+ * @param s
+ */
+function xml(s: string): Document {
+	return new DOMParser().parseFromString(s, 'application/xml')
+}
+const tags = (n: ParentNode & { getElementsByTagNameNS: Document['getElementsByTagNameNS'] }, ns: string, name: string) => [...n.getElementsByTagNameNS(ns, name)]
+const textOf = (n: Element, ns: string, name: string) => n.getElementsByTagNameNS(ns, name)[0]?.textContent ?? ''
+
+/** The user's calendars and task lists, as CalDAV lists them (with the user's own rights). */
+export function calendars(): Promise<Calendar[]> {
+	return shared('calendars', () => {
+		const body = '<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:x="http://apple.com/ns/ical/" xmlns:o="http://owncloud.org/ns"><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/><x:calendar-color/><o:calendar-enabled/><d:current-user-privilege-set/></d:prop></d:propfind>'
+		return dav('PROPFIND', '/calendars/' + encodePath(uid()) + '/', body, { Depth: '1', 'Content-Type': 'application/xml' }).then((r) => {
+			return tags(xml(r.text), DAV, 'response').map((res) => {
+				const href = textOf(res, DAV, 'href')
+				const isCal = res.getElementsByTagNameNS(CAL, 'calendar').length > 0
+				if (!isCal) {
+					return null
+				}
+				const privs = tags(res, DAV, 'privilege').map((p) => p.firstElementChild?.localName ?? '')
+				const key = href.replace(/\/+$/, '').split('/').pop() ?? href
+				const cal: Calendar = {
+					href,
+					key,
+					name: textOf(res, DAV, 'displayname') || key,
+					color: /^#[0-9a-f]{6}/i.exec(textOf(res, 'http://apple.com/ns/ical/', 'calendar-color'))?.[0] ?? '',
+					comps: tags(res, CAL, 'comp').map((c) => c.getAttribute('name') ?? ''),
+					enabled: textOf(res, 'http://owncloud.org/ns', 'calendar-enabled') !== '0',
+					writable: privs.some((p) => p === 'write' || p === 'write-content' || p === 'all'),
+					generated: /app-generated--/.test(href),
+				}
+				return cal
+			}).filter((c): c is Calendar => !!c)
+		})
+	})
+}
+
+/**
+ *
+ */
+export function resetCalendars(): void {
+	forget('calendars')
+}
+
+/**
+ * Path below /remote.php/dav for a CalDAV href.
+ *
+ * @param href href as the server returns it
+ */
+export function davPath(href: string): string {
+	// hrefs come as /remote.php/dav/calendars/…; dav() expects the part after /remote.php/dav
+	const i = href.indexOf('/remote.php/dav')
+	return i >= 0 ? href.slice(i + '/remote.php/dav'.length) : href
+}
+
+/**
+ * calendar-query REPORT on one calendar.
+ *
+ * @param cal calendar
+ * @param comp component to return
+ * @param filter inner comp-filter XML
+ * @param expand expand recurrences in this range, or null for the stored objects
+ */
+export async function query(cal: Calendar, comp: 'VEVENT' | 'VTODO', filter: string, expand: [Date, Date] | null): Promise<Array<{ href: string, etag: string | null, data: string }>> {
+	const exp = expand ? `<c:expand start="${utcStamp(expand[0])}" end="${utcStamp(expand[1])}"/>` : ''
+	const body = `<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data>${exp}</c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="${comp}">${filter}</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`
+	const r = await dav('REPORT', davPath(cal.href), body, { Depth: '1', 'Content-Type': 'application/xml' })
+	return tags(xml(r.text), DAV, 'response').map((res) => ({
+		href: textOf(res, DAV, 'href'),
+		etag: textOf(res, DAV, 'getetag') || null,
+		data: textOf(res, CAL, 'calendar-data'),
+	})).filter((x) => x.data)
+}
+
+/**
+ *
+ * @param from
+ * @param to
+ * @param shown
+ */
+export async function events(from: Date, to: Date, shown: (c: Calendar) => boolean): Promise<CalEvent[]> {
+	const list = (await calendars()).filter((c) => c.comps.includes('VEVENT') && shown(c))
+	const range = `<c:time-range start="${utcStamp(from)}" end="${utcStamp(to)}"/>`
+	const results = await Promise.all(list.map((c) => query(c, 'VEVENT', range, [from, to]).then((r) => r.map((x) => ({ ...x, c }))).catch(() => [])))
+	const out: CalEvent[] = []
+	for (const r of results.flat()) {
+		// with <expand>, every instance is its own VEVENT
+		const raw = r.data
+		let rest = raw
+		let idx = 0
+		while (rest.includes('BEGIN:VEVENT')) {
+			const props = component(rest, 'VEVENT')
+			rest = rest.slice(rest.indexOf('END:VEVENT') + 10)
+			if (!props) {
+				break
+			}
+			const s = date(prop(props, 'DTSTART'))
+			if (!s) {
+				continue
+			}
+			const e = date(prop(props, 'DTEND'))
+			const end = e?.date ?? new Date(s.date.getTime() + (s.allDay ? 86400000 : 3600000))
+			if (end <= from || s.date >= to) {
+				continue
+			}
+			out.push({
+				id: r.href + '#' + idx++,
+				title: text(prop(props, 'SUMMARY')?.value) || '…',
+				start: s.date,
+				end,
+				allDay: s.allDay,
+				location: text(prop(props, 'LOCATION')?.value),
+				link: meetingLink([prop(props, 'URL')?.value, text(prop(props, 'LOCATION')?.value), text(prop(props, 'DESCRIPTION')?.value)]),
+				calendar: r.c,
+			})
+		}
+	}
+	return out.sort((a, b) => +a.start - +b.start)
+}
+
+/**
+ * Finds a link to join a meeting in the event: a Talk room of this instance first,
+ * otherwise the first https link. Only https (or this instance) is ever returned.
+ *
+ * @param fields
+ */
+export function meetingLink(fields: Array<string | undefined>): string | null {
+	const urls = fields.flatMap((f) => String(f ?? '').match(/https?:\/\/[^\s<>"')]+/g) ?? [])
+	const here = window.location.origin
+	const talk = urls.find((u) => u.startsWith(here + '/') && /\/call\/[a-z0-9]{4,}/i.test(u))
+	if (talk) {
+		return talk
+	}
+	return urls.find((u) => u.startsWith('https://')) ?? null
+}
+
+/**
+ *
+ * @param shown
+ */
+export async function openTasks(shown: (c: Calendar) => boolean): Promise<CalTask[]> {
+	const list = (await calendars()).filter((c) => c.comps.includes('VTODO') && !c.generated && shown(c))
+	const filter = '<c:prop-filter name="COMPLETED"><c:is-not-defined/></c:prop-filter>'
+	const results = await Promise.all(list.map((c) => query(c, 'VTODO', filter, null).then((r) => r.map((x) => ({ ...x, c }))).catch(() => [])))
+	const out: CalTask[] = []
+	for (const r of results.flat()) {
+		const props = component(r.data, 'VTODO')
+		if (!props || /^(COMPLETED|CANCELLED)$/i.test(prop(props, 'STATUS')?.value ?? '')) {
+			continue
+		}
+		out.push({ href: r.href, etag: r.etag, title: text(prop(props, 'SUMMARY')?.value) || '…', due: date(prop(props, 'DUE'))?.date ?? null, calendar: r.c })
+	}
+	return out
+}
+
+/**
+ *
+ * @param t
+ */
+export async function completeTask(t: CalTask): Promise<void> {
+	const r = await dav('GET', davPath(t.href))
+	await dav('PUT', davPath(t.href), completeTodo(r.text), { 'Content-Type': 'text/calendar; charset=utf-8', 'If-Match': r.etag ?? t.etag ?? '*' })
+}
+
+/**
+ * A task list for people who never opened Tasks: created in their own calendar
+ * home, exactly as the Tasks app would do it.
+ *
+ * @param name
+ */
+export async function ensureTaskList(name: string): Promise<Calendar> {
+	const own = (await calendars()).filter((c) => c.writable && !c.generated && c.comps.includes('VTODO'))
+	if (own.length) {
+		return own[0]!
+	}
+	const slug = 'tasks-' + Math.random().toString(36).slice(2, 8)
+	const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+	const body = `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:displayname>${esc(name)}</d:displayname><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></c:mkcalendar>`
+	await dav('MKCALENDAR', '/calendars/' + encodePath(uid()) + '/' + slug + '/', body, { 'Content-Type': 'application/xml' })
+	resetCalendars()
+	const created = (await calendars()).find((c) => c.key === slug)
+	if (!created) {
+		throw new Error('task list not created')
+	}
+	return created
+}
+
+/**
+ *
+ */
+function newId(): string {
+	return (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).toUpperCase()
+}
+
+/**
+ *
+ * @param cal
+ * @param comp
+ * @param title
+ * @param at
+ * @param allDay
+ */
+export async function createItem(cal: Calendar, comp: 'VEVENT' | 'VTODO', title: string, at: Date | null, allDay: boolean): Promise<void> {
+	const id = newId()
+	const lines = ['UID:' + id, 'DTSTAMP:' + utcStamp(new Date()), 'CREATED:' + utcStamp(new Date()), 'SUMMARY:' + escapeText(title)]
+	if (comp === 'VEVENT') {
+		const start = at ?? new Date()
+		if (allDay) {
+			lines.push('DTSTART;VALUE=DATE:' + dateStamp(start), 'DTEND;VALUE=DATE:' + dateStamp(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)))
+		} else {
+			lines.push('DTSTART:' + utcStamp(start), 'DTEND:' + utcStamp(new Date(start.getTime() + 3600000)))
+		}
+	} else if (at) {
+		lines.push(allDay ? 'DUE;VALUE=DATE:' + dateStamp(at) : 'DUE:' + utcStamp(at))
+	}
+	await dav('PUT', davPath(cal.href).replace(/\/?$/, '/') + id + '.ics', calendarObject(comp, lines), { 'Content-Type': 'text/calendar; charset=utf-8', 'If-None-Match': '*' })
+}

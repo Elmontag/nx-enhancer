@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Development instances: Nextcloud 34 (port 8840) and 35 (port 8841), reachable from this computer only.
+# To put a reverse proxy with a name of your own before Nextcloud 34, create dev/.env (git-ignored):
+#   NXE_DEV_HOST=cloud.example.org
+#   NXE_DEV_PROTO=https
+name: nxe-dev
+
+x-nc: &nc
+  restart: unless-stopped
+  depends_on: [db, redis]
+  secrets: [db, admin]
+  environment: &ncenv
+    POSTGRES_HOST: db
+    POSTGRES_USER: nextcloud
+    POSTGRES_PASSWORD_FILE: /run/secrets/db
+    REDIS_HOST: redis
+    NEXTCLOUD_ADMIN_USER: admin
+    NEXTCLOUD_ADMIN_PASSWORD_FILE: /run/secrets/admin
+    PHP_MEMORY_LIMIT: 1G
+    PHP_UPLOAD_LIMIT: 4G
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    secrets: [db]
+    environment:
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD_FILE: /run/secrets/db
+      POSTGRES_DB: nc34
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  nc34:
+    <<: *nc
+    image: nextcloud:34-apache
+    environment:
+      <<: *ncenv
+      POSTGRES_DB: nc34
+      NEXTCLOUD_TRUSTED_DOMAINS: ${NXE_DEV_HOST:-localhost} localhost 127.0.0.1
+      OVERWRITEPROTOCOL: ${NXE_DEV_PROTO:-http}
+      OVERWRITEHOST: ${NXE_DEV_HOST:-127.0.0.1:8840}
+      OVERWRITECLIURL: ${NXE_DEV_PROTO:-http}://${NXE_DEV_HOST:-127.0.0.1:8840}
+      TRUSTED_PROXIES: 172.16.0.0/12 192.168.0.0/16 10.0.0.0/8 127.0.0.1
+    ports: ["127.0.0.1:8840:80"]
+    volumes:
+      - nc34:/var/www/html
+      - ..:/var/www/html/custom_apps/nxenhancer:ro
+
+  nc35:
+    <<: *nc
+    image: nextcloud:35-apache
+    environment:
+      <<: *ncenv
+      POSTGRES_DB: nc35
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1
+    ports: ["127.0.0.1:8841:80"]
+    volumes:
+      - nc35:/var/www/html
+      - ..:/var/www/html/custom_apps/nxenhancer:ro
+
+secrets:
+  db: { file: ./secrets/db }
+  admin: { file: ./secrets/admin }
+
+volumes:
+  db: {}
+  nc34: {}
+  nc35: {}

@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+// Phones: the rail becomes a bar at the bottom with the first apps and "all apps"
+@include narrow {
+	@include rail {
+		--header-height: 0px;
+		--nxe-strip: 0px;
+		#header {
+			inset: auto 0 0 0;
+			width: 100%;
+			height: calc(60px + env(safe-area-inset-bottom, 0px));
+			padding: 0 8px env(safe-area-inset-bottom, 0px);
+			flex-direction: row;
+			background: var(--color-background-plain, var(--color-main-background));
+			box-shadow: inset 0 1px 0 var(--nxe-ink-line);
+			z-index: 2000;
+			:is(.header-start, .header-end) { flex-direction: row; width: auto; }
+			.header-start { flex: 1; min-width: 0; overflow: hidden !important; }
+			.header-end { flex: none; gap: 0; }
+			.header-end > * { width: 40px; min-height: 40px; }
+			#nextcloud { display: none !important; }
+			.header-menu__wrapper { inset: auto 8px calc(68px + env(safe-area-inset-bottom, 0px)) 8px !important; width: auto !important; }
+		}
+		> :is(#content, #content-vue) {
+			margin: 8px !important;
+			width: calc(100% - 16px) !important;
+			height: calc(100% - 76px - var(--nxe-strip) - env(safe-area-inset-bottom, 0px)) !important;
+		}
+		// Sidebars fill the frame instead of the screen width
+		:is(#content, #content-vue) .app-sidebar {
+			width: 100% !important;
+			min-width: 0 !important;
+			max-width: 100% !important;
+			left: 0 !important;
+			right: 0 !important;
+		}
+		// Open navigation: a drawer over the dimmed content
+		// @nc-compat 34-35: NcAppNavigation toggles .app-navigation--close or, in newer library versions, --closed; every app brings its own version
+		:is(#content, #content-vue) .app-navigation:not(.app-navigation--close, .app-navigation--closed) {
+			z-index: 1500;
+			width: min(320px, calc(100% - 56px)) !important;
+			box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45), 8px 0 24px rgba(0, 0, 0, .25) !important;
+		}
+	}
+	.nxe-rail, .nxe-rail__list { flex-direction: row; gap: 2px; overflow: visible; width: auto; }
+	.nxe-rail a.nxe-rail__item:nth-of-type(n+5) { display: none; }
+	.nxe-rail__item { width: 40px !important; height: 40px !important; }
+	.nxe-rail__item.is-active::before { left: 50%; top: auto; bottom: -6px; margin: 0 0 0 -2px; }
+	.nxe-rail__sep { width: 1px; height: 24px; margin: 0 4px; }
+	// shortcuts are in the list of all apps here, so their separator goes as well
+	.nxe-rail__sep--inner { display: none; }
+	#nxe-toasts { left: 8px; right: 8px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+	// the mini player takes a strip above the bar
+	.nxe-has-strip #{$page} { --nxe-strip: 64px !important; }
+	.nxe-has-strip #nxe-toasts { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+}

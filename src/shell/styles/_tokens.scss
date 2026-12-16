@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+// Defined on html and body: Nextcloud puts its theme attributes (data-theme-*) on body,
+// so variables derived from theme colors must be computed there, too.
+#{$on}, #{$on} body {
+	--nxe-rail-w: 64px;
+	--nxe-gap: var(--body-container-margin, 8px);
+	--nxe-ink: var(--theme-rail-ink, var(--color-background-plain-text, #fff));
+	--nxe-ink-muted: color-mix(in srgb, var(--nxe-ink) 64%, transparent);
+	--nxe-ink-hover: color-mix(in srgb, var(--nxe-ink) 9%, transparent);
+	--nxe-ink-active: color-mix(in srgb, var(--nxe-ink) 16%, transparent);
+	--nxe-ink-line: color-mix(in srgb, var(--nxe-ink) 18%, transparent);
+	--nxe-line: var(--theme-hairline, color-mix(in srgb, var(--color-main-text) 12%, transparent));
+	--nxe-dot: var(--theme-dot, var(--color-primary-element));
+	--nxe-ease: cubic-bezier(.2, .7, .2, 1);
+	--nxe-radius: var(--border-radius-large, 12px);
+}

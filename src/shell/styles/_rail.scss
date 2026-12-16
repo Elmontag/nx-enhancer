@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+.nxe-rail-host { display: contents; }
+.nxe-rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 100%;
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 2px 0;
+
+	// Only the pinned apps scroll (short screens); "all apps" always stays visible
+	&__list {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		width: 100%;
+		min-height: 0;
+		flex: 0 1 auto;
+		padding: 2px 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+		&::-webkit-scrollbar { display: none; }
+	}
+}
+.nxe-rail__item {
+	position: relative;
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px !important;
+	height: 44px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 12px !important;
+	background: transparent !important;
+	color: var(--nxe-ink-muted) !important;
+	cursor: pointer;
+	transition: background-color 120ms var(--nxe-ease), color 120ms var(--nxe-ease);
+	&:hover { background: var(--nxe-ink-hover) !important; color: var(--nxe-ink) !important; }
+	&.is-active { background: var(--nxe-ink-active) !important; color: var(--nxe-ink) !important; }
+	// signature: a dot marks the active app
+	&.is-active::before {
+		content: '';
+		position: absolute;
+		left: -8px;
+		top: 50%;
+		width: 4px;
+		height: 4px;
+		margin-top: -2px;
+		border-radius: 2px;
+		background: var(--nxe-dot);
+	}
+	&:focus-visible { outline: 2px solid var(--nxe-ink) !important; outline-offset: 1px; }
+}
+.nxe-rail__sep {
+	flex: none;
+	width: 24px;
+	height: 1px;
+	margin: 6px 0;
+	background: var(--nxe-ink-line);
+}
+.nxe-icon { flex: none; }
+.nxe-icon--mask {
+	display: inline-block;
+	width: var(--nxe-icon-size, 20px);
+	height: var(--nxe-icon-size, 20px);
+	background: currentColor;
+	mask: var(--nxe-icon) center / contain no-repeat;
+}
+// pictures of shared shortcuts: a little larger than line icons, which have air around them
+.nxe-icon--img { width: calc(var(--nxe-icon-size, 20px) + 4px); height: calc(var(--nxe-icon-size, 20px) + 4px); object-fit: contain; border-radius: 4px; }
+.nxe-dot {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 6px;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--nxe-dot);
+}
+.nxe-dot--inline { position: static; display: inline-block; margin-inline-end: 6px; vertical-align: middle; }
+.nxe-badge {
+	position: absolute;
+	top: 3px;
+	right: 1px;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 16px;
+	text-align: center;
+}
+.nxe-menu {
+	position: fixed;
+	z-index: 100001;
+	display: flex;
+	flex-direction: column;
+	min-width: 200px;
+	padding: 4px;
+	border-radius: var(--nxe-radius);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	box-shadow: 0 0 0 1px var(--nxe-line), 0 12px 32px rgba(0, 0, 0, .3);
+	button {
+		display: flex !important;
+		align-items: center;
+		gap: 10px;
+		height: 36px !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 12px !important;
+		border: 0 !important;
+		border-radius: 8px !important;
+		background: transparent !important;
+		color: inherit !important;
+		font: inherit;
+		text-align: start;
+		&:hover:not(:disabled), &:focus-visible { background: var(--color-background-hover) !important; }
+		&:disabled { opacity: .45; }
+	}
+}
+
+// Name on hover: grows out of the icon to the right, over the page, without moving anything.
+// The surface stays until the name is folded back, so the text never stands on the bare scene.
+.nxe-pill {
+	position: fixed;
+	z-index: 10;
+	box-sizing: border-box !important;
+	display: flex !important;
+	align-items: center;
+	width: max-content !important;
+	max-width: var(--nxe-pill);
+	height: var(--nxe-pill) !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 12px !important;
+	background: var(--color-main-background) !important;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, .2), 0 0 0 1px var(--nxe-line) !important;
+	color: var(--color-main-text) !important;
+	font-size: 14px !important;
+	font-weight: 600 !important;
+	text-decoration: none !important;
+	white-space: nowrap;
+	overflow: hidden;
+	cursor: pointer;
+	transition: max-width 200ms ease-out;
+	&.is-open { max-width: 280px; z-index: 11; }
+	&__i { flex: none; display: grid; place-items: center; width: var(--nxe-pill); height: 100%; }
+	&__t { padding-inline-end: 17px; overflow: hidden; text-overflow: ellipsis; }
+	&__n { flex: none; min-width: 20px; margin-inline: -5px 12px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--color-primary-element); color: var(--color-primary-element-text); font-size: 12px; line-height: 20px; text-align: center; }
+	@media (prefers-reduced-motion: reduce) { transition: none; }
+}

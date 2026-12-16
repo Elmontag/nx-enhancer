@@ -1,0 +1,202 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import { MEDIA_HOST_ID } from './store'
+import { safeUrl } from '@/shared/url'
+
+/**
+ * The stage keeps media playing while the user works in other apps in the same tab:
+ * the page that plays stays loaded, and the next page opens in a full-size frame of
+ * the same origin on top of it. Leaving the stage (back to the playing app) just
+ * removes the frame. The frame has exactly the user's rights – it is the same cloud.
+ */
+const STAGE_NAME = 'nxe-stage:'
+let frame: HTMLIFrameElement | null = null
+let hostUrl = ''
+let keepsAddress = false
+let hostTitle = ''
+/** The address of the stage page could not be shown: kept here, so that a reload finds it again. */
+const RETURN_KEY = 'nxe-stage-return'
+
+/**
+ * AngularJS (the Music app) compares the address with its own on every digest and loads the
+ * page anew when it left the app's path – that would end the playback. Such a page keeps its
+ * address while other apps are on the stage.
+ */
+function watchesAddress(): boolean {
+	return 'angular' in window || !!document.querySelector('[ng-app], [data-ng-app], .ng-scope')
+}
+
+/**
+ * After a reload of a page that kept its own address: on to the page that was on the stage.
+ * Returns true if the browser leaves this page.
+ *
+ * @param isPage which addresses are regular pages
+ */
+export function resumeStage(isPage: (href: string) => boolean): boolean {
+	try {
+		const url = safeUrl(sessionStorage.getItem(RETURN_KEY), true)
+		sessionStorage.removeItem(RETURN_KEY)
+		const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+		if (!url || isStaged() || nav?.type !== 'reload' || !isPage(url)) {
+			return false
+		}
+		window.location.replace(url)
+		return true
+	} catch {
+		return false // no session storage
+	}
+}
+
+/**
+ *
+ */
+export function isStaged(): boolean {
+	try {
+		return window.parent !== window && window.name.startsWith(STAGE_NAME) && window.parent.location.origin === window.location.origin
+	} catch {
+		return false
+	}
+}
+
+/** Host id of the page that owns the stage this page runs in. */
+export function stageOwner(): string | null {
+	return isStaged() ? window.name.slice(STAGE_NAME.length) : null
+}
+
+/**
+ *
+ */
+export function stageOpen(): boolean {
+	return !!frame
+}
+
+/**
+ *
+ * @param href
+ */
+export function openStage(href: string): boolean {
+	const url = safeUrl(href, true)
+	if (!url || isStaged()) {
+		return false
+	}
+	if (!frame) {
+		hostUrl = window.location.href
+		hostTitle = document.title
+		keepsAddress = watchesAddress()
+		frame = document.createElement('iframe')
+		frame.id = 'nxe-stage'
+		frame.name = STAGE_NAME + MEDIA_HOST_ID
+		frame.title = document.title
+		frame.addEventListener('load', sync)
+		document.body.appendChild(frame)
+		document.documentElement.classList.add('nxe-staged')
+	}
+	frame.src = url
+	frame.focus()
+	return true
+}
+
+/**
+ *
+ */
+export function closeStage(): void {
+	if (!frame) {
+		return
+	}
+	frame.remove()
+	frame = null
+	document.documentElement.classList.remove('nxe-staged')
+	if (keepsAddress) {
+		// the app went on with its own address and title, e.g. to the next track
+		remember(null)
+	} else {
+		history.replaceState(history.state, '', hostUrl)
+		document.title = hostTitle
+	}
+	(document.querySelector('#nxe-rail [aria-current="page"]') as HTMLElement | null)?.focus()
+}
+
+/** The playing page is no longer needed: continue with the stage page as the real page. */
+export function promoteStage(): void {
+	const href = currentStageUrl()
+	if (href) {
+		window.location.replace(href)
+	}
+}
+
+/**
+ *
+ */
+function currentStageUrl(): string | null {
+	try {
+		return frame?.contentWindow?.location.href ?? null
+	} catch {
+		return null
+	}
+}
+
+/**
+ * Keeps the address of the stage page for a reload.
+ *
+ * @param href address, or null to forget it
+ */
+function remember(href: string | null) {
+	try {
+		if (href) {
+			sessionStorage.setItem(RETURN_KEY, href)
+		} else {
+			sessionStorage.removeItem(RETURN_KEY)
+		}
+	} catch {
+		// no session storage: a reload shows the playing app
+	}
+}
+
+/**
+ * Shows address and title of the stage page in the browser.
+ */
+function sync() {
+	try {
+		const doc = frame?.contentDocument
+		const href = currentStageUrl()
+		if (!doc || !href || new URL(href).origin !== window.location.origin) {
+			return
+		}
+		if (keepsAddress) {
+			remember(href)
+			return
+		}
+		history.replaceState(history.state, '', href)
+		document.title = doc.title
+		new MutationObserver(() => { document.title = doc.title }).observe(doc.querySelector('title') ?? doc.head, { childList: true, characterData: true, subtree: true })
+	} catch {
+		// the frame navigated somewhere we cannot read: leave address and title as they are
+	}
+}
+
+/** Messages from the stage frame to its host page. */
+export function listenToStage(): void {
+	window.addEventListener('message', (e) => {
+		if (e.origin !== window.location.origin || !frame || e.source !== frame.contentWindow) {
+			return
+		}
+		const t = (e.data as { t?: unknown } | null)?.t
+		if (t === 'nxe:stage:close') {
+			closeStage()
+		} else if (t === 'nxe:stage:promote') {
+			promoteStage()
+		}
+	})
+}
+
+/**
+ * Called inside the stage frame.
+ *
+ * @param t
+ */
+export function askHost(t: 'nxe:stage:close' | 'nxe:stage:promote'): void {
+	window.parent.postMessage({ t }, window.location.origin)
+}

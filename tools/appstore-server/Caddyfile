@@ -1,0 +1,24 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	header {
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Content-Security-Policy "default-src 'none'"
+		-Server
+	}
+	# only what a Nextcloud asks for
+	@files path /apps.json /categories.json /discover.json /appapi_apps.json /nxenhancer-*.tar.gz /test-ca.crt
+	handle @files {
+		header /*.json Cache-Control no-cache
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}

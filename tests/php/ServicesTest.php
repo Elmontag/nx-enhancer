@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\NxEnhancer\Tests;
+
+use OCA\NxEnhancer\Config\SettingsService;
+use OCA\NxEnhancer\Service\AccessService;
+use OCA\NxEnhancer\Service\NavigationService;
+use OCA\NxEnhancer\Service\ThemeService;
+use OCP\IGroupManager;
+use OCP\IURLGenerator;
+use OCP\Server;
+
+class ServicesTest extends TestCase {
+	public function testLocalPathAcceptsOnlyThisInstance(): void {
+		$nav = Server::get(NavigationService::class);
+		$m = new \ReflectionMethod($nav, 'localPath');
+		$origin = rtrim(Server::get(IURLGenerator::class)->getAbsoluteURL('/'), '/');
+		self::assertSame('/index.php/apps/files/', $m->invoke($nav, $origin . '/index.php/apps/files/'));
+		self::assertSame('/apps/x/img/a.svg', $m->invoke($nav, '/apps/x/img/a.svg'));
+		foreach (['https://evil.example/', '//evil.example/x', 'javascript:alert(1)', '/a\\b', "/a\nb", '', 'apps/files', $origin . '.evil.example/x'] as $bad) {
+			self::assertSame(null, $m->invoke($nav, $bad), var_export($bad, true));
+		}
+	}
+
+	public function testNavigationEntriesAreSanitized(): void {
+		foreach (Server::get(NavigationService::class)->apps() as $a) {
+			self::assertTrue(preg_match('/^[a-z0-9_.-]{1,64}$/', $a['id']) === 1, $a['id']);
+			self::assertTrue(str_starts_with($a['href'], '/') && !str_starts_with($a['href'], '//'), $a['href']);
+		}
+	}
+
+	public function testThemeTemplatesAreSafeAndVersioned(): void {
+		$themes = Server::get(ThemeService::class);
+		$ids = array_column($themes->templates(), 'id');
+		self::assertTrue(count($ids) >= 5, 'bundled templates');
+		foreach ($ids as $id) {
+			self::assertTrue(preg_match('/^[a-z0-9-]{1,64}$/', $id) === 1);
+			$css = $themes->templateCss($id);
+			self::assertTrue($css !== '' && stripos($css, '@import') === false && preg_match('#url\(\s*["\']?(https?:)?//#i', $css) !== 1, "template $id stays local");
+		}
+		self::assertSame(null, $themes->template('../manifest'));
+		Server::get(SettingsService::class)->setAdmin(['theme_template' => ''], ['theme_template']);
+		$v1 = $themes->version();
+		Server::get(SettingsService::class)->setAdmin(['theme_template' => $ids[0]], ['theme_template']);
+		self::assertTrue($v1 !== $themes->version(), 'version changes with the theme');
+		self::assertTrue($themes->hasTheme());
+	}
+
+	public function testAccessFollowsGroupsAndOptOut(): void {
+		$s = Server::get(SettingsService::class);
+		$access = Server::get(AccessService::class);
+		$u = $this->tempUser();
+		self::assertTrue($access->isEnabledFor($u), 'everyone by default');
+		$groups = Server::get(IGroupManager::class);
+		$gid = 'nxe-test-group-' . bin2hex(random_bytes(3));
+		$g = $groups->createGroup($gid);
+		try {
+			$s->setAdmin(['enabled_groups' => [$gid]], ['enabled_groups']);
+			self::assertTrue(!$access->isEnabledFor($u), 'not in group');
+			$g->addUser($u);
+			self::assertTrue($access->isEnabledFor($u), 'in group');
+			$s->setUser($u->getUID(), ['optout' => true]);
+			self::assertTrue(!$access->isEnabledFor($u), 'opted out');
+			$s->setAdmin(['allow_optout' => false], ['allow_optout']);
+			self::assertTrue($access->isEnabledFor($u), 'opt-out ignored when not allowed');
+			self::assertTrue(!$access->isAdmin($u));
+		} finally {
+			$g->delete();
+		}
+	}
+}

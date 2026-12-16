@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Everything here only applies while the server-rendered <meta name="nxenhancer-shell">
+// is present (removed by the emergency switch). The content lists the active features.
+// Colors, fonts and scenes come from theme variables (--theme-*), with Nextcloud's own
+// variables as fallback: without a theme the shell looks like Nextcloud.
+
+$on: 'html:has(meta[name="nxenhancer-shell"])';
+$rail: 'html:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$page: ':is(#body-user, #body-settings)';
+
+@mixin on { #{$on} { @content; } }
+@mixin rail { #{$rail} #{$page} { @content; } }
+@mixin narrow { @media (max-width: 640px) { @content; } }

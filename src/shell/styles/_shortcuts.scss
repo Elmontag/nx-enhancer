@@ -1,0 +1,23 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+.nxe-rail__sep--inner { margin: 4px 0; }
+.nxe-rail__shortcut { color: var(--nxe-ink-muted); }
+// shared by the administration: a small corner mark
+.nxe-rail__shared {
+	position: absolute;
+	right: 7px;
+	bottom: 7px;
+	width: 6px;
+	height: 6px;
+	border-radius: 1px;
+	background: var(--nxe-ink-muted);
+	transform: rotate(45deg);
+}
+.nxe-rail__label { display: none; }
+.nxe-menu__note {
+	margin: 0;
+	padding: 8px 10px;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}

@@ -1,0 +1,372 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { AppsStore } from '../../apps'
+import type { RailApp } from '../../state'
+import type { ShortcutStore } from '../shortcuts/store'
+import type { MenuItem } from './RailMenu.vue'
+import type { Shortcut } from '@/shared/types'
+
+import { ArrowDown, ArrowUp, LayoutGrid, PinOff, Trash2 } from 'lucide-vue-next'
+import { computed, nextTick, ref } from 'vue'
+import AppIcon from '../../components/AppIcon.vue'
+import MiniPlayer from '../media/MiniPlayer.vue'
+import ShortcutIcon from '../shortcuts/ShortcutIcon.vue'
+import RailMenu from './RailMenu.vue'
+import { routeTo } from '../media/navigate'
+import { media } from '../media/store'
+import { n, t } from '@/shared/l10n'
+
+const props = defineProps<{ store: AppsStore, lineIcons: boolean, names: 'never' | 'hover' | 'always', mediaEnabled: boolean, shortcuts?: ShortcutStore | null }>()
+const emit = defineEmits<{ (e: 'palette'): void }>()
+
+const root = ref<HTMLElement | null>(null)
+const menu = ref<{ label: string, items: MenuItem[], x: number, y: number, focus: string } | null>(null)
+
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K'
+
+/**
+ *
+ * @param app
+ */
+function label(app: RailApp): string {
+	let s = app.name
+	if (app.unread > 0) {
+		s += ' – ' + n('%n unread', '%n unread', app.unread)
+	}
+	if (props.store.isFresh(app.id)) {
+		s += ' – ' + t('new')
+	}
+	return s
+}
+
+/**
+ *
+ * @param e
+ * @param app
+ */
+function onClick(e: MouseEvent, app: RailApp) {
+	const active = app.id === props.store.state.active
+	// Never reload the page that is playing
+	if (active && media.localPlaying) {
+		e.preventDefault()
+		return
+	}
+	if (routeTo(app.href, app.id, e)) {
+		e.preventDefault()
+	}
+}
+
+/**
+ *
+ * @param e
+ */
+function onKey(e: KeyboardEvent) {
+	const items = [...(root.value?.querySelectorAll<HTMLElement>('.nxe-rail__item') ?? [])].filter((x) => x.offsetParent !== null)
+	const i = items.indexOf(document.activeElement as HTMLElement)
+	if (i < 0) {
+		return
+	}
+	const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -999, End: 999 }[e.key]
+	if (step) {
+		e.preventDefault()
+		items[Math.max(0, Math.min(items.length - 1, i + step))]?.focus()
+	}
+}
+
+/**
+ *
+ * @param e
+ */
+function place(e: MouseEvent | KeyboardEvent) {
+	e.preventDefault()
+	const el = e.currentTarget as HTMLElement
+	const r = el.getBoundingClientRect()
+	return { x: r.right + 8, y: r.top, focus: el.dataset.focus ?? '' }
+}
+
+/**
+ *
+ * @param e
+ * @param app
+ */
+function openMenu(e: MouseEvent | KeyboardEvent, app: RailApp) {
+	const index = props.store.state.pinned.indexOf(app.id)
+	const last = props.store.state.pinned.length - 1
+	menu.value = {
+		...place(e),
+		label: app.name,
+		items: [
+			{ label: t('Move up'), icon: ArrowUp, disabled: index <= 0, run: () => props.store.move(app.id, index - 1) },
+			{ label: t('Move down'), icon: ArrowDown, disabled: index >= last, run: () => props.store.move(app.id, index + 1) },
+			{ label: t('Remove from rail'), icon: PinOff, refocus: false, run: () => props.store.unpin(app.id) },
+		],
+	}
+}
+
+/**
+ *
+ * @param e
+ * @param sc
+ */
+function openShortcutMenu(e: MouseEvent | KeyboardEvent, sc: Shortcut) {
+	const sh = props.shortcuts!
+	const own = sh.state.own
+	const index = own.findIndex((x) => x.id === sc.id)
+	menu.value = {
+		...place(e),
+		label: sc.title,
+		items: sc.shared
+			? [{ label: t('Shared with you by your administration') }]
+			: [
+					{ label: t('Move up'), icon: ArrowUp, disabled: index <= 0, run: () => sh.move(sc.id, index - 1) },
+					{ label: t('Move down'), icon: ArrowDown, disabled: index >= own.length - 1, run: () => sh.move(sc.id, index + 1) },
+					{ label: t('Remove shortcut'), icon: Trash2, refocus: false, run: () => sh.remove(sc.id) },
+				],
+	}
+}
+
+/**
+ *
+ * @param refocus
+ */
+async function afterMenu(refocus: boolean) {
+	const focus = menu.value?.focus
+	menu.value = null
+	await nextTick()
+	if (refocus && focus) {
+		root.value?.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focus)}"]`)?.focus()
+	}
+}
+
+/**
+ *
+ * @param e
+ * @param sc
+ */
+function onShortcut(e: MouseEvent, sc: Shortcut) {
+	if (props.shortcuts?.external(sc)) {
+		return // opens in a new tab (target="_blank")
+	}
+	if (routeTo(new URL(sc.url, window.location.href).href, null, e)) {
+		e.preventDefault()
+	}
+}
+// Names on hover: the icon unfolds into a pill with the name. The list of apps scrolls and would cut
+// the pill off, so it is an element of its own, placed over the icon. The last one stays while
+// it folds back, hence one per item instead of a single one that moves.
+interface Pill { key: string, name: string, count: number, top: number, left: number, size: number, open: boolean, app?: RailApp, sc?: Shortcut, el: HTMLElement }
+const FOLD_MS = 220
+const pills = ref<Pill[]>([])
+const tip = (name: string) => props.names === 'hover' ? undefined : name
+
+/**
+ * Unfolds the name of an item.
+ *
+ * @param e pointer or focus event on the item
+ * @param key unique key of the item
+ * @param name name to show
+ * @param more app or shortcut behind the item
+ * @param more.app
+ * @param more.sc
+ */
+function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: { app?: RailApp, sc?: Shortcut } = {}) {
+	const el = e.currentTarget as HTMLElement
+	const pointer = 'pointerType' in e
+	if (props.names !== 'hover' || window.innerWidth <= 640 || (pointer ? e.pointerType !== 'mouse' : !el.matches(':focus-visible'))) {
+		return
+	}
+	for (const p of pills.value) {
+		if (p.key !== key) {
+			fold(p.key)
+		}
+	}
+	const r = el.getBoundingClientRect()
+	const known = pills.value.find((p) => p.key === key)
+	if (known) {
+		Object.assign(known, { top: r.top, left: r.left, open: true })
+		return
+	}
+	pills.value.push({ key, name, count: more.app?.unread ?? 0, top: r.top, left: r.left, size: r.width, open: false, el, ...more })
+	// two frames: the folded state must be painted once before it can grow
+	requestAnimationFrame(() => requestAnimationFrame(() => {
+		const p = pills.value.find((x) => x.key === key)
+		if (p) {
+			p.open = true
+		}
+	}))
+}
+/**
+ * Folds a name back and removes it when that is done.
+ *
+ * @param key key of the item
+ */
+function fold(key: string) {
+	const p = pills.value.find((x) => x.key === key)
+	if (!p) {
+		return
+	}
+	p.open = false
+	setTimeout(() => { pills.value = pills.value.filter((x) => x.key !== key || x.open) }, FOLD_MS)
+}
+/**
+ * The pointer left an item; going to its own name does not count.
+ *
+ * @param e pointer event
+ * @param key key of the item
+ */
+function leave(e: PointerEvent, key: string) {
+	if ((e.relatedTarget as HTMLElement | null)?.closest?.('.nxe-pill')?.getAttribute('data-key') !== key) {
+		fold(key)
+	}
+}
+/**
+ * Click on a name: the same as on the icon below it.
+ *
+ * @param e click
+ * @param p the name
+ */
+function onPill(e: MouseEvent, p: Pill) {
+	if (p.app) {
+		onClick(e, p.app)
+	} else if (p.sc) {
+		onShortcut(e, p.sc)
+	} else {
+		emit('palette')
+	}
+	fold(p.key)
+}
+/**
+ * Context menu on a name, placed and focussed as if it came from the icon.
+ *
+ * @param e context menu event
+ * @param p the name
+ */
+function pillMenu(e: MouseEvent, p: Pill) {
+	if (p.app || p.sc) {
+		e.preventDefault()
+		fold(p.key)
+		p.el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+	}
+}
+
+const showShortcuts = computed(() => !!props.shortcuts && props.shortcuts.all.value.length > 0)
+</script>
+
+<template>
+	<nav
+		id="nxe-rail"
+		ref="root"
+		class="nxe-rail"
+		:aria-label="t('Apps')"
+		@keydown="onKey">
+		<div class="nxe-rail__list">
+			<a
+				v-for="(app, i) in store.pinnedApps.value"
+				:key="app.id"
+				class="nxe-rail__item"
+				:class="{ 'is-active': app.id === store.state.active }"
+				:href="app.href"
+				:data-index="i"
+				:data-focus="'app:' + app.id"
+				:aria-current="app.id === store.state.active ? 'page' : undefined"
+				:aria-label="label(app)"
+				:title="tip(app.name)"
+				@pointerenter="unfold($event, 'app:' + app.id, app.name, { app })"
+				@pointerleave="leave($event, 'app:' + app.id)"
+				@focus="unfold($event, 'app:' + app.id, app.name, { app })"
+				@blur="fold('app:' + app.id)"
+				@click="onClick($event, app)"
+				@contextmenu="openMenu($event, app)"
+				@keydown.shift.f10="openMenu($event, app)">
+				<AppIcon :app="app" :line="lineIcons" />
+				<span class="nxe-rail__label" aria-hidden="true">{{ app.name }}</span>
+				<span v-if="app.unread > 0" class="nxe-badge" aria-hidden="true">{{ Math.min(app.unread, 99) }}</span>
+				<span v-else-if="store.isFresh(app.id)" class="nxe-dot" aria-hidden="true" />
+			</a>
+			<template v-if="showShortcuts">
+				<span class="nxe-rail__sep nxe-rail__sep--inner" aria-hidden="true" />
+				<a
+					v-for="sc in shortcuts!.all.value"
+					:key="sc.id"
+					class="nxe-rail__item nxe-rail__shortcut"
+					:href="sc.url"
+					:data-focus="'sc:' + sc.id"
+					:target="shortcuts!.external(sc) ? '_blank' : undefined"
+					:rel="shortcuts!.external(sc) ? 'noopener noreferrer' : undefined"
+					:aria-label="sc.title + (sc.shared ? ' – ' + t('shared') : '')"
+					:title="tip(sc.title)"
+					@pointerenter="unfold($event, 'sc:' + sc.id, sc.title, { sc })"
+					@pointerleave="leave($event, 'sc:' + sc.id)"
+					@focus="unfold($event, 'sc:' + sc.id, sc.title, { sc })"
+					@blur="fold('sc:' + sc.id)"
+					@click="onShortcut($event, sc)"
+					@contextmenu="openShortcutMenu($event, sc)"
+					@keydown.shift.f10="openShortcutMenu($event, sc)">
+					<ShortcutIcon :shortcut="sc" :strokeWidth="1.6" />
+					<span class="nxe-rail__label" aria-hidden="true">{{ sc.title }}</span>
+					<span v-if="sc.shared" class="nxe-rail__shared" aria-hidden="true" />
+				</a>
+			</template>
+		</div>
+		<span class="nxe-rail__sep" aria-hidden="true" />
+		<button
+			type="button"
+			class="nxe-rail__item nxe-rail__all"
+			:aria-label="t('All apps and search ({shortcut})', { shortcut })"
+			:title="tip(t('All apps and search ({shortcut})', { shortcut }))"
+			aria-haspopup="dialog"
+			@pointerenter="unfold($event, 'all', t('All apps'))"
+			@pointerleave="leave($event, 'all')"
+			@focus="unfold($event, 'all', t('All apps'))"
+			@blur="fold('all')"
+			@click="emit('palette')">
+			<LayoutGrid
+				class="nxe-icon"
+				:size="20"
+				:stroke-width="1.6"
+				aria-hidden="true" />
+			<span class="nxe-rail__label" aria-hidden="true">{{ t('All apps') }}</span>
+			<span v-if="store.hasFreshUnpinned.value" class="nxe-dot" aria-hidden="true" />
+		</button>
+		<component
+			:is="p.app || p.sc ? 'a' : 'button'"
+			v-for="p in pills"
+			:key="p.key"
+			class="nxe-pill"
+			:class="{ 'is-open': p.open }"
+			:type="p.app || p.sc ? undefined : 'button'"
+			:href="p.app?.href ?? p.sc?.url"
+			:target="p.sc && shortcuts!.external(p.sc) ? '_blank' : undefined"
+			:rel="p.sc && shortcuts!.external(p.sc) ? 'noopener noreferrer' : undefined"
+			:data-key="p.key"
+			:style="{ top: p.top + 'px', left: p.left + 'px', '--nxe-pill': p.size + 'px' }"
+			tabindex="-1"
+			aria-hidden="true"
+			@pointerleave="fold(p.key)"
+			@contextmenu="pillMenu($event, p)"
+			@click="onPill($event, p)">
+			<span class="nxe-pill__i">
+				<AppIcon v-if="p.app" :app="p.app" :line="lineIcons" />
+				<ShortcutIcon v-else-if="p.sc" :shortcut="p.sc" :strokeWidth="1.6" />
+				<LayoutGrid
+					v-else
+					class="nxe-icon"
+					:size="20"
+					:stroke-width="1.6" />
+			</span>
+			<span class="nxe-pill__t">{{ p.name }}</span>
+			<span v-if="p.count" class="nxe-pill__n">{{ Math.min(p.count, 99) }}</span>
+		</component>
+		<MiniPlayer v-if="mediaEnabled" />
+		<RailMenu
+			v-if="menu"
+			:label="menu.label"
+			:items="menu.items"
+			:x="menu.x"
+			:y="menu.y"
+			@done="afterMenu" />
+	</nav>
+</template>

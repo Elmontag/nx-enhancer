@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+// Mini player: cover in the rail that unfolds (desktop), strip above the bar (phones)
+
+.nxe-cover {
+	position: relative;
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	> svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+	> svg circle { fill: none; stroke: currentColor; stroke-width: 2; opacity: .2; }
+	> svg circle + circle { stroke: var(--theme-accent, var(--color-primary-element)); opacity: 1; transition: stroke-dasharray 1s linear; }
+	&__art {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		border-radius: 8px;
+		background: var(--color-background-dark);
+		color: var(--color-main-text);
+		img { width: 100%; height: 100%; object-fit: cover; }
+	}
+	&.has-ring &__art { width: 34px; height: 34px; border-radius: 50%; }
+	@media (prefers-reduced-motion: reduce) { > svg circle + circle { transition: none; } }
+}
+// right above Nextcloud's own icons at the end of the rail
+.nxe-rail__player { margin-top: auto !important; border-radius: 50% !important; }
+
+.nxe-player {
+	position: fixed;
+	inset: auto;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	margin: 0;
+	border: 1px solid var(--nxe-line, var(--color-border));
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	button {
+		display: inline-flex !important;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 40px !important;
+		height: 40px !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 50% !important;
+		background: transparent !important;
+		color: inherit !important;
+		cursor: pointer;
+		&:hover:not(:disabled) { background: var(--color-background-hover) !important; }
+		&:disabled { opacity: .35; cursor: default; }
+		&:focus-visible { outline: 2px solid var(--color-main-text) !important; outline-offset: 1px; }
+	}
+	button.nxe-player__main { background: var(--color-primary-element) !important; color: var(--color-primary-element-text) !important; }
+	button.nxe-player__x { color: var(--color-text-maxcontrast) !important; }
+	button.nxe-player__go {
+		flex: 1 1 auto;
+		justify-content: flex-start;
+		gap: 10px;
+		width: auto !important;
+		min-width: 0;
+		height: 44px !important;
+		padding-inline-end: 10px !important;
+		border-radius: 22px !important;
+		text-align: start;
+	}
+	&__ctl { flex: none; display: flex; align-items: center; gap: 4px; }
+	&__text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
+		b, span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		b { font-size: 14px; font-weight: 600; }
+		span { font-size: 13px; font-weight: 400; color: var(--color-text-maxcontrast); }
+	}
+
+	&--pill {
+		z-index: 2100;
+		width: min(430px, calc(100vw - 16px));
+		padding: 8px;
+		border-radius: 31px;
+		box-shadow: 0 8px 28px rgba(0, 0, 0, .24);
+		animation: nxe-player-in 180ms var(--nxe-ease);
+	}
+	&--strip {
+		z-index: 1900;
+		left: 8px;
+		right: 8px;
+		bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+		height: 56px;
+		padding: 0 6px 0 8px;
+		overflow: hidden;
+		border-radius: 14px;
+		box-shadow: 0 2px 12px rgba(0, 0, 0, .16);
+		.nxe-cover { width: 40px; height: 40px; }
+		button { width: 44px !important; height: 44px !important; }
+		button.nxe-player__go { border-radius: 8px !important; }
+		button.nxe-player__x { width: 36px !important; }
+	}
+	&__bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--theme-accent, var(--color-primary-element)); }
+}
+@keyframes nxe-player-in { from { clip-path: inset(0 calc(100% - 62px) 0 0 round 31px); } to { clip-path: inset(0 0 0 0 round 31px); } }
+@media (prefers-reduced-motion: reduce) { .nxe-player--pill { animation: none; } }

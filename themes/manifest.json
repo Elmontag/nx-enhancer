@@ -1,0 +1,56 @@
+[
+	{
+		"id": "wolkenblau",
+		"name": "Wolkenblau",
+		"description": "Nextcloud blue with a calm sky, tuned for NX Enhancer (default)",
+		"primary": "#00679E",
+		"background": "#0B6AA8",
+		"file": "wolkenblau.css",
+		"hash": "9b0251e465e7"
+	},
+	{
+		"id": "schmiede",
+		"name": "Schmiede",
+		"description": "Oxblood and patina on warm slate, ember dusk over mountain ridges",
+		"primary": "#7A3B3B",
+		"background": "#1B1917",
+		"hash": "78460ba1cda3",
+		"file": "schmiede.css"
+	},
+	{
+		"id": "bronze",
+		"name": "Bronze",
+		"description": "Bronze and oxblood on warm slate, golden hills",
+		"primary": "#8A6A3F",
+		"background": "#1B1916",
+		"hash": "0d151154f04e",
+		"file": "bronze.css"
+	},
+	{
+		"id": "nachtwald",
+		"name": "Nachtwald",
+		"description": "Fir green and heather, moonlit forest at night",
+		"primary": "#3F6656",
+		"background": "#0D1211",
+		"hash": "dafbe9a9cf1c",
+		"file": "nachtwald.css"
+	},
+	{
+		"id": "lyra",
+		"name": "Lyra",
+		"description": "Antique gold and parchment, the night sky around the Lyra constellation",
+		"primary": "#8A6414",
+		"background": "#120F09",
+		"hash": "67e52113f60a",
+		"file": "lyra.css"
+	},
+	{
+		"id": "grenzland",
+		"name": "Grenzland",
+		"description": "Brass, moss and parchment, a quiet mountain valley",
+		"primary": "#6E5C30",
+		"background": "#161913",
+		"hash": "7e146a28f8ec",
+		"file": "grenzland.css"
+	}
+]

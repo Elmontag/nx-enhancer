@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Serves public/ on this computer only; a reverse proxy makes it reachable (see README.md).
+name: nxe-store
+services:
+  store:
+    image: caddy:2
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    # no extra rights; the binary asks for this one, so it must at least be allowed to
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    ports: ["127.0.0.1:${NXE_STORE_PORT:-8833}:8080"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./public:/srv:ro

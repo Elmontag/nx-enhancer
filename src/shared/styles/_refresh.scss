@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Refresh button in a card head: the shell adds it to the widgets of other apps, our own
+// widgets bring it themselves (also without the dashboard layout).
+
+@mixin button {
+	// quiet until the card is used, always there for touch and keyboard
+	.nxe-refresh {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 28px !important;
+		height: 28px !important;
+		min-height: 0 !important;
+		margin-block: 0 !important;
+		margin-inline: auto -4px !important;
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 8px !important;
+		background: transparent !important;
+		color: var(--color-text-maxcontrast) !important;
+		opacity: .7;
+		cursor: pointer;
+		&:hover { opacity: 1; background: var(--color-background-hover) !important; color: var(--color-main-text) !important; }
+		&:focus-visible { opacity: 1; outline: 2px solid var(--color-primary-element) !important; }
+		&.is-busy { opacity: 1; svg { animation: nxe-turn 800ms linear infinite; } }
+		@media (prefers-reduced-motion: reduce) { &.is-busy svg { animation: none; } }
+	}
+	// tools or a link before it already take the free space
+	:is(.nxe-ph__more, .nxe-ph__tools:not(:empty)) + .nxe-refresh { margin-inline-start: 0 !important; }
+}
+
+@keyframes nxe-turn { to { transform: rotate(360deg); } }

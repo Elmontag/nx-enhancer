@@ -1,0 +1,285 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Announcements, shortcuts, quick actions, display presets and continuity.
+ */
+
+import { Buffer } from 'node:buffer'
+import { occ, setLayout, USERS } from './env'
+import { api, expect, open, test } from './fixtures'
+
+test.describe.configure({ mode: 'serial' })
+
+const GROUP = 'nxe-e2e-family'
+const ADMIN = 'apps/nxenhancer/api/v1/admin/config'
+const USER = 'apps/nxenhancer/api/v1/user/config'
+
+test.beforeAll(({ instance }) => {
+	try {
+		occ(instance, ['group:add', GROUP])
+	} catch { /* exists */ }
+	occ(instance, ['group:adduser', GROUP, USERS.user])
+})
+test.afterAll(({ instance }) => {
+	occ(instance, ['group:delete', GROUP])
+})
+
+test('announcements reach their group, can be dismissed, critical ones stay', async ({ adminPage: admin, as }) => {
+	await open(admin, '/apps/files/')
+	const now = Math.floor(Date.now() / 1000)
+	const set = await api(admin, 'PUT', ADMIN, { values: { announcements: [
+		{ id: 'e2efamily1', title: 'Family dinner on Sunday', body: 'Bring dessert.', level: 'info', groups: [GROUP], link: '/apps/calendar/' },
+		{ id: 'e2eadmins1', title: 'Only for admins', level: 'info', groups: ['admin'] },
+		{ id: 'e2ecrit001', title: 'Maintenance tonight', level: 'critical', end: now + 3600 },
+	] } })
+	expect(set.status).toBe(200)
+	try {
+		const { page } = await as('user')
+		await open(page, '/apps/files/')
+		await api(page, 'PUT', USER, { values: { dismissed_announcements: [] } })
+		await page.reload()
+		await page.locator('#nxe-rail').waitFor()
+		const banner = page.locator('#nxe-announcements .nxe-ann')
+		await expect(banner).toBeVisible()
+		await expect(page.getByText('Only for admins')).toHaveCount(0)
+		await expect(banner).toContainText('1 of 2')
+		await expect(banner).toContainText('Family dinner on Sunday')
+		const saved = page.waitForResponse((r) => r.url().includes('/user/config') && r.request().method() === 'PUT')
+		await banner.getByRole('button', { name: 'Dismiss' }).click()
+		expect((await saved).status()).toBe(200)
+		await expect(banner).toContainText('Maintenance tonight')
+		await expect(banner.getByRole('button', { name: 'Dismiss' })).toHaveCount(0)
+		await expect(banner).toHaveAttribute('role', 'alert')
+		await page.reload()
+		await page.locator('#nxe-rail').waitFor()
+		await expect(page.locator('#nxe-announcements')).toContainText('Maintenance tonight')
+		await expect(page.locator('#nxe-announcements')).not.toContainText('Family dinner')
+		// the banner does not push other apps' content out of reach
+		const box = await page.locator('#nxe-announcements').boundingBox()
+		expect(box!.height).toBeLessThan(120)
+		// normal accounts cannot publish announcements
+		const forged = await api(page, 'PUT', ADMIN, { values: { announcements: [] } })
+		expect(forged.status).toBe(403)
+		expect((await api(page, 'PUT', USER, { values: { announcements: [] } })).status).toBe(400)
+	} finally {
+		await api(admin, 'PUT', ADMIN, { values: { announcements: [] } })
+	}
+})
+
+test('a page becomes a shortcut from the palette and shows up in the rail', async ({ userPage: page }) => {
+	await open(page, '/apps/files/')
+	await api(page, 'PUT', USER, { values: { shortcuts: [], rail_shortcuts: true } })
+	await open(page, '/apps/files/?dir=/')
+	await page.keyboard.press('Control+k')
+	await page.locator('#nxe-palette input').fill('shortcut')
+	await page.getByRole('button', { name: 'Add a shortcut to this page' }).click()
+	await expect(page.locator('#nxe-palette')).toContainText('Shortcut added')
+	await page.keyboard.press('Escape')
+	await page.reload()
+	await page.locator('#nxe-rail').waitFor()
+	const item = page.locator('.nxe-rail__shortcut')
+	await expect(item).toHaveCount(1)
+	expect(await item.getAttribute('href')).toContain('/apps/files/')
+	// context menu removes it again
+	await item.click({ button: 'right', force: true })
+	await page.getByRole('menuitem', { name: 'Remove shortcut' }).click()
+	await expect(item).toHaveCount(0)
+	// pages outside this cloud cannot be stored as own shortcuts
+	for (const url of ['https://evil.example/', '//evil.example/x', 'javascript:alert(1)']) {
+		const r = await api(page, 'PUT', USER, { values: { shortcuts: [{ id: 'abcdefgh', title: 'x', url }] } })
+		expect(r.status, url).toBe(400)
+	}
+})
+
+test('shared shortcuts from the administration reach their group and are read-only', async ({ adminPage: admin, as }) => {
+	await open(admin, '/apps/files/')
+	await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [
+		{ id: 'e2ealbum01', title: 'Family album', url: '/apps/photos/', icon: 'image', groups: [GROUP] },
+		{ id: 'e2eintra01', title: 'Intranet', url: 'https://intranet.example/', icon: 'briefcase', groups: ['admin'] },
+	] } })
+	try {
+		const { page } = await as('user')
+		await open(page, '/apps/files/')
+		await expect(page.locator('.nxe-rail__shortcut[aria-label^="Family album"]')).toHaveCount(1)
+		await expect(page.locator('.nxe-rail__shortcut[aria-label^="Intranet"]')).toHaveCount(0)
+		await page.locator('.nxe-rail__shortcut').first().click({ button: 'right', force: true })
+		await expect(page.locator('.nxe-menu')).toContainText('Shared with you')
+		await expect(page.getByRole('menuitem', { name: 'Remove shortcut' })).toHaveCount(0)
+	} finally {
+		await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [] } })
+	}
+})
+
+test('quick actions: create a task from the palette', async ({ userPage: page }) => {
+	await open(page, '/apps/files/')
+	const state = await page.evaluate(() => (window as unknown as { OCP: { InitialState: { loadState: (a: string, k: string) => { enabledApps: Record<string, boolean> } } } }).OCP.InitialState.loadState('nxenhancer', 'shell').enabledApps)
+	test.skip(!state.tasks && !state.calendar, 'no tasks or calendar app on this instance')
+	await page.keyboard.press('Control+k')
+	const title = 'E2E palette task ' + Date.now()
+	await page.locator('#nxe-palette input').fill(title + ' tomorrow')
+	const btn = page.getByRole('button', { name: new RegExp(state.tasks ? 'New task' : 'New event') })
+	await btn.click()
+	await expect(page.locator('.nxe-pal__result')).toContainText(state.tasks ? 'Task saved' : 'Event saved')
+})
+
+test('large interface and labels apply from the first paint', async ({ userPage: page }) => {
+	await open(page, '/apps/files/')
+	await api(page, 'PUT', USER, { values: { ui_density: 'large', rail_names: 'always' } })
+	try {
+		await open(page, '/apps/files/')
+		const meta = await page.locator('meta[name="nxenhancer-shell"]').getAttribute('content')
+		expect(meta).toContain('large')
+		expect(meta).toContain('labels')
+		const item = page.locator('.nxe-rail__item').first()
+		expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(56)
+		await expect(item.locator('.nxe-rail__label')).toBeVisible()
+	} finally {
+		await api(page, 'PUT', USER, { values: { ui_density: null, rail_names: null } })
+	}
+})
+
+test('recently opened pages follow the person to another device, and only them', async ({ userPage: page, as }) => {
+	await open(page, '/apps/files/')
+	await api(page, 'DELETE', 'apps/nxenhancer/api/v1/user/recent')
+	const add = await api(page, 'POST', 'apps/nxenhancer/api/v1/user/recent', { path: '/index.php/apps/files/?dir=/Documents', title: 'Documents', app: 'files', device: 'phone' })
+	expect(add.status).toBe(200)
+	for (const path of ['https://evil.example/', '//evil.example', 'javascript:alert(1)']) {
+		expect((await api(page, 'POST', 'apps/nxenhancer/api/v1/user/recent', { path, title: 'x', app: 'files', device: 'phone' })).status, path).toBe(400)
+	}
+	await page.keyboard.press('Control+k')
+	await expect(page.locator('#nxe-palette')).toContainText('Continue where you left off')
+	await expect(page.locator('#nxe-palette')).toContainText('Documents')
+	// another account never sees them
+	const { page: admin } = await as('admin')
+	await open(admin, '/apps/files/')
+	const other = await api(admin, 'GET', 'apps/nxenhancer/api/v1/user/recent')
+	expect(JSON.stringify(other.json)).not.toContain('Documents')
+	await api(page, 'DELETE', 'apps/nxenhancer/api/v1/user/recent')
+})
+
+test('administration editors: announcement form and group defaults', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
+	await page.getByRole('button', { name: 'New announcement' }).click()
+	await page.locator('#nxe-ann-title').fill('Editor test')
+	await page.locator('#nxe-ann-link').fill('javascript:alert(1)')
+	await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled()
+	await expect(page.locator('.nxe-recform .nxe-setting__error')).toBeVisible()
+	await page.locator('#nxe-ann-link').fill('')
+	await page.getByRole('button', { name: 'Publish' }).click()
+	await expect(page.locator('.nxe-records__list')).toContainText('Editor test')
+	await expect(page.locator('.nxe-save')).toContainText('Saved')
+	await page.getByRole('button', { name: 'Delete Editor test' }).click()
+	await expect(page.locator('.nxe-save')).toContainText('Saved')
+	await expect(page.getByText('No announcements.')).toBeVisible()
+})
+
+test('modules scale with the installed apps: without Notes there is no Notes widget', async ({ instance, userPage: page }) => {
+	occ(instance, ['app:disable', 'notes'])
+	try {
+		setLayout(instance, USERS.user, ['nxenhancer-today', 'nxenhancer-capture', 'nxenhancer-notes'])
+		// running server processes learn about the change after a few seconds (Nextcloud's app config cache)
+		await expect(async () => {
+			await open(page, '/apps/dashboard/')
+			await expect(page.locator('[data-nxe-widget="nxenhancer-today"]')).toBeVisible()
+			await expect(page.locator('.panel[data-nxe-id="nxenhancer-notes"]')).toHaveCount(0, { timeout: 1000 })
+		}).toPass({ timeout: 30_000 })
+		// the dialog says what is missing
+		await page.locator('.nxe-hero__more > button').click()
+		await page.getByRole('menuitem', { name: 'Customize widgets' }).click()
+		const off = page.locator('.nxe-cust__row.is-off[data-widget="nxenhancer-notes"]')
+		await expect(off).toContainText('Not available, needs the app Notes')
+		await expect(off.getByRole('button')).toHaveCount(0)
+		await page.getByRole('button', { name: 'Cancel' }).click()
+		// Capture no longer offers notes
+		const w = page.locator('[data-nxe-widget="nxenhancer-capture"]')
+		await w.locator('.nxe-cap__sel button').first().click()
+		await expect(page.getByRole('menuitemradio', { name: 'Note' })).toHaveCount(0)
+		await expect(page.getByRole('menuitemradio', { name: 'Task' })).toBeVisible()
+	} finally {
+		occ(instance, ['app:enable', 'notes'])
+		setLayout(instance, USERS.user)
+	}
+})
+
+test('customize: widgets are added, removed and sorted in one dialog; others of the layout stay', async ({ instance, userPage: page }) => {
+	setLayout(instance, USERS.user, ['nxenhancer-today', 'nxenhancer-tasks', 'nxenhancer-storage', 'some-app-that-is-off'])
+	try {
+		await open(page, '/apps/dashboard/')
+		const dlg = page.getByRole('dialog', { name: 'Customize the start page' })
+		const on = dlg.locator('.nxe-cust__row--on')
+		await page.locator('.nxe-hero__more > button').click()
+		await page.getByRole('menuitem', { name: 'Customize widgets' }).click()
+		await expect(on).toHaveCount(3)
+		// the same name twice is told apart by the app
+		await expect(dlg.locator('[data-widget="calendar"]')).toContainText('from Calendar')
+		await dlg.getByRole('button', { name: 'Add Favorites' }).click()
+		await dlg.getByRole('button', { name: 'Remove Today' }).click()
+		await dlg.getByRole('button', { name: 'Move Your storage up' }).click()
+		await expect(on.locator('b')).toHaveText(['Your storage', 'Tasks', 'Favorites'])
+		// sorting with the mouse
+		await on.nth(2).dragTo(on.nth(0))
+		await expect(on.locator('b')).toHaveText(['Favorites', 'Your storage', 'Tasks'])
+		const loaded = page.waitForEvent('load')
+		await dlg.getByRole('button', { name: 'Apply' }).click()
+		await loaded
+		await expect(page.locator('#app-dashboard .panel')).toHaveCount(3)
+		const stored = await api(page, 'GET', 'apps/dashboard/api/v3/layout')
+		expect(stored.json?.ocs?.data?.layout).toEqual(['nxenhancer-favorites', 'nxenhancer-storage', 'nxenhancer-tasks', 'some-app-that-is-off'])
+	} finally {
+		setLayout(instance, USERS.user)
+	}
+})
+
+test('a shared shortcut has a picture of its own, only its audience gets it, and it is deleted with it', async ({ adminPage: admin, as }) => {
+	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#e30613"/></svg>'
+	const own = async () => ((await api(admin, 'GET', ADMIN)).json?.ocs?.data?.values as { shared_shortcuts: Array<{ image?: string }> }).shared_shortcuts
+	await admin.goto('/index.php/settings/admin/nxenhancer')
+	await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [] } })
+	await admin.reload()
+	try {
+		await admin.getByRole('button', { name: 'New shortcut' }).click()
+		await admin.getByLabel('Name', { exact: true }).fill('Club')
+		await admin.getByLabel('Address', { exact: true }).fill('/apps/files/?dir=/Club')
+		// a script in the file is refused with a reason
+		const file = admin.getByLabel('Picture file')
+		await file.setInputFiles({ name: 'x.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg.replace('</svg>', '<script>alert(1)</script></svg>')) })
+		const form = admin.locator('.nxe-recform')
+		await form.getByRole('button', { name: 'Save' }).click()
+		await expect(form.getByRole('alert')).toContainText('<script>')
+		await file.setInputFiles({ name: 'x.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) })
+		await form.getByRole('button', { name: 'Save' }).click()
+		await expect(form).toBeHidden()
+		await expect.poll(async () => (await own())[0]?.image ?? '').toMatch(/^[a-f0-9]{32}$/)
+		const id = (await own())[0]!.image!
+
+		const { page } = await as('user')
+		await open(page, '/apps/files/')
+		const img = page.locator('.nxe-rail__shortcut img')
+		await expect(img).toBeVisible()
+		expect(await img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0)
+		const url = `/index.php/apps/nxenhancer/shortcut-icon/${id}`
+		const res = await page.request.get(url)
+		expect(res.headers()['content-security-policy']).toContain("default-src 'none'")
+		expect(res.headers()['x-content-type-options']).toBe('nosniff')
+		// normal accounts neither upload nor use the administration's preview
+		expect((await page.request.get(`/index.php/apps/nxenhancer/admin/shortcut-icon/${id}`)).status()).toBe(403)
+		expect(await page.evaluate(async () => {
+			const d = new FormData()
+			d.append('icon', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>']), 'x.svg')
+			return (await fetch('/index.php/apps/nxenhancer/admin/shortcut-icon', { method: 'POST', body: d, headers: { requesttoken: (window as unknown as { OC: { requestToken: string } }).OC.requestToken } })).status
+		})).toBe(403)
+		// shared with a group this person is not in: gone for them
+		const list = await own()
+		await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [{ ...list[0], groups: ['admin'] }] } })
+		expect((await page.request.get(url)).status()).toBe(404)
+
+		// deleting the shortcut deletes the file
+		await admin.reload()
+		await admin.getByRole('button', { name: 'Delete Club' }).click()
+		await expect.poll(async () => (await own()).length).toBe(0)
+		expect((await admin.request.get(`/index.php/apps/nxenhancer/admin/shortcut-icon/${id}`)).status()).toBe(404)
+	} finally {
+		await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [] } })
+	}
+})

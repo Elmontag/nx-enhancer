@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Display presets for people who want it simpler: labels under the rail icons and a
+// larger interface (bigger targets and text). Both are personal choices (or set by
+// the administration for everyone), announced by the server in the meta element.
+@use 'base' as *;
+
+$labels: 'html:has(meta[name="nxenhancer-shell"][content~="rail"][content~="labels"])';
+$large: 'html:has(meta[name="nxenhancer-shell"][content~="large"])';
+
+@media (min-width: 641px) {
+	#{$labels}, #{$labels} body { --nxe-rail-w: 84px; }
+	#{$labels} {
+		.nxe-rail__item {
+			flex-direction: column;
+			gap: 3px;
+			width: 76px !important;
+			height: 52px !important;
+		}
+		.nxe-rail__label {
+			display: block;
+			max-width: 72px;
+			overflow: hidden;
+			font-size: 12px;
+			line-height: 1.2;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.nxe-rail__item.is-active::before { left: -4px; }
+		.nxe-dot { right: 14px; top: 6px; }
+		.nxe-badge { right: 10px; }
+	}
+}
+
+#{$large}, #{$large} body {
+	--default-font-size: 17px;
+	--nxe-rail-w: 76px;
+}
+#{$large} {
+	.nxe-rail__item { width: 56px !important; height: 56px !important; border-radius: 14px !important; }
+	.nxe-rail svg.nxe-icon, .nxe-rail .nxe-icon--mask, .nxe-rail .nxe-icon--img { width: 26px; height: 26px; --nxe-icon-size: 26px; }
+	.nxe-widget { font-size: 17px; }
+	.nxe-item { min-height: 60px; }
+	.nxe-item__icon { flex-basis: 44px; height: 44px; }
+	.nxe-pal { font-size: 17px; }
+	.nxe-ann { font-size: 16px; }
+}
+@media (min-width: 641px) {
+	#{$large}:has(meta[content~="labels"]), #{$large}:has(meta[content~="labels"]) body { --nxe-rail-w: 92px; }
+	#{$large}:has(meta[content~="labels"]) .nxe-rail__item { width: 84px !important; height: 62px !important; }
+	#{$large}:has(meta[content~="labels"]) .nxe-rail__label { font-size: 13px; max-width: 80px; }
+}

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx vue-tsc --noEmit
+      - run: npx eslint src tests
+      - run: npx vitest run
+      - run: node tools/compat-report.mjs --check
+      - run: npm run build
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { php: ['8.2', '8.3', '8.4'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/app:ro" -w /app php:${{ matrix.php }}-cli sh -c 'for f in $(find lib templates tests/php -name "*.php"); do php -l "$f" >/dev/null || exit 1; done'
+      - name: info.xml against the schema of the App Store
+        run: |
+          sudo apt-get install -y -q libxml2-utils
+          curl -fsS https://apps.nextcloud.com/schema/apps/info.xsd -o "$RUNNER_TEMP/info.xsd"
+          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" appinfo/info.xml

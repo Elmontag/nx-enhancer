@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\NxEnhancer\Listener;
+
+use OCA\NxEnhancer\AppInfo\Application;
+use OCA\NxEnhancer\Config\SettingsService;
+use OCA\NxEnhancer\Service\AccessService;
+use OCA\NxEnhancer\Service\BackgroundChoice;
+use OCA\NxEnhancer\Service\ShellStateService;
+use OCA\NxEnhancer\Service\ThemeService;
+use OCP\AppFramework\Http\Events\BeforeLoginTemplateRenderedEvent;
+use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
+use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventListener;
+use OCP\IURLGenerator;
+use OCP\IUser;
+use OCP\IUserSession;
+use OCP\Util;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Adds the theme stylesheet and, for enabled users on regular pages, the shell.
+ *
+ * @template-implements IEventListener<Event>
+ */
+class PageListener implements IEventListener {
+	private static bool $done = false;
+
+	public function __construct(
+		private IUserSession $session,
+		private AccessService $access,
+		private SettingsService $settings,
+		private ShellStateService $state,
+		private ThemeService $themes,
+		private BackgroundChoice $background,
+		private IInitialState $initialState,
+		private IURLGenerator $urls,
+		private LoggerInterface $logger,
+	) {
+	}
+
+	public function handle(Event $event): void {
+		$login = $event instanceof BeforeLoginTemplateRenderedEvent;
+		if (self::$done || (!$login && !$event instanceof BeforeTemplateRenderedEvent)) {
+			return;
+		}
+		self::$done = true;
+		try {
+			if ($login) {
+				$this->addTheme(null);
+				return;
+			}
+			$this->addTheme($event->isLoggedIn() ? $this->session->getUser() : null);
+			$this->addShell($event);
+		} catch (\Throwable $e) {
+			// never break a page of another app because of the enhancer
+			$this->logger->error('NX Enhancer could not prepare the page', ['exception' => $e, 'app' => Application::APP_ID]);
+		}
+	}
+
+	private function addTheme(?IUser $user): void {
+		$edge = $user === null ? $this->settings->adminValue('hero_edge') : $this->settings->userValues($user->getUID(), false)['hero_edge'];
+		if ($edge !== 'theme') {
+			Util::addHeader('meta', ['name' => 'theme-edge', 'content' => $edge]);
+		}
+		if (!$this->themes->hasTheme() || ($user === null && !$this->settings->adminValue('theme_login'))) {
+			return;
+		}
+		// The stylesheet is the same for everyone; whose background counts is said per page
+		$background = $this->background->for($user);
+		if ($background !== BackgroundChoice::SCENE) {
+			Util::addHeader('meta', ['name' => 'theme-bg', 'content' => $background]);
+		}
+		Util::addHeader('link', [
+			'rel' => 'stylesheet',
+			'href' => $this->urls->linkToRoute(Application::APP_ID . '.theme.css', ['v' => $this->themes->version()]),
+		]);
+	}
+
+	private function addShell(BeforeTemplateRenderedEvent $event): void {
+		$user = $this->session->getUser();
+		if (!$event->isLoggedIn() || $user === null || $event->getResponse()->getRenderAs() !== TemplateResponse::RENDER_AS_USER) {
+			return;
+		}
+		if (!$this->access->isEnabledFor($user)) {
+			return;
+		}
+		$state = $this->state->build($user);
+		$this->initialState->provideInitialState('shell', $state);
+		// The layout CSS keys off this element, so the page renders in its final layout
+		// from the first paint; removing it (emergency off switch) restores the original.
+		$flags = array_keys(array_filter($state['features']));
+		Util::addHeader('meta', ['name' => 'nxenhancer-shell', 'content' => implode(' ', $flags)]);
+		Util::addTranslations(Application::APP_ID);
+		Util::addStyle(Application::APP_ID, 'nxenhancer-shell');
+		if ($state['features']['media'] ?? false) {
+			// before the scripts of all apps, see src/shell/early.ts
+			Util::addInitScript(Application::APP_ID, 'nxenhancer-early');
+		}
+		Util::addScript(Application::APP_ID, 'nxenhancer-shell');
+	}
+}

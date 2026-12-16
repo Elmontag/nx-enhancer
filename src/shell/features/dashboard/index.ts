@@ -1,0 +1,155 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import type { ShellState, Size } from '@/shared/types'
+
+import { createApp, h, reactive } from 'vue'
+import Hero from './Hero.vue'
+import LayoutDialog from './LayoutDialog.vue'
+import { columnsFor, packRows, place } from './grid'
+import { ADMIN_WIDGETS, markPanels, panels, sizeOf } from './panels'
+import { autoRefresh, markRefresh } from './refresh'
+import { NC } from '@/shared/compat'
+import { onDomChange } from '@/shared/dom'
+
+/** Widest content of the start page; the header runs edge to edge. */
+const CAP = 1280
+
+/**
+ * Dashboard around Nextcloud's own dashboard: a header with greeting, upload, search and
+ * focus; one row grid with the same card look for all widgets, including those of other
+ * apps; an "Administration" tab for admin widgets. Which widgets are shown and their order
+ * stay with Nextcloud (its dialog, dragging the card heads).
+ *
+ * @param state shell state from the server
+ * @param openPalette opens the command palette, null when it is off
+ */
+export function mountDashboard(state: ShellState, openPalette: (() => void) | null): void {
+	const dash = document.querySelector<HTMLElement>(NC.dashboard)
+	if (!dash || dash.querySelector('.nxe-hero-root')) {
+		return
+	}
+	document.documentElement.classList.add('nxe-dash')
+	const sizes = reactive<Record<string, Size>>({ ...(state.dashboardSizes ?? {}) })
+	const ui = reactive({ adminCount: 0, hints: {} as Record<string, number> })
+	let frame = 0
+
+	/** Places the visible cards in the row grid. */
+	const layout = () => {
+		frame = 0
+		const box = document.querySelector<HTMLElement>(NC.dashboardPanels)
+		if (!box) {
+			return
+		}
+		const width = box.clientWidth
+		const cols = columnsFor(width)
+		const tab = dash.dataset.nxeTab === 'admin' ? '1' : '0'
+		const visible = panels().filter((p) => (p.dataset.nxeAdmin ?? '0') === tab || !(state.user.isAdmin && ui.adminCount > 0))
+		box.dataset.nxeCols = String(cols)
+		const { at, tracks } = place(packRows(visible.map((p) => ({ item: p, size: sizeOf(p.dataset.nxeId ?? '', sizes) })), cols))
+		for (const p of panels()) {
+			const pos = at.get(p)
+			const column = pos?.column ?? ''
+			const row = pos?.row ?? ''
+			if (p.style.gridColumn !== column || p.style.gridRow !== row) {
+				p.style.gridColumn = column
+				p.style.gridRow = row
+			}
+		}
+		const tpl = tracks.join(' ')
+		if (box.style.gridTemplateRows !== tpl) {
+			box.style.gridTemplateRows = tpl
+		}
+	}
+	const schedule = () => { frame ||= requestAnimationFrame(layout) }
+
+	const apply = () => {
+		markPanels(sizes)
+		markRefresh()
+		ui.adminCount = panels().filter((p) => ADMIN_WIDGETS.includes(p.dataset.nxeId ?? '')).length
+		schedule()
+	}
+
+	const dialogHost = document.createElement('div')
+	document.body.appendChild(dialogHost)
+	const dialog = createApp({
+		render: () => h(LayoutDialog, {
+			ref: 'd',
+			sizes,
+			apps: state.apps,
+			isAdmin: state.user.isAdmin,
+			onSizes: (next: Record<string, Size>) => {
+				Object.keys(sizes).forEach((k) => delete sizes[k])
+				Object.assign(sizes, next)
+				apply()
+			},
+		}),
+	}).mount(dialogHost) as unknown as { $refs: { d: { open: () => void } } }
+
+	// "Customize" of the dashboard opens our dialog, too. A click by script is our own way to
+	// Nextcloud's dialog (LayoutDialog.vue)
+	document.addEventListener('click', (e) => {
+		if (e.isTrusted && (e.target as Element | null)?.closest?.(NC.dashboardEditButton)) {
+			e.preventDefault()
+			e.stopPropagation()
+			dialog.$refs.d.open()
+		}
+	}, true)
+
+	// Admin widgets report open notes (updates, setup warnings, errors) for the tab badge
+	window.addEventListener('nxe:hints', (e) => {
+		const d = (e as CustomEvent<{ id?: unknown, count?: unknown }>).detail
+		if (typeof d?.id === 'string' && Number.isInteger(d.count)) {
+			ui.hints[d.id] = d.count as number
+		}
+	})
+
+	if (state.features.hero) {
+		const host = document.createElement('div')
+		host.className = 'nxe-hero-root'
+		dash.prepend(host)
+		const first = (state.user.displayName || state.user.uid).trim().split(/\s+/)[0] ?? ''
+		createApp({
+			render: () => h(Hero, {
+				firstName: first,
+				isAdmin: state.user.isAdmin,
+				adminCount: ui.adminCount,
+				adminHints: Object.values(ui.hints).reduce((a, b) => a + b, 0),
+				palette: !!openPalette,
+				apps: state.enabledApps ?? {},
+				canBackground: state.canBackground === true,
+				onPalette: () => openPalette?.(),
+				onLayout: () => dialog.$refs.d.open(),
+				onTab: (tab: 'start' | 'admin') => {
+					dash.dataset.nxeTab = tab
+					schedule()
+				},
+			}),
+		}).mount(host)
+		// The scene behind the page ends below the header, however high that is. One custom
+		// property on <html> is all the theme and the styles need (--theme-head-h).
+		const measure = () => {
+			const hero = host.querySelector<HTMLElement>('.nxe-hero')
+			if (hero) {
+				document.documentElement.style.setProperty('--nxe-head-h', Math.round(hero.offsetHeight) + 'px')
+			}
+		}
+		new ResizeObserver(measure).observe(host)
+		measure()
+	}
+	apply()
+	autoRefresh()
+	// container width changes: rail, sidebar, window
+	const box = document.querySelector<HTMLElement>(NC.dashboardPanels)
+	if (box) {
+		new ResizeObserver(schedule).observe(box)
+	}
+	dash.style.setProperty('--nxe-cap', CAP + 'px')
+	onDomChange(() => {
+		if (document.querySelector(NC.dashboard)) {
+			apply()
+		}
+	})
+}

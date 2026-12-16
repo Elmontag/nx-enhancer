@@ -1,0 +1,52 @@
+{
+  "name": "nxenhancer",
+  "version": "1.2.0",
+  "private": true,
+  "description": "UI/UX enhancements for Nextcloud: app rail, command palette, dashboard widgets, continuous media playback, theme templates",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "vite build --mode production",
+    "dev": "vite build --mode development --watch",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint src tests/js",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "prebuild": "node -e \"for (const d of ['js', 'css']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
+  },
+  "browserslist": [
+    "extends @nextcloud/browserslist-config"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@nextcloud/auth": "^2.6.0",
+    "@nextcloud/axios": "^2.6.0",
+    "@nextcloud/initial-state": "^3.0.0",
+    "@nextcloud/l10n": "^3.4.1",
+    "@nextcloud/router": "^3.2.0",
+    "@nextcloud/vue": "^9.15.0",
+    "lucide-vue-next": "^1.0.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@nextcloud/browserslist-config": "^3.1.2",
+    "@nextcloud/eslint-config": "^9.1.0",
+    "@nextcloud/vite-config": "^2.5.4",
+    "@playwright/test": "^1.66.0",
+    "@vue/test-utils": "^2.6.0",
+    "browserslist": "^4.29.6",
+    "eslint": "^10.17.0",
+    "happy-dom": "^21.0.4",
+    "sass": "^1.109.0",
+    "typescript": "^6.0.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "overrides": {
+    "minimatch": "^11.0.13"
+  }
+}

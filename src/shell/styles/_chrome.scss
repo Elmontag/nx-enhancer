@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+// App title above the app navigation (text comes from the data attribute, never markup)
+html:has(meta[name="nxenhancer-shell"][content~="app_title"]) [data-nxe-title]::before {
+	content: attr(data-nxe-title);
+	display: block;
+	margin: 14px 10px 10px;
+	font-family: var(--theme-title-font, inherit);
+	font-weight: var(--theme-title-weight, 600);
+	font-size: var(--theme-apptitle-size, 20px);
+	text-transform: var(--theme-apptitle-transform, none);
+	letter-spacing: var(--theme-title-tracking, 0);
+	line-height: 1.2;
+	color: var(--color-main-text);
+}
+
+// Toasts stacked at the bottom next to the rail
+#nxe-toasts {
+	position: fixed;
+	left: calc(var(--nxe-rail-w, 0px) + 8px);
+	bottom: 8px;
+	z-index: 100000;
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 8px;
+	width: min(380px, calc(100vw - var(--nxe-rail-w, 0px) - 16px));
+	pointer-events: none;
+	// @nc-compat 34-35: Toastify places every toast with inline position styles
+	.toastify {
+		position: static !important;
+		inset: auto !important;
+		transform: none !important;
+		margin: 0 !important;
+		max-width: none !important;
+		width: auto !important;
+		pointer-events: auto;
+		border-radius: 14px !important;
+	}
+}
+
+// One-color logo requested by the theme
+#{$on}.nxe-logo-mono #header #nextcloud .logo {
+	background: var(--nxe-ink) !important;
+	// the ink is already right; Nextcloud's inversion for bright backgrounds would undo it
+	filter: none !important;
+	mask: var(--nxe-logo) center / contain no-repeat;
+	opacity: .9;
+}

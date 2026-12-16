@@ -1,0 +1,489 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+@use '../../shared/styles/refresh';
+
+// One background for the whole page, drawn once behind everything (styles/_scene.scss).
+// Soft edge: the content has no frame of its own, the scene runs out below the header.
+// Hard edge: the content is a sheet, the header a band of color at its top.
+// --nxe-edge is 0 or 1, so both are the same rules with other numbers.
+#{$on}.nxe-dash {
+	#{$page} :is(#content, #content-vue):has(#app-dashboard) {
+		--nxe-inset: calc(8px * var(--nxe-edge));
+		box-sizing: border-box;
+		background-color: color-mix(in srgb, var(--color-main-background) var(--nxe-hard), transparent) !important;
+		background-image: none !important;
+		border-radius: calc(14px * var(--nxe-edge)) !important;
+		box-shadow: 0 0 0 calc(1px * var(--nxe-edge)) var(--nxe-line);
+		overflow-x: hidden;
+	}
+	#{$page}:has(#nxe-rail) :is(#content, #content-vue):has(#app-dashboard) {
+		margin: var(--nxe-inset) var(--nxe-inset) var(--nxe-inset) var(--nxe-rail-w) !important;
+		width: calc(100% - var(--nxe-rail-w) - var(--nxe-inset)) !important;
+		height: calc(100% - 2 * var(--nxe-inset)) !important;
+	}
+	@media (max-width: 640px) {
+		#{$page}:has(#nxe-rail) :is(#content, #content-vue):has(#app-dashboard) {
+			margin: var(--nxe-inset) !important;
+			width: calc(100% - 2 * var(--nxe-inset)) !important;
+			height: calc(100% - 2 * var(--nxe-inset) - 60px - var(--nxe-strip, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+		}
+	}
+	#app-dashboard {
+		--nxe-card-pad: 20px;
+		--nxe-side: max(28px, calc((100% - var(--nxe-cap, 1280px)) / 2 + 28px));
+		box-sizing: border-box;
+		display: grid !important;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		width: 100% !important;
+		min-height: 100%;
+		height: auto !important;
+		padding: 0 0 32px !important;
+		background: transparent !important;
+		color: var(--color-main-text);
+		container-type: inline-size;
+	}
+	// @nc-compat 34-35: .panels is a centered flex row of fixed 320 × 460 px panels; it becomes
+	// a six-track row grid, positions are set by the shell (features/dashboard/grid.ts)
+	#app-dashboard .panels {
+		display: grid !important;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 16px;
+		align-items: stretch;
+		width: auto !important;
+		max-width: none !important;
+		margin: 18px 0 0 !important;
+		padding: 0 var(--nxe-side) !important;
+	}
+	#app-dashboard .panels[data-nxe-cols="1"] { grid-template-rows: none !important; }
+	#app-dashboard .panels[data-nxe-cols="1"] > .panel { grid-column: 1 / -1 !important; grid-row: auto !important; }
+	#app-dashboard .panels > .panel:not([style*="grid-column"]) { grid-column: span 2; }
+	// tabs: everyday cards vs. administration
+	#app-dashboard[data-nxe-tab="admin"] .panels > .panel[data-nxe-admin="0"],
+	#app-dashboard[data-nxe-tab="start"] .panels > .panel[data-nxe-admin="1"] { display: none !important; }
+	#app-dashboard > .footer { order: 99; display: flex; justify-content: center; padding: 16px var(--nxe-side) 0; }
+	@media (max-width: 640px) {
+		#app-dashboard { --nxe-side: 16px; --nxe-card-pad: 16px; }
+		#app-dashboard .panels { margin-top: 16px !important; }
+	}
+}
+
+// One card look for every widget, ours and those of other apps: Nextcloud's panel frame and
+// head only – the content of other apps' widgets keeps its own markup
+#{$on}.nxe-dash #app-dashboard .panel {
+	box-sizing: border-box;
+	display: flex !important;
+	flex-direction: column;
+	gap: 8px;
+	width: auto !important;
+	max-width: none !important;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	margin: 0 !important;
+	padding: var(--nxe-card-pad) !important;
+	overflow: hidden !important;
+	border: 0 !important;
+	border-radius: var(--border-radius-container-large, 16px) !important;
+	background: var(--color-main-background) !important;
+	box-shadow: 0 0 0 1px var(--nxe-line) !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+
+	// @nc-compat 34-35: .panel--header > h2 with an icon (span.icon-* or img) and the title
+	.panel--header {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		margin: 0 !important;
+		padding: 0 !important;
+	}
+	.panel--header h2 {
+		flex: 1 1 auto;
+		display: flex !important;
+		align-items: center;
+		gap: 10px !important;
+		min-width: 0;
+		height: 24px !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		font-size: 15px !important;
+		font-weight: 500 !important;
+		line-height: 24px !important;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	// every head is equally high, with or without tools, so titles line up across a row
+	.panel--header { height: 32px; }
+	@include refresh.button;
+	&:hover .nxe-refresh { opacity: 1; }
+	// our widgets add count, tools and a link next to the title (widgets/common/WidgetHead.vue)
+	.panel--header:has(> .nxe-ph) h2 { flex: 0 1 auto; }
+	.panel--header h2 > :is(span, img):first-child {
+		flex: none;
+		width: 18px !important;
+		height: 18px !important;
+		min-width: 0 !important;
+		margin: 0 !important;
+		background-size: 18px !important;
+		opacity: .7;
+	}
+	.panel--content {
+		flex: 1 1 auto;
+		height: auto !important;
+		max-height: 400px;
+		min-height: 0;
+		margin: 0 -8px !important;
+		padding: 0 8px;
+		overflow-y: auto !important;
+		scrollbar-width: thin;
+	}
+	// item lists of other apps' widgets (NcDashboardWidget): one rhythm with our rows
+	.panel--content li :is(a, .item-list__entry):is(li > *, li > * > *) {
+		display: flex !important;
+		align-items: center;
+		gap: 12px;
+		min-height: 52px;
+		padding: 6px 8px !important;
+		border-radius: 12px !important;
+		box-sizing: border-box;
+		color: var(--color-main-text) !important;
+		font-size: 14px;
+	}
+	.panel--content li :is(a, .item-list__entry):is(li > *, li > * > *) > :first-child:not(:last-child) {
+		flex: none;
+		width: 36px !important;
+		height: 36px !important;
+		min-width: 36px !important;
+		border-radius: 10px;
+		background-size: cover;
+		img { width: 36px !important; height: 36px !important; }
+	}
+	.panel--content li :is(a, .item-list__entry):is(li > *, li > * > *) > :nth-child(2) {
+		flex: 1 1 auto;
+		min-width: 0;
+		margin: 0 !important;
+		padding: 0 !important;
+		> :first-child { margin: 0 !important; font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; color: var(--color-main-text) !important; }
+		> :not(:first-child) { margin: 0 !important; font-size: 13px !important; line-height: 18px !important; color: var(--color-text-maxcontrast) !important; }
+	}
+	.empty-content { margin: 8px 0 0 !important; padding: 16px 4px 8px !important; gap: 8px; }
+	.empty-content__icon { width: 28px !important; height: 28px !important; min-height: 0 !important; margin: 0 auto !important; opacity: .5; }
+	.empty-content__icon svg { width: 24px !important; height: 24px !important; }
+	:is(.empty-content__name, .empty-content__description) { margin: 0 !important; font-size: 14px !important; }
+	.empty-content__description { color: var(--color-text-maxcontrast) !important; }
+}
+// our own widgets size to their content; flat cards have no scroll area
+#{$on}.nxe-dash #app-dashboard .panel:has(.nxe-widget) .panel--content { display: flex; flex-direction: column; max-height: none; overflow: visible !important; }
+#{$on}.nxe-dash #app-dashboard .panel[data-nxe-size="h"] { justify-content: flex-start; }
+
+// The header replaces Nextcloud's greeting, its customize button and its status buttons
+#{$on}.nxe-dash #app-dashboard:has(> .nxe-hero-root) {
+	// @nc-compat 34-35: greeting is the first h2, the customize button sits in .footer
+	> h2 { display: none !important; }
+	> .footer { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	> .nxe-hero-root { grid-row: 1; grid-column: 1; position: relative; z-index: 2; }
+	// @nc-compat 34-35: ul.statuses with li#status-status and li#status-weather; other apps may add more
+	> .statuses { display: none !important; }
+	> .statuses:has(> :not(#status-status, #status-weather)) {
+		display: flex !important;
+		flex-wrap: wrap;
+		justify-content: flex-start !important;
+		gap: 8px;
+		margin: 0 !important;
+		padding: 14px var(--nxe-side) 0 !important;
+		> :is(#status-status, #status-weather) { display: none; }
+	}
+}
+
+.nxe-hero {
+	position: relative;
+	isolation: isolate;
+	box-sizing: border-box;
+	padding: 26px var(--nxe-side, 28px) 18px;
+	color: var(--nxe-head-ink);
+	&.has-tabs { padding-bottom: 0; }
+	&.is-drop { box-shadow: inset 0 0 0 3px currentColor; }
+	// hard edge: the band carries the scene itself
+	&::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		background: var(--theme-veil, none), var(--theme-layer, none) var(--theme-layer-pos, center) / cover no-repeat, var(--nxe-band);
+		opacity: var(--nxe-edge);
+		pointer-events: none;
+	}
+}
+.nxe-hero__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 24px; }
+.nxe-hero__text { flex: 1 1 320px; min-width: 0; }
+.nxe-hero__title { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 650; letter-spacing: -.01em; overflow-wrap: anywhere; color: inherit; }
+.nxe-hero__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 18px;
+	margin: 7px 0 0;
+	font-size: 15px;
+	line-height: 24px;
+	> * { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+	svg { flex: none; }
+}
+.nxe-hero__next {
+	max-width: 100%;
+	color: inherit !important;
+	text-decoration: none;
+	border-radius: 6px;
+	> span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	b { flex: none; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 600; font-size: 13px; }
+	&:hover > span { text-decoration: underline; }
+	&:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+}
+.nxe-hero__tools { flex: none; display: flex; align-items: center; gap: 9px; }
+.nxe-hero__status { margin: 10px 0 0; font-size: 14px; &:empty { display: none; } a { color: inherit !important; text-decoration: underline !important; } }
+
+.nxe-chip {
+	box-sizing: border-box !important;
+	flex: none;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 40px !important;
+	min-height: 0 !important;
+	min-width: 0 !important;
+	max-width: 260px;
+	margin: 0 !important;
+	padding: 0 13px !important;
+	border: 1px solid color-mix(in srgb, var(--nxe-head-ink) 22%, transparent) !important;
+	border-radius: 10px !important;
+	background: color-mix(in srgb, var(--nxe-head-ink) 8%, transparent) !important;
+	color: var(--nxe-head-ink) !important;
+	font: inherit;
+	font-size: 14px !important;
+	font-weight: 600 !important;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color 120ms var(--nxe-ease);
+	&:hover, &[aria-expanded="true"] { background: color-mix(in srgb, var(--nxe-head-ink) 16%, transparent) !important; }
+	&:focus-visible { outline: 2px solid var(--nxe-head-ink) !important; outline-offset: 2px; }
+	&--sq { width: 40px !important; padding: 0 !important; }
+}
+.nxe-chip__l { overflow: hidden; text-overflow: ellipsis; }
+.nxe-state {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #35a85c;
+	&:is([data-status="away"]) { background: #e0a100; }
+	&:is([data-status="busy"], [data-status="dnd"]) { background: #d9453d; }
+	&:is([data-status="invisible"], [data-status="offline"]) { background: none; box-shadow: inset 0 0 0 2px currentColor; }
+}
+.nxe-hmenu { position: relative; }
+.nxe-hmenu__box {
+	position: absolute;
+	inset-inline-end: 0;
+	top: 46px;
+	z-index: 9;
+	width: max-content;
+	min-width: 230px;
+	max-width: min(320px, calc(100vw - 32px));
+	padding: 6px;
+	border-radius: 12px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	box-shadow: 0 6px 26px rgba(0, 0, 0, .27), 0 0 0 1px var(--nxe-line);
+}
+.nxe-hmenu__item {
+	box-sizing: border-box !important;
+	display: flex !important;
+	align-items: center;
+	gap: 12px;
+	width: 100% !important;
+	min-height: 40px !important;
+	margin: 0 !important;
+	padding: 0 11px !important;
+	border: 0 !important;
+	border-radius: 8px !important;
+	background: transparent !important;
+	color: inherit !important;
+	font: inherit;
+	font-size: 14px !important;
+	font-weight: 400 !important;
+	text-align: start;
+	text-decoration: none !important;
+	cursor: pointer;
+	svg { flex: none; color: var(--color-text-maxcontrast); }
+	&:hover, &:focus-visible { background: var(--color-background-hover) !important; }
+	&:focus-visible { outline: 2px solid var(--color-main-text) !important; outline-offset: -2px; }
+	&[aria-checked="true"] { font-weight: 600 !important; &::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-radius: 50%; background: var(--nxe-dot); } }
+}
+// tabs on the lower edge of the header
+.nxe-tabs {
+	display: flex;
+	gap: 22px;
+	margin-top: 22px;
+	button {
+		display: inline-flex !important;
+		align-items: center;
+		gap: 5px;
+		height: auto !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 4px 0 10px !important;
+		border: 0 !important;
+		border-bottom: 3px solid transparent !important;
+		border-radius: 0 !important;
+		background: none !important;
+		color: inherit !important;
+		font: inherit;
+		font-size: 14px !important;
+		font-weight: 600 !important;
+		cursor: pointer;
+		&:hover { border-color: color-mix(in srgb, currentColor 35%, transparent) !important; }
+		&[aria-selected="true"] { border-color: currentColor !important; }
+		&:focus-visible { outline: 2px solid currentColor !important; outline-offset: 2px; border-radius: 4px !important; }
+	}
+}
+.nxe-tabs__n { padding: 1px 7px; border-radius: 9px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: 13px; line-height: 18px; }
+@media (max-width: 640px) {
+	.nxe-hero { padding: 20px var(--nxe-side, 16px) 16px; }
+	.nxe-hero__title { font-size: 25px; }
+	.nxe-hero__upload { display: none !important; }
+	// the buttons start at the left edge here, so do their menus
+	.nxe-hmenu__box { inset-inline: 0 auto; }
+	.nxe-hero__more .nxe-hmenu__box { inset-inline-start: -90px; }
+}
+
+.nxe-place {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 12px 20px 20px;
+	input { width: 100% !important; box-sizing: border-box; margin: 0 !important; }
+	&__error { margin: 0; color: var(--color-error-text, var(--color-error)); }
+}
+
+.nxe-sizes, .nxe-cust {
+	// Nextcloud's reset sets margin: 0 on dialogs, which pins them to the top left
+	position: fixed;
+	inset: 0;
+	margin: auto !important;
+	padding: 0;
+	border: 0;
+	border-radius: 18px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	box-shadow: 0 0 0 1px var(--nxe-line), 0 24px 64px rgba(0, 0, 0, .45);
+	&::backdrop { background: rgba(0, 0, 0, .45); }
+}
+.nxe-sizes { height: fit-content; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 64px); }
+.nxe-sizes__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 20px; h2 { margin: 0; font-size: 18px; } }
+.nxe-cust {
+	width: min(980px, calc(100vw - 32px));
+	height: min(720px, calc(100dvh - 48px));
+	max-height: none;
+	&[open] { display: flex; flex-direction: column; }
+	h2, h3, h4, p { margin: 0; }
+	h2 { font-size: 20px; }
+	h3 { font-size: 16px; font-weight: 600; }
+	h4 { padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--color-text-maxcontrast); }
+	ul { list-style: none; margin: 0; padding: 0; }
+}
+.nxe-cust__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 24px; }
+.nxe-cust__cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); border-block: 1px solid var(--color-border); }
+.nxe-cust__col {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+	padding: 16px;
+	overflow-y: auto;
+	&--more { border-inline-start: 1px solid var(--color-border); background: var(--color-background-hover); }
+}
+.nxe-cust__intro { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+.nxe-cust__hint { font-size: 14px; color: var(--color-text-maxcontrast); }
+.nxe-cust__group { display: flex; flex-direction: column; gap: 4px; }
+.nxe-cust__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 48px;
+	padding: 4px 4px 4px 8px;
+	border-radius: 10px;
+	&:hover { background: var(--color-background-dark); }
+	&[draggable="true"] { cursor: grab; }
+	&.is-dragged { opacity: .45; }
+	&.is-off {
+		color: var(--color-text-maxcontrast);
+		&:hover { background: none; }
+		.nxe-cust__icon { opacity: .5; }
+	}
+}
+.nxe-cust__icon {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	&--mask { background: currentColor; mask: var(--nxe-icon) center / contain no-repeat; }
+	&--class { background-position: center; background-size: contain; background-repeat: no-repeat; }
+}
+.nxe-cust__name {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.35;
+	b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	small { font-size: 13px; color: var(--color-text-maxcontrast); }
+	a { color: inherit; text-decoration: underline; }
+}
+.nxe-cust__do { flex: none; display: flex; .nxe-iconbtn:disabled { opacity: .3; cursor: default; } }
+.nxe-cust__empty { padding: 8px; color: var(--color-text-maxcontrast); }
+.nxe-cust__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+.nxe-cust__spacer { flex: 1; }
+.nxe-cust__error { flex-basis: 100%; color: var(--color-error-text, var(--color-error)); }
+@media (max-width: 800px) {
+	.nxe-cust { height: calc(100dvh - 24px); width: calc(100vw - 16px); }
+	.nxe-cust__cols { display: block; overflow-y: auto; }
+	.nxe-cust__col { overflow: visible; padding: 16px 8px; &--more { border: 0; border-top: 1px solid var(--color-border); } }
+	.nxe-cust__row--on { flex-wrap: wrap; .nxe-cust__name { flex-basis: calc(100% - 40px); } .nxe-seg { margin-inline-start: 32px; } .nxe-cust__do { margin-inline-start: auto; } }
+	.nxe-cust__hint { display: none; }
+	.nxe-cust__foot .nxe-btn, .nxe-cust__foot .nxe-btn2 { flex: 1 1 auto; }
+	.nxe-cust__spacer { display: none; }
+}
+.nxe-seg {
+	display: inline-flex;
+	flex: none;
+	margin: 0;
+	padding: 2px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--color-background-dark);
+	label { position: relative; }
+	input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+	span { display: block; padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+	input:checked + span { background: var(--color-main-background); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); font-weight: 600; }
+	input:focus-visible + span { outline: 2px solid var(--color-main-text); outline-offset: -2px; }
+}
+.nxe-btn, .nxe-btn2, .nxe-iconbtn {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 36px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 14px !important;
+	border: 0 !important;
+	border-radius: 10px !important;
+	font: inherit;
+	cursor: pointer;
+}
+.nxe-btn { background: var(--color-primary-element) !important; color: var(--color-primary-element-text) !important; }
+.nxe-btn2 { background: var(--color-background-dark) !important; color: var(--color-main-text) !important; }
+.nxe-iconbtn { width: 36px !important; padding: 0 !important; background: transparent !important; color: var(--color-main-text) !important; &:hover { background: var(--color-background-hover) !important; } }

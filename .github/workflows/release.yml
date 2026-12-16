@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# A tag v<version> builds the package and attaches it to a draft release. Signing and
+# publishing in the App Store stay manual (docs/PUBLISHING.md): the key never gets here.
+name: Release
+on:
+  push: { tags: ['v*'] }
+permissions: { contents: write }
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Tag and info.xml name the same version
+        run: grep -q "<version>${GITHUB_REF_NAME#v}</version>" appinfo/info.xml
+      - run: make appstore
+      - run: gh release create "$GITHUB_REF_NAME" build/artifacts/nxenhancer.tar.gz --draft --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md"
+        env: { GH_TOKEN: '${{ github.token }}' }

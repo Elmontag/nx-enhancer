@@ -1,0 +1,1 @@
+CREATE DATABASE nc35 OWNER nextcloud;

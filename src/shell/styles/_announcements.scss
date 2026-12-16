@@ -1,0 +1,93 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+@use 'base' as *;
+
+// A strip above the content frame. With the rail, the frame moves down by the strip's
+// height (--nxe-ann-h, measured in features/announcements) so nothing of the app is covered.
+#nxe-announcements {
+	position: fixed;
+	z-index: 1990;
+	top: 6px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: min(760px, calc(100% - 32px));
+	pointer-events: none;
+}
+@include rail {
+	#nxe-announcements {
+		top: var(--nxe-gap);
+		left: var(--nxe-rail-w);
+		right: var(--nxe-gap);
+		width: auto;
+		transform: none;
+	}
+	--body-height: calc(100% - 2 * var(--nxe-gap) - var(--nxe-ann-h, 0px));
+	> :is(#content, #content-vue) {
+		margin-top: calc(var(--nxe-gap) + var(--nxe-ann-h, 0px)) !important;
+		height: calc(100% - 2 * var(--nxe-gap) - var(--nxe-ann-h, 0px)) !important;
+	}
+	.app-sidebar { top: calc(var(--nxe-gap) + var(--nxe-ann-h, 0px)) !important; }
+	.nxe-ann { box-shadow: inset 4px 0 0 var(--nxe-ann-c); }
+}
+.nxe-ann {
+	pointer-events: auto;
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 10px 10px 14px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	box-shadow: 0 6px 24px rgb(0 0 0 / .18), inset 4px 0 0 var(--nxe-ann-c);
+	--nxe-ann-c: var(--color-primary-element);
+	font-size: 14px;
+	line-height: 1.45;
+
+	&.is-warning { --nxe-ann-c: var(--color-element-warning, var(--color-warning)); }
+	&.is-critical { --nxe-ann-c: var(--color-element-error, var(--color-error)); }
+
+	&__icon { flex: none; margin-top: 1px; color: var(--nxe-ann-c); }
+	&__text { flex: 1; min-width: 0; overflow-wrap: anywhere; align-self: center; }
+	&__title { margin-inline-end: 8px; }
+	&__body { color: var(--color-main-text); }
+	&__link { margin-left: 6px; font-weight: 600; text-decoration: underline; color: inherit; }
+	&__pager {
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		color: var(--color-text-maxcontrast);
+		font-size: 12px;
+		white-space: nowrap;
+	}
+	button {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--color-text-maxcontrast);
+		cursor: pointer;
+
+		&:hover:not(:disabled) { background: var(--color-background-hover); color: var(--color-main-text); }
+		&:focus-visible { outline: 2px solid var(--color-primary-element); }
+		&:disabled { opacity: .35; cursor: default; }
+	}
+}
+.nxe-in-stage #nxe-announcements { display: none; }
+
+@include narrow {
+	// "body" outweighs the phone frame in _narrow.scss
+	#{$rail} body#{$page} #nxe-announcements { left: 8px; right: 8px; top: 8px; }
+	#nxe-announcements { left: 8px; right: 8px; width: auto; transform: none; top: 8px; }
+	#{$rail} body#{$page} > :is(#content, #content-vue) {
+		margin-top: calc(8px + var(--nxe-ann-h, 0px)) !important;
+		height: calc(100% - 76px - var(--nxe-ann-h, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+	}
+	.nxe-ann { padding: 8px 6px 8px 12px; font-size: 13px; }
+	.nxe-ann__body { display: block; }
+}

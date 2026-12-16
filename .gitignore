@@ -1,0 +1,27 @@
+node_modules/
+vendor/
+# built by "npm run build"; releases contain them
+js/
+css/
+build/
+coverage/
+# local secrets and settings
+dev/secrets/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.crt
+*.csr
+# test output and sessions
+tests/e2e/results/
+tests/e2e/report/
+tests/e2e/.auth/
+.phpunit.cache/
+# test app store
+tools/appstore-server/public/
+__pycache__/
+tools/l10n/strings.json
+.claude/
+cert/

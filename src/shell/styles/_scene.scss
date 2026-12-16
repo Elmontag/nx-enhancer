@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The one background of the page. Theme templates draw it on body::before and say what counts
+// (own picture, color, removed, scene of the template) and which edge the header has; the
+// shell only adds the height of its header. Contract, also for custom CSS:
+//   --theme-edge      0 soft, 1 hard; <meta name="theme-edge"> overrides it per person
+//   --theme-layer     picture, --theme-veil over it, --theme-hero-bg color below
+//   --theme-rail-ink  text on the page background, --theme-hero-text text in the header
+//   --theme-head-h    height of the header, --theme-rail-w width of the rail
+// Without any theme ("bare") Nextcloud's own background stays, and the header is a quiet band.
+@use 'base' as *;
+
+$bare: 'html:has(meta[name="nxenhancer-shell"][content~="bare"])';
+$soft: ':has(meta[name="theme-edge"][content="soft"])';
+
+#{$bare} { --theme-edge: 1; }
+#{$bare}#{$soft} { --theme-edge: 0; }
+
+#{$on} { --theme-rail-w: 0px; }
+#{$rail} { @media (min-width: 641px) { --theme-rail-w: var(--nxe-rail-w); } }
+#{$on} body {
+	--nxe-edge: var(--theme-edge, 1);
+	--nxe-hard: calc(var(--nxe-edge) * 100%);
+	--nxe-head-ink: var(--theme-hero-text, var(--color-main-text));
+	--nxe-band: var(--theme-hero-bg, color-mix(in srgb, var(--color-primary-element) 8%, var(--color-main-background)));
+	--theme-head-h: calc(var(--nxe-head-h, 190px) + 8px * var(--nxe-edge));
+}
+
+// No theme, but a soft edge was chosen: the same picture treatment with Nextcloud's background
+#{$bare}#{$soft} #{$page}:has(#app-dashboard) {
+	--nxe-ink: var(--color-main-text);
+	background: var(--color-main-background) none !important;
+	&::before {
+		content: '';
+		position: fixed;
+		z-index: -1;
+		inset: 0 0 auto;
+		height: calc(var(--theme-head-h) + 170px);
+		background:
+			linear-gradient(color-mix(in srgb, var(--color-main-background) 62%, transparent) 0 0),
+			var(--image-background, none) center 60% / cover no-repeat;
+		mask-image: linear-gradient(#000 calc(var(--theme-head-h) - 40px), transparent);
+		pointer-events: none;
+	}
+}
