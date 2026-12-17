@@ -63,5 +63,13 @@ make appstore                  # build/artifacts/nxenhancer.tar.gz
 Dev environment: `dev/docker-compose.yml` (NC 34 and 35, PostgreSQL, Redis). Secrets are
 generated into `dev/secrets/` (git-ignored).
 
+## Use of AI
+
+This app is developed with the help of an AI tool (Claude Code): code, tests, translations and
+documentation. Ludwig Montag directs the work and is responsible for it. Commits with AI-assisted
+content carry an `Assisted-by:` line; the first three name the tool as `Co-Authored-By:`. The project
+follows Nextcloud's [AI Contribution Policy](https://github.com/nextcloud/.github/blob/master/AI_POLICY.md);
+please do the same when you contribute.
+
 Publishing: [docs/PUBLISHING.md](docs/PUBLISHING.md). Vulnerabilities: [SECURITY.md](SECURITY.md).
 License: AGPL-3.0-or-later. Bundled libraries (AGPL, GPL, MIT, ISC, Apache-2.0) are named next to each built file in `js/*.license`; license texts, fonts and icons: [LICENSES](LICENSES), [themes/FONTS.md](themes/FONTS.md).
