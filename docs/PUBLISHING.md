@@ -29,23 +29,28 @@
 
 1. Version in `appinfo/info.xml` and `package.json`, date in `CHANGELOG.md`.
 2. `make test` and `npm run test:e2e`.
-3. Build and sign. This writes `appinfo/signature.json` into the package and prints the signature
-   of the archive. The key stays on this computer.
+3. Merge to `main`, then build and sign the package on the computer with the key. The result
+   goes into a draft release `v<version>`: `nxenhancer.tar.gz`, `nxenhancer.tar.gz.sig`
+   (signature for the App Store) and `nxenhancer.tar.gz.sha256`. Not every version has to become
+   a release.
 
-   ```sh
-   make appstore
-   make sign CERT_DIR=~/.nextcloud/certificates
-   ```
+   `make appstore`, then `make sign CERT_DIR=~/.nextcloud/certificates`. This
+   writes `appinfo/signature.json` into the package and prints the signature of the archive (also
+   in `build/artifacts/nxenhancer.tar.gz.sig`). Publish exactly this file; building it again
+   changes the signature.
 
-4. Publish exactly this file; building it again changes the signature.
+4. Write the changelog into the draft and publish it on GitHub (this creates the tag).
 
-   ```sh
-   git tag v<version> && git push origin v<version>
-   gh release create v<version> build/artifacts/nxenhancer.tar.gz --title <version> --notes "See CHANGELOG.md"
-   ```
-
-5. Enter the address of the file and the printed signature at
+5. Enter the address of the file in the release and the content of `nxenhancer.tar.gz.sig` at
    <https://apps.nextcloud.com/developer/apps/releases/new>.
+
+## Dependencies
+
+Dependabot opens pull requests for updates (weekly, security fixes at once); CI checks each of
+them: types, lint, unit tests, package, licences and `npm audit` (nothing known in what ships,
+nothing high in the tools). CodeQL looks at our own code. A change of packages counts like a
+change of code: before merging it, also run `make test` and `npm run test:e2e` on both
+instances, and check the credits (`js/nxenhancer-credits.json` is written by the build).
 
 ## Trying a package before: test store
 

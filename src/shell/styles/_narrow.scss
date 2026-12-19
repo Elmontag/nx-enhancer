@@ -19,7 +19,7 @@
 			:is(.header-start, .header-end) { flex-direction: row; width: auto; }
 			.header-start { flex: 1; min-width: 0; overflow: hidden !important; }
 			.header-end { flex: none; gap: 0; }
-			.header-end > * { width: 40px; min-height: 40px; }
+			.header-end > :not(.header-end__items), .header-end__item { width: 40px; min-height: 40px; }
 			#nextcloud { display: none !important; }
 			.header-menu__wrapper { inset: auto 8px calc(68px + env(safe-area-inset-bottom, 0px)) 8px !important; width: auto !important; }
 		}

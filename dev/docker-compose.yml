@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Development instances: Nextcloud 34 (port 8840) and 35 (port 8841), reachable from this computer only.
+# The coming major (port 8842, daily build of master) starts only with its profile: make next-up
 # To put a reverse proxy with a name of your own before Nextcloud 34, create dev/.env (git-ignored):
 #   NXE_DEV_HOST=cloud.example.org
 #   NXE_DEV_PROTO=https
@@ -66,6 +67,24 @@ services:
       - nc35:/var/www/html
       - ..:/var/www/html/custom_apps/nxenhancer:ro
 
+  # the coming major, see dev/nc-next/Dockerfile and docs/COMPAT.md
+  nc36:
+    <<: *nc
+    profiles: [next]
+    build:
+      context: ./nc-next
+      args:
+        NC_DAY: ${NXE_NC_DAY:-unset}
+    image: nxe-dev/nextcloud-next
+    environment:
+      <<: *ncenv
+      POSTGRES_DB: nc36
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost 127.0.0.1
+    ports: ["127.0.0.1:8842:80"]
+    volumes:
+      - nc36:/var/www/html
+      - ..:/var/www/html/custom_apps/nxenhancer:ro
+
 secrets:
   db: { file: ./secrets/db }
   admin: { file: ./secrets/admin }
@@ -74,3 +93,4 @@ volumes:
   db: {}
   nc34: {}
   nc35: {}
+  nc36: {}

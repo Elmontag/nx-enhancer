@@ -39,9 +39,12 @@
 		// Nextcloud keeps a distance to the edge of its horizontal header; in the rail it moves the icons off center
 		// @nc-compat 34: margin on .header-end
 		// @nc-compat 35+: margin on the last entry (#user-menu)
-		.header-end, .header-end > * { margin: 0 !important; }
+		// @nc-compat 36+: entries wrapped in nav.header-end > ul.header-end__items > li.header-end__item;
+		// the list steps aside, so its entries line up in the rail like the bare ones before
+		.header-end__items { display: contents; }
+		.header-end, .header-end > :not(.header-end__items), .header-end__item, .header-end__item > * { margin: 0 !important; }
 		.header-end { flex: none; }
-		.header-end > * {
+		.header-end > :not(.header-end__items), .header-end__item {
 			width: 44px;
 			min-height: 44px;
 			display: flex;

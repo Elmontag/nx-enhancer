@@ -11,22 +11,28 @@ import WidgetHead from '../common/WidgetHead.vue'
 import { useLoader } from '../common/useLoader'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
+import { refreshTheme } from '@/shared/liveTheme'
 
 /**
- * Switches the design template of the instance in one click (the same setting as in
- * Administration → Design; the server checks the rights and the template id).
+ * Switches the design of the instance in one click, templates and own designs (the same setting as
+ * in Administration → NX Enhancer → Design; the server checks the rights and the id).
  */
 interface Template { id: string, name: string, primary: string, background: string }
 const PATH = 'apps/nxenhancer/api/v1/admin/theme'
 const { data, loading, error, reload } = useLoader(async () => {
 	const d = await ocs<{ values: Record<string, unknown>, templates: Template[] }>('GET', PATH)
-	return { current: String(d.values?.theme_template ?? ''), templates: (d.templates ?? []).filter((x) => /^[a-z0-9-]{1,64}$/.test(x.id)) }
+	const bundled = (d.templates ?? []).filter((x) => /^[a-z0-9-]{1,64}$/.test(x.id))
+	// own designs show the colours of their base template
+	const own = (Array.isArray(d.values?.theme_own) ? d.values.theme_own as { id: string, name: string, base?: string }[] : [])
+		.filter((x) => /^own-[a-z0-9]{6,32}$/.test(x.id))
+		.map((x) => { const b = bundled.find((t) => t.id === x.base); return { id: x.id, name: x.name, primary: b?.primary ?? '', background: b?.background ?? '' } })
+	return { current: String(d.values?.theme_template ?? ''), templates: [...bundled, ...own] }
 })
 const busy = ref('')
 const failed = ref(false)
 const color = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : 'transparent')
 /**
- * Activates a template and reloads the page so it shows.
+ * Activates a design; the page shows it at once.
  *
  * @param id template id, '' for none
  */
@@ -35,16 +41,18 @@ async function choose(id: string) {
 	failed.value = false
 	try {
 		await ocs('PUT', PATH, { values: { theme_template: id } })
-		window.location.reload()
+		await refreshTheme()
+		reload()
 	} catch {
 		failed.value = true
+	} finally {
 		busy.value = ''
 	}
 }
 </script>
 
 <template>
-	<WidgetHead :more="{ label: t('Design'), href: generateUrl('/settings/admin/theming') }" />
+	<WidgetHead :more="{ label: t('Design'), href: generateUrl('/settings/admin/nxenhancer') + '#design' }" />
 	<WidgetBody :loading="loading" :error="error" @retry="reload">
 		<div class="nxe-swatches" role="radiogroup" :aria-label="t('Design template')">
 			<button
@@ -74,9 +82,6 @@ async function choose(id: string) {
 		</div>
 		<p v-if="failed" class="nxe-error" role="alert">
 			{{ t('The design could not be changed.') }}
-		</p>
-		<p v-else class="nxe-hint">
-			{{ t('Custom CSS and the rest of the design are in Administration → Design.') }}
 		</p>
 	</WidgetBody>
 </template>

@@ -5,8 +5,8 @@ under the SIL Open Font License, Version 1.1 (full text: `LICENSES/OFL-1.1.txt`)
 
 | Font | Used in | Copyright |
 |---|---|---|
-| Instrument Sans | Schmiede, Bronze, Nachtwald, Lyra | Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) |
-| Cinzel | Schmiede, Bronze, Nachtwald, Lyra | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
+| Instrument Sans | Schmiede, Bronze, Nachtwald, Sternwarte | Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) |
+| Cinzel | Schmiede, Bronze, Nachtwald, Sternwarte | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
 | Alegreya Sans, subset renamed to "Grenzland Text" | Grenzland | Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans) |
 | Almendra, subset renamed to "Grenzland Titel" | Grenzland | Copyright (c) 2011-2012, Ana Sanfelippo, with Reserved Font Name "Almendra" |
 

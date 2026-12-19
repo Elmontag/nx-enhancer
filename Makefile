@@ -5,16 +5,19 @@
 # make test      – Vitest + PHP tests (needs the dev containers) + l10n check
 # make appstore  – build/artifacts/nxenhancer.tar.gz for the Nextcloud App Store
 # make sign       – signs the files in that package (appinfo/signature.json) and prints the signature
-#                  for the App Store; needs CERT_DIR with nxenhancer.key and nxenhancer.crt
+#                  for the App Store (also in nxenhancer.tar.gz.sig); needs CERT_DIR with nxenhancer.key and .crt
 # make test-store – puts that package into the test store (tools/appstore-server), needs STORE_URL and CERT_DIR
 # make l10n      – regenerate l10n/ from tools/l10n/de.py
+# make compat    – version-specific code: markers checked against info.xml, report (docs/COMPAT.md)
+# make next-up   – the coming Nextcloud major (daily build of master) on 127.0.0.1:8842
+# make test-next – Playwright against it
 
 app_name := nxenhancer
 build_dir := build/artifacts
 sign_image = nextcloud:35-apache
 compose := docker compose -f dev/docker-compose.yml
 
-.PHONY: build test l10n appstore sign test-store clean
+.PHONY: build test l10n appstore sign test-store compat next-up test-next clean
 
 build:
 	npm ci --no-audit --no-fund
@@ -33,7 +36,7 @@ test:
 appstore: l10n build
 	node tools/compat-report.mjs --check
 	rm -rf $(build_dir) && mkdir -p $(build_dir)/$(app_name)
-	cp -r appinfo css img js l10n lib templates themes LICENSES README.md CHANGELOG.md $(build_dir)/$(app_name)/
+	cp -r appinfo css img js l10n lib templates themes LICENSES REUSE.toml README.md CHANGELOG.md $(build_dir)/$(app_name)/
 	cp COPYING $(build_dir)/$(app_name)/
 	find $(build_dir)/$(app_name)/js $(build_dir)/$(app_name)/css \( -name '*.map' -o -name '*.map.license' \) -delete
 	rm -rf $(build_dir)/$(app_name)/themes/src
@@ -47,12 +50,23 @@ sign:
 		'cp -r /usr/src/nextcloud /tmp/nc && cd /tmp/nc && php occ integrity:sign-app --path=/app --privateKey=/cert/$(app_name).key --certificate=/cert/$(app_name).crt'
 	test -s $(build_dir)/$(app_name)/appinfo/signature.json
 	tar --sort=name --owner=0 --group=0 --numeric-owner -czf $(build_dir)/$(app_name).tar.gz -C $(build_dir) $(app_name)
-	@openssl dgst -sha512 -sign $(CERT_DIR)/$(app_name).key $(build_dir)/$(app_name).tar.gz | openssl base64
+	@openssl dgst -sha512 -sign $(CERT_DIR)/$(app_name).key $(build_dir)/$(app_name).tar.gz | openssl base64 -A > $(build_dir)/$(app_name).tar.gz.sig
+	@cat $(build_dir)/$(app_name).tar.gz.sig; echo
 
 test-store:
 	@test -n "$(STORE_URL)" -a -n "$(CERT_DIR)" || { echo "usage: make test-store STORE_URL=https://… CERT_DIR=…"; exit 1; }
 	python3 tools/appstore-server/build.py --url $(STORE_URL) --package $(build_dir)/$(app_name).tar.gz --key $(CERT_DIR)/$(app_name).key --cert $(CERT_DIR)/$(app_name).crt
 	@test ! -e $(CERT_DIR)/test-ca.crt || install -m 644 $(CERT_DIR)/test-ca.crt tools/appstore-server/public/
+
+compat:
+	node tools/compat-report.mjs --check
+	node tools/compat-report.mjs
+
+next-up:
+	dev/nc-next/up.sh
+
+test-next:
+	NXE_NEXT=1 npx playwright test -c tests/e2e/playwright.config.ts --project=nc36 --project=nc36-settings --project=nc36-modules
 
 clean:
 	rm -rf build js css

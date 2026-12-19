@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { adoptLook } from './look'
 import { MEDIA_HOST_ID } from './store'
 import { safeUrl } from '@/shared/url'
 
@@ -106,6 +107,12 @@ export function closeStage(): void {
 	if (!frame) {
 		return
 	}
+	// the design may have changed on the stage page without loading it anew (settings pages)
+	try {
+		adoptLook(frame.contentDocument)
+	} catch {
+		// the frame shows something we cannot read: keep the look
+	}
 	frame.remove()
 	frame = null
 	document.documentElement.classList.remove('nxe-staged')
@@ -165,6 +172,8 @@ function sync() {
 		if (!doc || !href || new URL(href).origin !== window.location.origin) {
 			return
 		}
+		// prepared while hidden, so the playing page looks right when the stage closes
+		adoptLook(doc)
 		if (keepsAddress) {
 			remember(href)
 			return

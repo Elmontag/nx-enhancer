@@ -3,6 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
+import type { About } from './components/about'
 import type { ShortcutRecord } from './components/ShortcutsEditor.vue'
 import type { Background } from './liveBackground'
 import type { Values } from './useConfig'
@@ -12,6 +13,7 @@ import { computed, ref } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
+import AboutFooter from './components/AboutFooter.vue'
 import Choice from './components/Choice.vue'
 import SaveIndicator from './components/SaveIndicator.vue'
 import ShortcutsEditor from './components/ShortcutsEditor.vue'
@@ -23,7 +25,7 @@ import { t } from '@/shared/l10n'
 import { resetPrefs } from '@/shared/prefs'
 import { clearRecent } from '@/shell/features/continuity/recent'
 
-const props = defineProps<{ initial: { values: Values, writable: string[], locked: string[], defaults: Values, own: string[], background: Background, userThemingDisabled: boolean, hasTheme: boolean, inGroup: boolean, features: Record<string, boolean> } }>()
+const props = defineProps<{ initial: { about?: About, values: Values, writable: string[], locked: string[], defaults: Values, own: string[], background: Background, userThemingDisabled: boolean, hasTheme: boolean, inGroup: boolean, features: Record<string, boolean> } }>()
 const { values, errors, state, set } = useConfig('apps/nxenhancer/api/v1/user/config', props.initial.values)
 
 const can = (k: string) => props.initial.writable.includes(k)
@@ -183,5 +185,6 @@ async function reset(what: 'rail' | 'sizes' | 'all') {
 				{{ t('Done. Reload the page to see the change.') }}
 			</NcNoteCard>
 		</NcSettingsSection>
+		<AboutFooter v-if="initial.about" :about="initial.about" />
 	</div>
 </template>

@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace OCA\NxEnhancer\Tests;
 
+use OCA\NxEnhancer\AppInfo\Application;
 use OCA\NxEnhancer\Config\SettingsService;
+use OCA\NxEnhancer\Migration\RenameThemeTemplates;
 use OCA\NxEnhancer\Service\AccessService;
 use OCA\NxEnhancer\Service\NavigationService;
 use OCA\NxEnhancer\Service\ThemeService;
+use OCP\App\IAppManager;
+use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IURLGenerator;
+use OCP\L10N\IFactory;
 use OCP\Server;
 
 class ServicesTest extends TestCase {
@@ -46,6 +51,25 @@ class ServicesTest extends TestCase {
 		Server::get(SettingsService::class)->setAdmin(['theme_template' => $ids[0]], ['theme_template']);
 		self::assertTrue($v1 !== $themes->version(), 'version changes with the theme');
 		self::assertTrue($themes->hasTheme());
+	}
+
+	public function testRenamedTemplatesStayChosenAndDescriptionsAreTranslated(): void {
+		$config = Server::get(IAppConfig::class);
+		foreach (RenameThemeTemplates::RENAMED as $old => $new) {
+			self::assertSame(null, Server::get(ThemeService::class)->template($old), "$old is gone");
+			self::assertTrue(Server::get(ThemeService::class)->template($new) !== null, "$new is shipped");
+			$config->setValueString(Application::APP_ID, 'theme_template', $old);
+			Server::get(RenameThemeTemplates::class)->run(new \OC\Migration\NullOutput());
+			self::assertSame($new, $config->getValueString(Application::APP_ID, 'theme_template', ''));
+			// once done, it leaves the choice alone
+			Server::get(RenameThemeTemplates::class)->run(new \OC\Migration\NullOutput());
+			self::assertSame($new, $config->getValueString(Application::APP_ID, 'theme_template', ''));
+		}
+		$de = new ThemeService(Server::get(IAppManager::class), $config, Server::get(IFactory::class)->get(Application::APP_ID, 'de'));
+		self::assertSame('Altgold und Pergament unter einem Sternenhimmel', $de->template('sternwarte')['description'] ?? null);
+		foreach ($de->templates() as $t) {
+			self::assertTrue($t['description'] !== Server::get(ThemeService::class)->template($t['id'])['description'] || $t['description'] === '', $t['id'] . ' has a German description');
+		}
 	}
 
 	public function testAccessFollowsGroupsAndOptOut(): void {

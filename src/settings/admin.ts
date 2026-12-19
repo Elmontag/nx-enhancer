@@ -8,6 +8,7 @@ import { createApp } from 'vue'
 import AdminSettings from './AdminSettings.vue'
 
 import './settings.scss'
+import './admin/admin.scss'
 
 const el = document.getElementById('nxenhancer-admin')
 if (el) {

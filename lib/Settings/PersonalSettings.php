@@ -11,6 +11,7 @@ namespace OCA\NxEnhancer\Settings;
 
 use OCA\NxEnhancer\AppInfo\Application;
 use OCA\NxEnhancer\Config\SettingsService;
+use OCA\NxEnhancer\Service\AboutService;
 use OCA\NxEnhancer\Service\AccessService;
 use OCA\NxEnhancer\Service\BackgroundChoice;
 use OCA\NxEnhancer\Service\ThemeService;
@@ -26,6 +27,7 @@ use OCP\Util;
 class PersonalSettings implements ISettings {
 	public function __construct(
 		private SettingsService $settings,
+		private AboutService $about,
 		private AccessService $access,
 		private BackgroundChoice $background,
 		private ThemeService $themes,
@@ -38,6 +40,7 @@ class PersonalSettings implements ISettings {
 		$user = $this->session->getUser();
 		$uid = $user?->getUID() ?? '';
 		$this->initialState->provideInitialState('personal', [
+			'about' => $this->about->info(false),
 			'values' => $this->settings->userValues($uid, false),
 			'writable' => $this->settings->userWritableKeys(),
 			'locked' => $this->settings->lockedKeys(),

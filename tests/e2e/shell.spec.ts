@@ -19,6 +19,8 @@ test.describe('app rail', () => {
 	test('all icons of the rail share one axis', async ({ userPage: page }) => {
 		await open(page, '/apps/files/')
 		const centers = await page.evaluate(() => [...document.querySelectorAll('#nxe-rail .nxe-rail__item, #header .header-end button')]
+			// closed menus may stay in the page, hidden (Nextcloud 36 keeps the account menu's list)
+			.filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
 			.map((e) => e.getBoundingClientRect())
 			.filter((r) => r.width > 0)
 			.map((r) => Math.round(r.left + r.width / 2)))
@@ -92,7 +94,7 @@ test.describe('command palette', () => {
 
 test('emergency switch turns the interface off and on in this browser', async ({ userPage: page }) => {
 	await page.goto('/index.php/apps/files/?nxe=off')
-	await page.locator('#app-content, #app-content-vue').first().waitFor()
+	await page.locator('#content, #content-vue').first().waitFor()
 	await page.waitForTimeout(1000)
 	await expect(page.locator('#nxe-rail')).toHaveCount(0)
 	await expect(page.locator('meta[name="nxenhancer-shell"]')).toHaveCount(0)

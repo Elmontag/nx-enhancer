@@ -20,7 +20,7 @@ changing what other apps do or what anybody is allowed to see.
 | Continuous playback | Music keeps playing while switching apps in the same tab; a mini player in the rail (on phones a strip above the bar) controls it. |
 | Dashboard | Calm header (weather, next event, status), widget sizes, Today as a timeline, Upcoming events, Tasks to tick off, Waiting for you, Continue, Quick capture, Storage; admin widgets in their own tab. |
 | Size of the interface | “Large” for touch screens and people who see less well. |
-| Themes | Templates with a day and a night scene in Administration → Theming (Wolkenblau is activated on install), plus own CSS. Background order: personal choice, administration, template, Nextcloud. |
+| Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
 
 Every module can be switched off, limited to groups and preset for everyone; the
 administration decides which preferences people may change (“lock”).
@@ -48,7 +48,8 @@ administration decides which preferences people may change (“lock”).
 ## Compatibility
 
 Nextcloud 34 and 35. Version-dependent code is marked `@nc-compat <range>` in PHP, TS,
-Vue and SCSS; `node tools/compat-report.mjs` lists the markers.
+Vue and SCSS; `make compat` checks the markers against `appinfo/info.xml` and lists them.
+How to add or drop a major: [docs/COMPAT.md](docs/COMPAT.md).
 
 ## Development
 
@@ -58,6 +59,7 @@ make test                      # vue-tsc, Vitest, PHP tests in the dev container
 npm run test:e2e               # Playwright against both dev instances (dev/docker-compose.yml)
 make l10n                      # German (du + Sie) from tools/l10n/de.py
 make appstore                  # build/artifacts/nxenhancer.tar.gz
+make next-up && make test-next # the coming Nextcloud major (daily build) on port 8842
 ```
 
 Dev environment: `dev/docker-compose.yml` (NC 34 and 35, PostgreSQL, Redis). Secrets are
@@ -72,4 +74,17 @@ follows Nextcloud's [AI Contribution Policy](https://github.com/nextcloud/.githu
 please do the same when you contribute.
 
 Publishing: [docs/PUBLISHING.md](docs/PUBLISHING.md). Vulnerabilities: [SECURITY.md](SECURITY.md).
-License: AGPL-3.0-or-later. Bundled libraries (AGPL, GPL, MIT, ISC, Apache-2.0) are named next to each built file in `js/*.license`; license texts, fonts and icons: [LICENSES](LICENSES), [themes/FONTS.md](themes/FONTS.md).
+## License and credits
+
+NX Enhancer is licensed under AGPL-3.0-or-later. It builds on the work of others, with thanks:
+
+- [Vue](https://vuejs.org) and the libraries of [Nextcloud](https://github.com/nextcloud-libraries) (`@nextcloud/vue` and others)
+- [Lucide](https://lucide.dev) icons, which contain parts of [Feather](https://feathericons.com)
+- [floating-ui](https://floating-ui.com), [floating-vue](https://github.com/Akryum/floating-vue), [focus-trap](https://github.com/focus-trap/focus-trap), [DOMPurify](https://github.com/cure53/DOMPurify), [axios](https://axios-http.com) and smaller helpers
+- The fonts Instrument Sans, Cinzel, Alegreya Sans and Almendra (SIL Open Font License), see [themes/FONTS.md](themes/FONTS.md)
+
+Each built file names the code it bundles, with copyright and license, in `js/*.license`; [REUSE.toml](REUSE.toml)
+covers icons, styles and fonts, and [LICENSES](LICENSES) holds every license text. The package passes
+`reuse lint`.
+
+"Nextcloud" is a trademark of Nextcloud GmbH. NX Enhancer is an independent app, not made or endorsed by Nextcloud GmbH.

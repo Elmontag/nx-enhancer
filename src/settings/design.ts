@@ -1,16 +1,11 @@
 /*!
  * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Nextcloud's own design page (Administration → Theming): a background chosen there shows at once
+ * in the scene of the template. The templates themselves are on the page of this app.
  */
 
-import { createApp } from 'vue'
-import DesignSettings from './DesignSettings.vue'
 import { followBackground } from './liveBackground'
 
-import './settings.scss'
-
-const el = document.getElementById('nxenhancer-design')
-if (el) {
-	followBackground()
-	createApp(DesignSettings).mount(el)
-}
+followBackground()

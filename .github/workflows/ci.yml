@@ -13,11 +13,20 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # what ships must have no known vulnerability; tools for building and testing must have no
+      # high or critical one
+      - name: Known vulnerabilities
+        run: |
+          npm audit --omit=dev --audit-level=low
+          npm audit --audit-level=high
       - run: npx vue-tsc --noEmit
       - run: npx eslint src tests
       - run: npx vitest run
       - run: node tools/compat-report.mjs --check
-      - run: npm run build
+      - run: make appstore
+      # every file of the package names its licence and copyright, also the bundled code of others
+      - name: Licences of the package (REUSE)
+        run: docker run --rm -v "$PWD/build/artifacts/nxenhancer:/data:ro" fsfe/reuse:latest lint
   php:
     runs-on: ubuntu-latest
     strategy:

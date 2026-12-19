@@ -19,6 +19,8 @@ tests/e2e/results/
 tests/e2e/report/
 tests/e2e/.auth/
 .phpunit.cache/
+# signing runner: lives only on the computer with the key
+/tools/signed-build/
 # test app store
 tools/appstore-server/public/
 __pycache__/
