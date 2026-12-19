@@ -12,14 +12,15 @@ import { computed, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import { calendars, createItem, ensureTaskList } from '../common/caldav'
-import { hasApp } from '../common/context'
-import { local } from '../common/sources'
+import { hasApp, widgetState } from '../common/context'
+import { takeOverLocal } from '../common/sources'
 import { createCard } from './deck'
 import { parseCapture } from './parse'
 import { locale, t } from '@/shared/l10n'
+import { savePrefs } from '@/shared/prefs'
 
 /**
- * One line to capture a note, task, event or card; the kind is remembered on this device.
+ * One line to capture a note, task, event or card; the kind is remembered for the person.
  * Dates in the text ("tomorrow 4 pm") become the due date or the time of the event.
  */
 type Kind = 'note' | 'task' | 'card' | 'event'
@@ -31,8 +32,12 @@ const kinds = computed<KindInfo[]>(() => ([
 	hasApp('calendar') ? { id: 'event', label: t('Event'), icon: CalendarPlus, placeholder: t('e.g. Dentist tomorrow 3:30 pm') } : null,
 ] as Array<KindInfo | null>).filter((k): k is KindInfo => !!k))
 
-const remembered = local<string>('capture.kind', '')
-const kind = ref<Kind>((kinds.value.find((k) => k.id === remembered.get()) ?? kinds.value[0])?.id ?? 'note')
+const legacy = takeOverLocal<string>('capture.kind')
+const remembered = widgetState().captureKind || legacy || ''
+if (!widgetState().captureKind && legacy) {
+	savePrefs({ capture_kind: legacy }).catch(() => undefined)
+}
+const kind = ref<Kind>((kinds.value.find((k) => k.id === remembered) ?? kinds.value[0])?.id ?? 'note')
 const current = computed(() => kinds.value.find((k) => k.id === kind.value) ?? kinds.value[0])
 const text = ref('')
 const busy = ref(false)
@@ -57,7 +62,7 @@ const when = computed(() => {
  */
 function choose(k: Kind) {
 	kind.value = k
-	remembered.set(k)
+	savePrefs({ capture_kind: k }).catch(() => undefined)
 	status.value = null
 	field.value?.focus()
 }

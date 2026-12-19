@@ -211,6 +211,22 @@ test('widget sizes can be changed, are saved and reset', async ({ userPage: page
 	await expect(panel).toHaveAttribute('data-nxe-size', 'h')
 })
 
+test('choices in widgets belong to the account: a new browser session finds them again', async ({ userPage: page, as }) => {
+	await open(page, '/apps/dashboard/')
+	const w = page.locator('[data-nxe-widget="nxenhancer-capture"]')
+	await w.locator('.nxe-cap__sel button').first().click()
+	await page.getByRole('menuitemradio', { name: 'Event' }).click()
+	await expect(w.locator('input#nxe-capture-text')).toHaveAttribute('placeholder', /Dentist/)
+	await page.waitForTimeout(800) // saving is merged for a moment
+	// nothing of it stays in the browser
+	expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('nxenhancer.') && k !== 'nxenhancer.off'))).toEqual([])
+	// another session (other device, or after logging out and in again) has it from the server
+	const { page: second } = await as('user')
+	await open(second, '/apps/dashboard/')
+	await expect(second.locator('[data-nxe-widget="nxenhancer-capture"] input#nxe-capture-text')).toHaveAttribute('placeholder', /Dentist/)
+	await api(page, 'PUT', 'apps/nxenhancer/api/v1/user/config', { values: { capture_kind: '' } })
+})
+
 test('quick capture creates a task through CalDAV', async ({ userPage: page }) => {
 	await open(page, '/apps/dashboard/')
 	const w = page.locator('[data-nxe-widget="nxenhancer-capture"]')

@@ -152,30 +152,20 @@ export async function favorites(): Promise<Favorite[]> {
 	}).filter((f) => f.name && Number.isInteger(f.id))
 }
 
-// ---------------------------------------------------------------- local, per device
+// ---------------------------------------------------------------- once: from the browser to the server
 /**
- * Small values remembered on this device only (what was seen, hidden).
+ * A value that versions before 1.3.1 kept in this browser: read once, then removed. It moves to
+ * the person's settings on the server, where it follows them to other devices and survives a logout.
  *
  * @param key storage key below nxenhancer.
- * @param fallback value when nothing is stored
  */
-export function local<T>(key: string, fallback: T): { get: () => T, set: (v: T) => void } {
+export function takeOverLocal<T>(key: string): T | null {
 	const k = 'nxenhancer.' + key
-	return {
-		get: () => {
-			try {
-				const v = localStorage.getItem(k)
-				return v === null ? fallback : JSON.parse(v) as T
-			} catch {
-				return fallback
-			}
-		},
-		set: (v: T) => {
-			try {
-				localStorage.setItem(k, JSON.stringify(v))
-			} catch {
-				// private mode
-			}
-		},
+	try {
+		const v = localStorage.getItem(k)
+		localStorage.removeItem(k)
+		return v === null ? null : JSON.parse(v) as T
+	} catch {
+		return null
 	}
 }

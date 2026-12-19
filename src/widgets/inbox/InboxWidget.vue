@@ -13,21 +13,56 @@ import { computed, ref } from 'vue'
 import ItemRow from '../common/ItemRow.vue'
 import WidgetBody from '../common/WidgetBody.vue'
 import WidgetHead from '../common/WidgetHead.vue'
-import { hasApp } from '../common/context'
+import { hasApp, widgetState } from '../common/context'
 import { accept, invitations } from '../common/invitations'
-import { forget, local, markRead, openForms, rooms, widgetItems } from '../common/sources'
+import { forget, markRead, openForms, rooms, takeOverLocal, widgetItems } from '../common/sources'
 import { useLoader } from '../common/useLoader'
 import { dismiss, list, run } from './notifications'
 import { locale, n, t } from '@/shared/l10n'
+import { savePrefs } from '@/shared/prefs'
 
 /**
  * Everything that waits for an answer, from every source the person has: forms to fill
  * in, invitations, unread chats and the notifications of all apps (with the actions the
- * apps offer). New activity shows as one line below. Hidden here = on this device.
+ * apps offer). New activity shows as one line below. Hidden here = for the person, on every device.
  */
 const LIMIT = 6
-const hiddenStore = local<Record<string, number>>('inbox.hidden', {})
-const seenStore = local<number>('inbox.activitySeen', 0)
+const DAY = 86400000
+/** server value, else what versions before 1.3.1 kept in this browser (moved once) */
+function initialHidden(): Record<string, number> {
+	const legacy = takeOverLocal<Record<string, number>>('inbox.hidden')
+	const saved = Object.fromEntries(widgetState().inboxHidden.map((h) => [h.k, h.at]))
+	if (legacy && typeof legacy === 'object') {
+		const merged = { ...legacy, ...saved }
+		savePrefs({ inbox_hidden: toList(merged) }).catch(() => undefined)
+		return merged
+	}
+	return saved
+}
+/**
+ * newest first, at most 300, only the last 60 days
+ *
+ * @param map
+ */
+function toList(map: Record<string, number>): Array<{ k: string, at: number }> {
+	const now = Date.now()
+	return Object.entries(map)
+		.filter(([k, at]) => typeof at === 'number' && now - at < 60 * DAY && k.length <= 1100)
+		.sort((x, y) => y[1] - x[1]).slice(0, 300)
+		.map(([k, at]) => ({ k, at }))
+}
+/**
+ *
+ */
+function initialSeen(): number {
+	const legacy = takeOverLocal<number>('inbox.activitySeen')
+	const saved = widgetState().inboxSeen
+	if (typeof legacy === 'number' && legacy > saved) {
+		savePrefs({ inbox_seen: Math.round(legacy) }).catch(() => undefined)
+		return legacy
+	}
+	return saved
+}
 
 interface Data { forms: OpenForm[], invites: Invitation[], calls: Room[], chats: Room[], notices: Notice[], news: WidgetItem[] }
 /**
@@ -54,11 +89,11 @@ const { data, loading, error, reload } = useLoader<Data>(async () => {
 	return { forms, invites: invites.slice(0, 3), calls, chats, notices: notices.filter((x) => !(chats.length && x.app === 'spreed')), news }
 }, 60 * 1000)
 
-const hidden = ref(hiddenStore.get())
+const hidden = ref(initialHidden())
 const gone = ref(new Set<string>())
 const busy = ref(new Set<string>())
 const failed = ref<string | null>(null)
-const seen = ref(seenStore.get())
+const seen = ref(initialSeen())
 
 const forms = computed(() => (data.value?.forms ?? []).filter((f) => !hidden.value['form:' + f.hash] && !gone.value.has('form:' + f.hash)))
 const invites = computed(() => (data.value?.invites ?? []).filter((i) => !hidden.value['inv:' + i.href] && !gone.value.has('inv:' + i.href)))
@@ -95,16 +130,14 @@ async function withBusy(key: string, fn: () => Promise<unknown>) {
 	}
 }
 /**
- * Hides a row on this device (forms and invitations Nextcloud cannot dismiss); entries older than 60 days are forgotten.
+ * Hides a row for the person (forms and invitations Nextcloud cannot dismiss); entries older than 60 days are forgotten.
  *
  * @param key row key
  */
 function hide(key: string) {
-	const now = Date.now()
-	const next = Object.fromEntries(Object.entries(hidden.value).filter(([, at]) => now - at < 60 * 86400000))
-	next[key] = now
-	hidden.value = next
-	hiddenStore.set(next)
+	const list = toList({ ...hidden.value, [key]: Date.now() })
+	hidden.value = Object.fromEntries(list.map((h) => [h.k, h.at]))
+	savePrefs({ inbox_hidden: list }).catch(() => undefined)
 }
 /**
  * Runs a notification's own action.
@@ -122,7 +155,7 @@ function act(x: Notice, a: Action) {
 function markSeen() {
 	const top = Math.max(seen.value, ...(data.value?.news ?? []).map((a) => a.since))
 	seen.value = top
-	seenStore.set(top)
+	savePrefs({ inbox_seen: Math.round(top) }).catch(() => undefined)
 }
 </script>
 

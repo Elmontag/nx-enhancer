@@ -4,6 +4,26 @@
 -->
 # Changelog
 
+## 1.3.1 – 2026-12-19
+
+### Fixed
+
+* Logging out on the stage (the frame over a playing page) left the music playing. Logging out now
+  ends playback in every tab of the cloud, and the whole tab leaves, not only the frame. When the
+  session ends and the stage shows the login page, the tab follows as well.
+* Two players at once (for example Files and Music) played over each other. Only one plays at a
+  time now: what starts pauses the others, on the stage and in other tabs. Calls in Talk are never
+  paused. The page below the stage counts for the mini player only while it plays.
+
+### Changed
+
+* What the widgets remember now belongs to the account, not to the browser: the kind last chosen in
+  Quick capture, rows hidden and activity seen in Waiting for you, and a running focus hour. These
+  choices follow the person to every device and survive logging out. What older versions kept in
+  the browser moves over once.
+* Logging out first saves settings changed a moment before, then forgets short-lived state of the
+  app in the browser; settings are never deleted.
+
 ## 1.3.0 – 2026-12-19
 
 ### Added

@@ -151,6 +151,22 @@ export function readLocal(): LocalMedia {
 }
 
 /**
+ * A live stream (a call in Talk) plays: it neither pauses others nor gets paused – music must
+ * never mute a call.
+ */
+export function localIsLive(): boolean {
+	const el = audible()
+	return !!el && !el.paused && !!el.srcObject
+}
+
+/** Pauses what plays here, through the app's own controls where it has them. */
+export function pauseLocal(): void {
+	if (readLocal().playing && !localIsLive()) {
+		runCommand('toggle')
+	}
+}
+
+/**
  *
  * @param c
  */

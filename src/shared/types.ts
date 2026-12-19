@@ -17,6 +17,8 @@ export interface NavApp {
 export type Size = 'h' | 's' | 'm' | 'l'
 
 export interface ShellState {
+	/** running focus hour, from the person's settings */
+	focus?: { until: number, prev: string, msg?: string } | null
 	user: { uid: string, displayName: string, isAdmin: boolean }
 	instanceName: string
 	features: {
@@ -107,6 +109,10 @@ export interface UserPatch {
 	dismissed_announcements?: string[]
 	shortcuts?: Array<Pick<Shortcut, 'id' | 'title' | 'url' | 'icon'>>
 	recent_pages?: RecentPage[]
+	capture_kind?: string
+	inbox_hidden?: Array<{ k: string, at: number }>
+	inbox_seen?: number
+	focus?: Array<{ until: number, prev: string, msg?: string }>
 	line_icons?: boolean | null
 	media_continue?: boolean | null
 	dashboard_hero?: boolean | null

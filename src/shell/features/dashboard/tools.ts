@@ -6,8 +6,10 @@
 import { getCurrentUser } from '@nextcloud/auth'
 import axios from '@nextcloud/axios'
 import { generateRemoteUrl } from '@nextcloud/router'
+import { readShellState } from '../../state'
 import { ocs } from '@/shared/api'
 import { NC } from '@/shared/compat'
+import { savePrefs } from '@/shared/prefs'
 
 /**
  * A free name for an upload: "name (2).ext", "name (3).ext", … for the n-th attempt.
@@ -53,33 +55,40 @@ export async function upload(files: File[], progress: (done: number, failed: num
 	return { done, failed }
 }
 
-const KEY = 'nxenhancer.focus'
 interface Saved { until: number, prev: string, msg?: string }
+const valid = (v: unknown): v is Saved => !!v && typeof (v as Saved).until === 'number' && typeof (v as Saved).prev === 'string'
+/**
+ * The running focus hour lives in the person's settings on the server: it ends on any device and
+ * survives a logout. Versions before 1.3.1 kept it in this browser; it moves over once.
+ */
+let saved: Saved | null = (() => {
+	const fromServer = readShellState()?.focus
+	let legacy: unknown = null
+	try {
+		legacy = JSON.parse(localStorage.getItem('nxenhancer.focus') ?? 'null')
+		localStorage.removeItem('nxenhancer.focus')
+	} catch {
+		// no storage
+	}
+	if (!valid(fromServer) && valid(legacy)) {
+		savePrefs({ focus: [legacy] }, 0).catch(() => undefined)
+		return legacy
+	}
+	return valid(fromServer) ? fromServer : null
+})()
 /**
  *
  */
 function read(): Saved | null {
-	try {
-		const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-		return v && typeof v.until === 'number' && typeof v.prev === 'string' ? v : null
-	} catch {
-		return null
-	}
+	return saved
 }
 /**
  *
  * @param v
  */
 function write(v: Saved | null) {
-	try {
-		if (v) {
-			localStorage.setItem(KEY, JSON.stringify(v))
-		} else {
-			localStorage.removeItem(KEY)
-		}
-	} catch {
-		// private mode: focus still works, it just does not end by itself
-	}
+	saved = v
+	savePrefs({ focus: v ? [v] : [] }, 0).catch(() => undefined)
 }
 
 /** status: what others see; until: end of the focus hour, null without one */

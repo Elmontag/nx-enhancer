@@ -25,6 +25,8 @@ final class Schema {
 	public const SHORTCUT_ICONS = ['link', 'folder', 'calendar', 'book', 'users', 'home', 'cart', 'heart', 'star', 'briefcase', 'school', 'chat', 'file', 'image', 'music', 'list'];
 	public const CUSTOM_CSS_MAX = 2097152;
 	public const OWN_DESIGNS_MAX = 8;
+	/** latest time in milliseconds a value may name (year 2100) */
+	public const MS_MAX = 4102444800000;
 	/** own designs are told apart from bundled templates by their prefix */
 	public const OWN_DESIGN_PREFIX = 'own-';
 	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/';
@@ -150,6 +152,25 @@ final class Schema {
 					'device' => ['enum' => ['phone', 'tablet', 'desktop']],
 				],
 			], lazy: true, section: 'user'),
+			// state of widgets; on the server, so it follows the person to every device and survives a logout
+			new Setting('capture_kind', ValueType::STRING, '', Scope::USER, 'Kind last chosen in Quick capture', ['enum' => ['', 'note', 'task', 'card', 'event']], section: 'user'),
+			new Setting('inbox_hidden', ValueType::ARRAY, [], Scope::USER, 'Entries hidden in Waiting for you, with the time (ms)', [
+				'maxItems' => 300,
+				'uniqueBy' => 'k',
+				'records' => [
+					'k' => ['required' => true, 'maxLength' => 1100],
+					'at' => ['type' => 'int', 'min' => 0, 'max' => self::MS_MAX],
+				],
+			], lazy: true, section: 'user'),
+			new Setting('inbox_seen', ValueType::INT, 0, Scope::USER, 'Activity in Waiting for you is seen up to this time (ms)', ['min' => 0, 'max' => self::MS_MAX], section: 'user'),
+			new Setting('focus', ValueType::ARRAY, [], Scope::USER, 'Running focus hour: its end (ms), the status before and the message it set', [
+				'maxItems' => 1,
+				'records' => [
+					'until' => ['type' => 'int', 'required' => true, 'min' => 0, 'max' => self::MS_MAX],
+					'prev' => ['required' => true, 'enum' => ['online', 'away', 'busy', 'dnd', 'invisible', 'offline']],
+					'msg' => ['maxLength' => 500],
+				],
+			], section: 'user'),
 		);
 		$map = [];
 		foreach ($list as $setting) {

@@ -10,6 +10,12 @@ export interface WidgetState {
 	isAdmin: boolean
 	hiddenCalendars: string[]
 	apps: Record<string, boolean>
+	/** kind last chosen in Quick capture, '' for none */
+	captureKind: string
+	/** rows hidden in Waiting for you: key and when (ms) */
+	inboxHidden: Array<{ k: string, at: number }>
+	/** activity in Waiting for you is seen up to this time */
+	inboxSeen: number
 }
 
 let cached: WidgetState | null = null
@@ -20,7 +26,14 @@ let cached: WidgetState | null = null
 export function widgetState(): WidgetState {
 	if (!cached) {
 		const s = loadState<Partial<WidgetState>>('nxenhancer', 'widgets', {})
-		cached = { isAdmin: !!s.isAdmin, hiddenCalendars: Array.isArray(s.hiddenCalendars) ? s.hiddenCalendars : [], apps: s.apps ?? {} }
+		cached = {
+			isAdmin: !!s.isAdmin,
+			hiddenCalendars: Array.isArray(s.hiddenCalendars) ? s.hiddenCalendars : [],
+			apps: s.apps ?? {},
+			captureKind: typeof s.captureKind === 'string' ? s.captureKind : '',
+			inboxHidden: Array.isArray(s.inboxHidden) ? s.inboxHidden.filter((h) => typeof h?.k === 'string' && typeof h?.at === 'number') : [],
+			inboxSeen: typeof s.inboxSeen === 'number' ? s.inboxSeen : 0,
+		}
 	}
 	return cached
 }

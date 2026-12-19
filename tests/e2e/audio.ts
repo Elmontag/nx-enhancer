@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Page } from '@playwright/test'
+import type { Frame, Page } from '@playwright/test'
 
 import { expect } from './fixtures'
 
 /**
  * Plays a generated tone from the user's own files: any app that plays an <audio> counts.
  *
- * @param page page of the signed-in user
+ * @param page page (or the stage frame) of the signed-in user
  */
-export async function startAudio(page: Page) {
+export async function startAudio(page: Page | Frame) {
 	await page.evaluate(async () => {
 		const w = window as unknown as { OC: { requestToken: string, getCurrentUser: () => { uid: string } } }
 		// two minutes of a quiet 440 Hz tone, 8 kHz mono 8 bit
@@ -35,4 +35,16 @@ export async function startAudio(page: Page) {
 		await a.play()
 	})
 	await expect.poll(() => page.evaluate(() => !(document.getElementById('nxe-test-audio') as HTMLAudioElement).paused)).toBe(true)
+}
+
+/**
+ * Whether the test tone plays in this page or frame; null if it has none.
+ *
+ * @param page page or frame
+ */
+export async function tonePlays(page: Page | Frame): Promise<boolean | null> {
+	return page.evaluate(() => {
+		const a = document.getElementById('nxe-test-audio') as HTMLAudioElement | null
+		return a ? !a.paused : null
+	})
 }

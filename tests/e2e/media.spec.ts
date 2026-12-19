@@ -6,7 +6,8 @@
  * The test plays a generated WAV from the user's own files inside the Files app.
  */
 
-import { startAudio } from './audio'
+import { startAudio, tonePlays } from './audio'
+import { password, USERS } from './env'
 import { expect, open, test } from './fixtures'
 
 test('music keeps playing while switching apps, and the mini player controls it', async ({ userPage: page }) => {
@@ -82,6 +83,60 @@ test('a paused player in another tab does not stop the music here', async ({ use
 	await expect(page.frameLocator('#nxe-stage').locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
 	expect(await page.evaluate(() => (document.getElementById('nxe-test-audio') as HTMLAudioElement | null)?.paused)).toBe(false)
 	await other.close()
+})
+
+test('one playback at a time: what starts on the stage or in another tab pauses the rest', async ({ userPage: page }) => {
+	await page.goto('/apps/music/')
+	await page.locator('#nxe-rail').waitFor()
+	await startAudio(page)
+	await page.locator('#nxe-rail a[href*="/apps/files/"]').click({ force: true })
+	await expect(page.frameLocator('#nxe-stage').locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
+	const stage = page.frames().find((f) => f.name().startsWith('nxe-stage:'))!
+	// Files plays something of its own on the stage: the music below pauses, the new one plays
+	await startAudio(stage)
+	await expect.poll(() => tonePlays(page)).toBe(false)
+	expect(await tonePlays(stage)).toBe(true)
+	// the mini player on the stage page is for what plays, not for the paused page below
+	await expect(page.frameLocator('#nxe-stage').locator('.nxe-rail__player')).toHaveCount(0)
+
+	// another tab starts: the stage pauses
+	const other = await page.context().newPage()
+	await open(other, '/apps/files/')
+	await startAudio(other)
+	await expect.poll(() => tonePlays(stage)).toBe(false)
+	expect(await tonePlays(other)).toBe(true)
+	await other.close()
+})
+
+test('logging out on the stage ends the playback in every tab', async ({ browser, baseURL }) => {
+	// a session of its own: logging out ends only this one, not the one of the other tests
+	const ctx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
+	const page = await ctx.newPage()
+	await page.goto('/login')
+	await page.fill('#user', USERS.user)
+	await page.fill('#password', password('user'))
+	await page.press('#password', 'Enter')
+	await page.waitForURL(/\/apps\//, { timeout: 60_000 })
+	await open(page, '/apps/files/')
+	await startAudio(page)
+	await page.locator('#nxe-rail a[href*="/apps/dashboard/"]').click({ force: true })
+	const frame = page.frameLocator('#nxe-stage')
+	await expect(frame.locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
+	// meanwhile another tab plays
+	const other = await ctx.newPage()
+	await open(other, '/apps/files/')
+	await startAudio(other)
+	// the account menu of the page on the stage
+	await frame.locator('#user-menu button, #user-menu .header-menu__trigger, #settings .menutoggle').first().click()
+	await frame.locator('a[href*="/logout"]').first().click()
+
+	// the whole tab went to the login, not only the stage frame
+	await page.waitForURL(/\/login/, { timeout: 30_000 })
+	await expect(page.locator('#nxe-stage')).toHaveCount(0)
+	expect(await tonePlays(page)).toBe(null)
+	// the other tab stopped as well (Nextcloud may also have reloaded it: then it has no player)
+	await expect.poll(() => tonePlays(other).catch(() => null)).not.toBe(true)
+	await ctx.close()
 })
 
 test('phone: a strip above the bar controls the playback, ends it and gives its place back', async ({ userPage: page }) => {

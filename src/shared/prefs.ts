@@ -44,6 +44,20 @@ function flush(): void {
 }
 
 /**
+ * Sends what is waiting now and settles once the server has it (also when nothing waits).
+ * Logging out calls this first: after it, the session is gone and a late request would fail.
+ */
+export function flushPrefs(): Promise<void> {
+	if (Object.keys(pending).length) {
+		clearTimeout(timer)
+		const done = new Promise<void>((resolve, reject) => waiting.push({ resolve, reject }))
+		flush()
+		return chain.then(() => done)
+	}
+	return chain.then(() => undefined, () => undefined)
+}
+
+/**
  * Leaving the page (navigating, closing the tab) must not lose a pending change:
  * send it with keepalive, which outlives the page.
  */

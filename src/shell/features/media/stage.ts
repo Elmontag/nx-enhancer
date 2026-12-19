@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { forgetDevice } from '../logout'
 import { adoptLook } from './look'
-import { MEDIA_HOST_ID } from './store'
+import { MEDIA_HOST_ID, stopAllMedia } from './store'
 import { safeUrl } from '@/shared/url'
 
 /**
@@ -170,6 +171,13 @@ function sync() {
 		const doc = frame?.contentDocument
 		const href = currentStageUrl()
 		if (!doc || !href || new URL(href).origin !== window.location.origin) {
+			return
+		}
+		// logged out on the stage (or the session ended): the whole tab goes to the login
+		if (doc.body?.id === 'body-login' || /\/(index\.php\/)?login(\/|$)/.test(new URL(href).pathname)) {
+			stopAllMedia()
+			forgetDevice()
+			window.location.replace(href)
 			return
 		}
 		// prepared while hidden, so the playing page looks right when the stage closes

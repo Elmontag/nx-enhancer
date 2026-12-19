@@ -13,9 +13,10 @@ import { trackRecent } from './features/continuity/recent'
 import { mountDashboard } from './features/dashboard'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
+import { watchLogout } from './features/logout'
 import { enableContinuity, isPage } from './features/media/navigate'
 import { isStaged, listenToStage, resumeStage, stageOwner } from './features/media/stage'
-import { initMedia } from './features/media/store'
+import { initMedia, stopAllMedia } from './features/media/store'
 import { createShortcutStore } from './features/shortcuts/store'
 import { mountToasts } from './features/toasts'
 import { readShellState } from './state'
@@ -75,6 +76,11 @@ async function boot() {
 	const active = store.state.active
 	const f = state.features
 
+	watchLogout(() => {
+		if (f.media) {
+			stopAllMedia()
+		}
+	})
 	if (f.media) {
 		if (resumeStage(isPage)) {
 			return

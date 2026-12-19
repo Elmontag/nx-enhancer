@@ -31,6 +31,10 @@ export type Message =
 	| { t: 'gone', host: string }
 	| { t: 'ping' }
 	| { t: 'cmd', host: string, c: Command }
+	/** this page started playing at `at`: the others pause, one playback at a time */
+	| { t: 'claim', host: string, at: number }
+	/** the person logged out: every page stops */
+	| { t: 'logout' }
 
 const sec = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
 const str = (v: unknown, max = 300): string => (typeof v === 'string' ? v.slice(0, max) : '')
@@ -48,6 +52,10 @@ export function parse(data: unknown): Message | null {
 	switch (m.t) {
 		case 'ping':
 			return { t: 'ping' }
+		case 'logout':
+			return { t: 'logout' }
+		case 'claim':
+			return typeof m.host === 'string' && typeof m.at === 'number' && Number.isFinite(m.at) ? { t: 'claim', host: str(m.host, 64), at: m.at } : null
 		case 'gone':
 			return typeof m.host === 'string' ? { t: 'gone', host: str(m.host, 64) } : null
 		case 'cmd':

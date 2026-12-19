@@ -56,6 +56,22 @@ class ValidatorTest extends TestCase {
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('theme_custom_css', str_repeat('a', 2 * 1024 * 1024 + 1)));
 	}
 
+	public function testWidgetStateOfThePersonIsChecked(): void {
+		self::assertSame('task', $this->v('capture_kind', 'task'));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('capture_kind', 'script'));
+		self::assertSame([['k' => 'form:abc', 'at' => 1700000000000]], $this->v('inbox_hidden', [['k' => 'form:abc', 'at' => 1700000000000]]));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => 1], ['k' => 'a', 'at' => 2]]), 'duplicate key');
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => -1]]));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'html' => '<b>']]));
+		self::assertSame(1700000000000, $this->v('inbox_seen', 1700000000000));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_seen', '1'));
+		$focus = [['until' => 1700000000000, 'prev' => 'away', 'msg' => 'Focusing until 15:00']];
+		self::assertSame($focus, $this->v('focus', $focus));
+		self::assertSame([], $this->v('focus', []));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('focus', [['until' => 1, 'prev' => 'hacked']]));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('focus', [$focus[0], $focus[0]]), 'one focus hour at most');
+	}
+
 	public function testCustomCssIsKeptLocal(): void {
 		$ok = [
 			':root { --theme-primary: #123456; }',

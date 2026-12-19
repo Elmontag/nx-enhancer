@@ -18,8 +18,9 @@ export interface Peer {
  * Several pages can have media at once, e.g. a forgotten tab with a paused song. Each of them
  * reports regularly, so "the last message wins" would let the paused one hide the playing one.
  *
- * Order: the page under the stage, this page if it plays, another page that plays, this page
- * with paused media, another page that was paused while we watched.
+ * Order: the page under the stage while it plays, this page if it plays, another page that
+ * plays, the paused page under the stage, this page with paused media, another page that was
+ * paused while we watched.
  *
  * @param peers all pages with media, this one included
  * @param self host id of this page
@@ -27,8 +28,9 @@ export interface Peer {
  */
 export function pick(peers: Peer[], self: string, owner: string | null): Peer | null {
 	const rank = (p: Peer): number => {
+		// the page under the stage comes first while it plays – not when another one took over
 		if (owner && p.state.host === owner) {
-			return 5
+			return p.state.playing ? 5 : 2.5
 		}
 		const own = p.state.host === self
 		if (p.state.playing) {

@@ -9,7 +9,7 @@ import type { Command, MediaState, Message } from './protocol'
 import { computed, reactive } from 'vue'
 import { pick } from './peers'
 import { ALIVE_MS, CHANNEL, parse } from './protocol'
-import { installMediaHooks, onMediaChange, readLocal, runCommand } from './session'
+import { installMediaHooks, localIsLive, onMediaChange, pauseLocal, readLocal, runCommand } from './session'
 
 /**
  * Shares the playback state between all pages of this cloud in the browser
@@ -33,6 +33,8 @@ const ENDED_KEY = 'nxe-media-ended'
 /** News from just before the stop can still say "playing" */
 const ENDED_GRACE_MS = 1500
 let endedAt = 0
+/** when this page last started to play; a claim of another page from before does not count */
+let startedAt = 0
 
 /** Media of another page: what the mini player is for. The page that plays has controls of its own. */
 export const elsewhere = computed(() => {
@@ -108,6 +110,11 @@ function setEnded(host: string | null) {
 function publish() {
 	const l = readLocal()
 	media.localLoaded = l.loaded
+	if (l.playing && !media.localPlaying && !localIsLive()) {
+		// started (or resumed) here: the others pause
+		startedAt = Date.now()
+		post({ t: 'claim', host: hostId, at: startedAt })
+	}
 	media.localPlaying = l.playing
 	if (!l.loaded) {
 		if (peers.has(hostId)) {
@@ -156,6 +163,10 @@ export function initMedia(activeApp: string | null, stageOwner: string | null): 
 			note(m.state.host, m.state)
 		} else if (m.t === 'gone' && m.host !== hostId) {
 			note(m.host, null)
+		} else if (m.t === 'claim' && m.host !== hostId && media.localPlaying && startedAt <= m.at) {
+			pauseLocal()
+		} else if (m.t === 'logout' && media.localLoaded) {
+			runCommand('stop')
 		}
 	}
 	onMediaChange(publish)
@@ -195,6 +206,14 @@ export function endPlayback(): void {
 	if (media.current) {
 		command('stop')
 		setEnded(media.current.host)
+	}
+}
+
+/** The person logs out: stop here and in every other page of this cloud. */
+export function stopAllMedia(): void {
+	post({ t: 'logout' })
+	if (media.localLoaded) {
+		runCommand('stop')
 	}
 }
 

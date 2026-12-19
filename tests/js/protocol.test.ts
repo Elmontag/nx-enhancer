@@ -28,6 +28,18 @@ describe('media channel messages', () => {
 	})
 })
 
+describe('one playback at a time, logout', () => {
+	it('accepts a claim with its time, and the logout', () => {
+		expect(parse({ t: 'claim', host: 'h', at: 5 })).toEqual({ t: 'claim', host: 'h', at: 5 })
+		expect(parse({ t: 'logout', extra: 1 })).toEqual({ t: 'logout' })
+	})
+	it('drops claims without a valid time or host', () => {
+		expect(parse({ t: 'claim', host: 'h' })).toBeNull()
+		expect(parse({ t: 'claim', host: 'h', at: Infinity })).toBeNull()
+		expect(parse({ t: 'claim', at: 1 })).toBeNull()
+	})
+})
+
 describe('which playback counts', () => {
 	const peer = (host: string, playing: boolean, seen: number, played = playing) => ({ seen, played, state: { host, app: null, title: '', artist: '', album: '', art: '', playing, canPrev: false, canNext: false, pos: 0, dur: 0 } })
 	const host = (...a: Parameters<typeof pick>) => pick(...a)?.state.host
@@ -35,8 +47,12 @@ describe('which playback counts', () => {
 		expect(host([peer('me', true, 1), peer('tab', false, 9, true)], 'me', null)).toBe('me')
 		expect(host([peer('a', true, 1), peer('b', false, 9, true)], 'me', null)).toBe('a')
 	})
-	it('on the stage the page below counts, playing or paused', () => {
-		expect(host([peer('below', false, 1), peer('tab', true, 9)], 'me', 'below')).toBe('below')
+	it('on the stage the page below counts while it plays; paused, it gives way to one that plays', () => {
+		expect(host([peer('below', true, 1), peer('me', true, 9)], 'me', 'below')).toBe('below')
+		expect(host([peer('below', false, 1), peer('me', true, 9)], 'me', 'below')).toBe('me')
+		expect(host([peer('below', false, 1), peer('tab', true, 9)], 'me', 'below')).toBe('tab')
+		// nothing plays: the paused page below is the one to resume
+		expect(host([peer('below', false, 1), peer('me', false, 9), peer('tab', false, 9, true)], 'me', 'below')).toBe('below')
 	})
 	it('ignores tabs that were paused all the time', () => {
 		expect(pick([peer('tab', false, 9)], 'me', null)).toBeNull()

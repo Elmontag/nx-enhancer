@@ -89,6 +89,7 @@ class ShellStateService {
 			'firstRun' => !$mine['rail_customized'] && $mine['seen_apps'] === [],
 			'paletteProviders' => $admin['palette_providers'],
 			'dashboardSizes' => (object)$mine['dashboard_sizes'],
+			'focus' => $mine['focus'][0] ?? null,
 			'apps' => $this->navigation->apps(),
 			'canOptOut' => (bool)$admin['allow_optout'],
 			'canBackground' => $enabledApps['theming'] && !$this->background->userThemingDisabled(),
