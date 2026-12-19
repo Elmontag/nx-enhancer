@@ -32,7 +32,7 @@
 
 	&__row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 	&__desc { margin: 0 0 0 calc(var(--default-clickable-area, 34px) + 8px); color: var(--color-text-maxcontrast); }
-	&__label { display: block; font-weight: 600; margin-bottom: 4px; }
+	&__label { display: block; font-weight: 500; margin-bottom: 4px; }
 	&__error { margin: 4px 0 0; color: var(--color-error-text, var(--color-error)); }
 	&.has-error { border-left: 3px solid var(--color-error); padding-left: 8px; }
 }
@@ -301,6 +301,19 @@
 	border-radius: var(--border-radius-large, 12px);
 	box-sizing: border-box;
 	&__head { display: flex; align-items: center; gap: 4px; }
+}
+
+// a switch reads like the other rows: text and description on the left, the switch on the right
+// (classes of @nextcloud/vue, which the app bundles itself: the same on every Nextcloud)
+.nxe-toggle {
+	padding: 8px 0;
+	border-top: 1px solid var(--color-border);
+	&:first-of-type { border-top: 0; }
+	.nxe-setting__row { flex-wrap: nowrap; }
+	.checkbox-radio-switch { flex: 1; min-width: 0; }
+	.checkbox-radio-switch .checkbox-content { flex-direction: row-reverse; justify-content: space-between; width: 100%; max-width: none; gap: 24px; padding-inline: 0; }
+	.checkbox-radio-switch .checkbox-content__text { font-weight: 500; }
+	.checkbox-radio-switch .checkbox-content__description { font-weight: 400; color: var(--color-text-maxcontrast); }
 }
 
 // one setting per row: text on the left, value and its origin on the right

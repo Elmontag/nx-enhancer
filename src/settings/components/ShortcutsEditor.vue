@@ -156,7 +156,7 @@ const groupName = (id: string) => props.groups?.find((g) => g.id === id)?.name ?
 			</li>
 		</ul>
 		<p v-else class="nxe-setting__desc nxe-records__empty">
-			{{ t('No shortcuts yet.') }}
+			{{ t('No shortcuts yet') }}
 		</p>
 		<NcButton v-if="!editing" :disabled="modelValue.length >= max" @click="create">
 			<template #icon>

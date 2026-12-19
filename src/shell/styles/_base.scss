@@ -11,5 +11,9 @@ $rail: 'html:has(meta[name="nxenhancer-shell"][content~="rail"])';
 $page: ':is(#body-user, #body-settings)';
 
 @mixin on { #{$on} { @content; } }
+
+// Something that waits unseen for the script shows after this at the latest.
+@keyframes nxe-reveal { to { visibility: visible; } }
+@keyframes nxe-fade { from { opacity: 0; } }
 @mixin rail { #{$rail} #{$page} { @content; } }
 @mixin narrow { @media (max-width: 640px) { @content; } }

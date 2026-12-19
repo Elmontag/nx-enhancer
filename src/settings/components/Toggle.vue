@@ -13,12 +13,13 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void, (e: 'upda
 </script>
 
 <template>
-	<div class="nxe-setting" :class="{ 'has-error': error }">
+	<div class="nxe-setting nxe-toggle" :class="{ 'has-error': error }">
 		<div class="nxe-setting__row">
 			<NcCheckboxRadioSwitch
 				type="switch"
 				:modelValue="modelValue"
 				:disabled="disabled"
+				:description="description"
 				@update:modelValue="emit('update:modelValue', $event)">
 				{{ label }}
 			</NcCheckboxRadioSwitch>
@@ -28,9 +29,6 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void, (e: 'upda
 				<span>{{ t('Lock for users') }}</span>
 			</label>
 		</div>
-		<p v-if="description" class="nxe-setting__desc">
-			{{ description }}
-		</p>
 		<p v-if="error" class="nxe-setting__error" role="alert">
 			{{ error }}
 		</p>

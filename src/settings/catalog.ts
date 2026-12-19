@@ -25,29 +25,29 @@ export const FEATURES: Record<string, () => Entry> = {
 }
 
 export const PRESETS: Record<string, () => Entry> = {
-	line_icons: () => ({ label: t('Uniform line icons'), description: t('Well-known apps get matching line icons in the rail and the palette.') }),
-	media_continue: () => ({ label: t('Keep playing while switching apps'), description: t('Opens other apps over the playing page instead of stopping the music.') }),
-	dashboard_hero: () => ({ label: t('Dashboard header'), description: t('Greeting, date and quick actions at the top of the dashboard.') }),
-	toasts_bottom: () => ({ label: t('Notifications next to the rail'), description: t('Collects short messages at the bottom left.') }),
-	rail_shortcuts: () => ({ label: t('Shortcuts in the rail'), description: t('Shows pinned pages below the apps.') }),
-	recent_sync: () => ({ label: t('Remember recently opened pages'), description: t('Only for the person themselves, to continue on another device. Can be cleared at any time.') }),
+	line_icons: () => ({ label: t('Uniform line icons'), description: t('Matching line icons for well-known apps in the rail and palette') }),
+	media_continue: () => ({ label: t('Keep playing while switching apps'), description: t('Other apps open over the playing page, the music goes on') }),
+	dashboard_hero: () => ({ label: t('Dashboard header'), description: t('Greeting, date and quick actions') }),
+	toasts_bottom: () => ({ label: t('Notifications next to the rail'), description: t('Short messages at the bottom left') }),
+	rail_shortcuts: () => ({ label: t('Shortcuts in the rail'), description: t('Pinned pages below the apps') }),
+	recent_sync: () => ({ label: t('Remember recently opened pages'), description: t('Private, to continue on another device; can be cleared at any time') }),
 }
 
 /** Presets with more than on and off: one row with a list, the same for administration and people. */
 export const CHOICES: Record<string, () => Entry & { options: Record<string, string> }> = {
 	rail_names: () => ({
 		label: t('App names in the rail'),
-		description: t('On hover, the icon unfolds to show the name. Always is easier for people who do not know the icons yet; the rail becomes a little wider.'),
+		description: t('Always helps while the icons are new; the rail gets a little wider'),
 		options: { never: t('Never'), hover: t('On hover'), always: t('Always') },
 	}),
 	hero_edge: () => ({
 		label: t('Edge below the header'),
-		description: t('Soft: the picture runs out below the header of the start page. Hard: the header is a band of its own.'),
+		description: t('Soft lets the picture run out below the header, hard makes it a band'),
 		options: { theme: t('As the template says'), soft: t('Soft'), hard: t('Hard') },
 	}),
 	ui_density: () => ({
 		label: t('Size of the interface'),
-		description: t('Large makes text and buttons bigger everywhere – helpful on touch screens and for people who see less well.'),
+		description: t('Large helps on touch screens and with low vision'),
 		options: { comfortable: t('Standard'), large: t('Large – bigger text and buttons') },
 	}),
 }

@@ -51,7 +51,7 @@ onMounted(async () => {
 const own = computed(() => ownDesigns(cfg.value?.values.theme_own))
 const current = computed(() => String(cfg.value?.values.theme_template ?? ''))
 const currentOwn = computed(() => own.value.find((d) => d.id === current.value))
-const currentName = computed(() => currentOwn.value?.name ?? templates.value.find((x) => x.id === current.value)?.name ?? t('None'))
+const currentName = computed(() => currentOwn.value?.name ?? templates.value.find((x) => x.id === current.value)?.name ?? t('Nextcloud default'))
 watch(currentName, (name) => emit('template', name), { immediate: true })
 watch(() => cfg.value?.state, (s) => s && emit('state', s))
 const theming = generateUrl('/settings/admin/theming')
@@ -139,7 +139,7 @@ async function saveSupplement() {
 					:title="t('Nextcloud default look')"
 					@click="choose('')">
 					<ThemeThumb primary="" background="" />
-					<span class="nxe-theme__name">{{ t('None') }}</span>
+					<span class="nxe-theme__name">{{ t('Nextcloud default') }}</span>
 					<Check
 						v-if="current === ''"
 						:size="18"

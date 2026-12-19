@@ -69,3 +69,9 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 NX Enhancer contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Written when the package is signed (occ integrity:sign-app): hashes of the files and the signature
+[[annotations]]
+path = "appinfo/signature.json"
+SPDX-FileCopyrightText = "2026 NX Enhancer contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

@@ -14,7 +14,7 @@ import WidgetBody from '../common/WidgetBody.vue'
 import WidgetHead from '../common/WidgetHead.vue'
 import { completeTask, openTasks } from '../common/caldav'
 import { hasApp } from '../common/context'
-import { dayText } from '../common/days'
+import { dayText, sinceText } from '../common/days'
 import { hiddenCalendars, isShown } from '../common/hiddenCalendars'
 import { useLoader } from '../common/useLoader'
 import { dueCards, markDone } from './deck'
@@ -47,7 +47,7 @@ const dueToday = computed(() => open.value.filter((x) => isDueToday(x.due, now()
 const late = computed(() => open.value.filter((x) => isOverdue(x.due, now())).length)
 const count = computed(() => dueToday.value ? n('%n due today', '%n due today', dueToday.value) : late.value ? n('%n overdue', '%n overdue', late.value) : '')
 const rest = computed(() => Math.max(0, (data.value?.length ?? 0) - LIMIT))
-const meta = (x: Todo) => !x.due ? t('no date') : isOverdue(x.due, now()) ? t('overdue') : dayText(x.due, now())
+const meta = (x: Todo) => !x.due ? t('no date') : isOverdue(x.due, now()) ? sinceText(x.due, now()) : dayText(x.due, now())
 
 /**
  * Ticks a task off; it stays crossed out for a moment, then the list loads again.
@@ -77,7 +77,7 @@ async function done(x: Todo) {
 		:loading="loading"
 		:error="error"
 		:empty="!data?.length"
-		:emptyText="t('All done.')"
+		:emptyText="t('All done')"
 		@retry="reload">
 		<ul class="nxe-list">
 			<ItemRow

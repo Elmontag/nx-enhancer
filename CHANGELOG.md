@@ -4,6 +4,27 @@
 -->
 # Changelog
 
+## 1.4.0 – 2026-12-19
+
+### Changed
+
+* Calmer interface on the start page and in the settings. Refresh buttons show on the card in use
+  (always for touch and keyboard), empty cards say so in one quiet line, overdue tasks show since
+  when instead of a bold "overdue" in every row.
+* "Customize the start page": lighter rows, moving up and down shows on the row in use and also
+  works with Alt+↑/↓.
+* Administration: the modules are a grouped list instead of a wall of tiles; "Nextcloud default"
+  names the design without template.
+* Personal settings: every setting has the same row, text on the left and the switch or choice on
+  the right, with shorter descriptions.
+
+### Fixed
+
+* While the start page loaded, Nextcloud's own dashboard and its search field flashed up for a
+  moment. They now wait unseen until NX Enhancer has placed everything, and show after 3 seconds
+  in any case.
+* The package now names license and copyright of `appinfo/signature.json` as well.
+
 ## 1.3.1 – 2026-12-19
 
 ### Fixed

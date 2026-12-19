@@ -57,7 +57,7 @@ function when(e: CalEvent): string {
 		:loading="loading"
 		:error="error"
 		:empty="!data?.length"
-		:emptyText="t('Nothing planned for the next weeks.')"
+		:emptyText="t('Nothing planned for the next weeks')"
 		@retry="reload">
 		<ul class="nxe-list">
 			<ItemRow

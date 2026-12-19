@@ -258,7 +258,7 @@ function markSeen() {
 			</ItemRow>
 		</ul>
 		<p v-else class="nxe-quiet">
-			{{ t('Nothing is waiting for you.') }}
+			{{ t('Nothing is waiting for you') }}
 		</p>
 		<template #footer>
 			<p v-if="notices.length > room" class="nxe-hint">

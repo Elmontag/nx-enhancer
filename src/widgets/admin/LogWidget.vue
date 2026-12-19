@@ -62,7 +62,7 @@ const when = (d: Date) => d.toLocaleTimeString(locale(), { hour: '2-digit', minu
 			</ItemRow>
 		</ul>
 		<p v-else class="nxe-quiet">
-			{{ hasApp('logreader') ? t('No warnings or errors in the last 24 hours.') : t('The Logging app is not enabled.') }}
+			{{ hasApp('logreader') ? t('No warnings or errors in the last 24 hours') : t('The Logging app is not enabled.') }}
 		</p>
 	</WidgetBody>
 </template>

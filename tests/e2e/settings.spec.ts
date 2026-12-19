@@ -96,7 +96,7 @@ test('one page for everything: tiles, settings of the chosen one, addresses, the
 	}
 
 	// who gets the interface: in the head
-	await page.getByRole('button', { name: /For Everyone/ }).click()
+	await page.getByRole('button', { name: /For everyone/ }).click()
 	await expect(page.getByText('People may switch it off for themselves')).toBeVisible()
 })
 
@@ -110,7 +110,7 @@ test('the design alone can be delegated: that group sees only the design, the re
 		await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
 		await expect(page.locator('.nxe-detail h2')).toHaveText('Design')
 		await expect(page.locator('.nxe-module')).toHaveCount(0)
-		await expect(page.getByRole('button', { name: /For Everyone/ })).toHaveCount(0)
+		await expect(page.getByRole('button', { name: /For everyone/ })).toHaveCount(0)
 		await expect(page.locator('.nxe-theme').first()).toBeVisible()
 		expect((await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).status).toBe(200)
 		expect((await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/config')).status).toBe(403)
@@ -359,7 +359,7 @@ test('changing the background on Nextcloud\'s page shows at once', async ({ inst
 	const { page } = await as('user')
 	await open(page, '/settings/user/theming')
 	const meta = page.locator('meta[name="theme-bg"]')
-	const row = page.locator('.nxe-choice', { hasText: 'Background' }).locator('.nxe-choice__value b').last()
+	const row = page.locator('.nxe-choice', { hasText: 'Background' }).locator('.nxe-choice__value > span').last()
 	await expect(row).toHaveText('Scene of the template')
 	try {
 		await page.getByRole('button', { name: /white clouds/ }).click()

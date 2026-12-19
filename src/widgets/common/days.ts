@@ -37,6 +37,18 @@ export function dayText(d: Date, now: Date): string {
 }
 
 /**
+ * How long something is overdue, in words: says that it is late without relying on color.
+ *
+ * @param d the day it was due
+ * @param now the current time
+ */
+export function sinceText(d: Date, now: Date): string {
+	return sameDay(d, day0(now, -1))
+		? t('since yesterday')
+		: t('since {day}', { day: d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) })
+}
+
+/**
  * Day view of the Calendar app for an event.
  *
  * @param e event

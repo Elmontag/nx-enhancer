@@ -3,6 +3,19 @@
 @use 'base' as *;
 @use '../../shared/styles/refresh';
 
+// Nextcloud draws its own dashboard first (centered greeting, narrow columns); it stays unseen
+// until ours has placed the cards, then fades in. If the script cannot run, it shows after 3 s.
+html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
+	&:not(:has(.panels[data-nxe-cols])) {
+		visibility: hidden;
+		animation: nxe-reveal 0s linear 3s forwards;
+	}
+	&:has(.panels[data-nxe-cols]) { animation: nxe-fade .12s ease-out; }
+	@media (prefers-reduced-motion: reduce) {
+		&:has(.panels[data-nxe-cols]) { animation: none; }
+	}
+}
+
 // One background for the whole page, drawn once behind everything (styles/_scene.scss).
 // Soft edge: the content has no frame of its own, the scene runs out below the header.
 // Hard edge: the content is a sheet, the header a band of color at its top.
@@ -121,6 +134,10 @@
 	.panel--header { height: 32px; }
 	@include refresh.button;
 	&:hover .nxe-refresh { opacity: 1; }
+	// with a mouse it shows on the card in use only; touch and keyboard always reach it
+	@media (hover: hover) {
+		&:not(:hover, :focus-within) .nxe-refresh:not(.is-busy) { opacity: 0; }
+	}
 	// our widgets add count, tools and a link next to the title (widgets/common/WidgetHead.vue)
 	.panel--header:has(> .nxe-ph) h2 { flex: 0 1 auto; }
 	.panel--header h2 > :is(span, img):first-child {
@@ -390,9 +407,9 @@
 	max-height: none;
 	&[open] { display: flex; flex-direction: column; }
 	h2, h3, h4, p { margin: 0; }
-	h2 { font-size: 20px; }
-	h3 { font-size: 16px; font-weight: 600; }
-	h4 { padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--color-text-maxcontrast); }
+	h2 { font-size: 20px; font-weight: 500; }
+	h3 { font-size: 16px; font-weight: 500; }
+	h4 { padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--color-text-maxcontrast); }
 	ul { list-style: none; margin: 0; padding: 0; }
 }
 .nxe-cust__head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 24px; }
@@ -404,7 +421,7 @@
 	min-width: 0;
 	padding: 16px;
 	overflow-y: auto;
-	&--more { border-inline-start: 1px solid var(--color-border); background: var(--color-background-hover); }
+	&--more { border-inline-start: 1px solid var(--color-border); }
 }
 .nxe-cust__intro { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
 .nxe-cust__hint { font-size: 14px; color: var(--color-text-maxcontrast); }
@@ -438,11 +455,16 @@
 	flex-direction: column;
 	min-width: 0;
 	line-height: 1.35;
-	b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	small { font-size: 13px; color: var(--color-text-maxcontrast); }
 	a { color: inherit; text-decoration: underline; }
 }
 .nxe-cust__do { flex: none; display: flex; .nxe-iconbtn:disabled { opacity: .3; cursor: default; } }
+// moving up and down: with a mouse on the row in use only (dragging is the way there);
+// touch has no dragging and keeps the buttons, the keyboard also has Alt+↑/↓
+@media (hover: hover) {
+	.nxe-cust__row--on:not(:hover, :focus-within) .nxe-cust__do .nxe-iconbtn:not(:last-child) { opacity: 0; }
+}
 .nxe-cust__empty { padding: 8px; color: var(--color-text-maxcontrast); }
 .nxe-cust__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
 .nxe-cust__spacer { flex: 1; }
@@ -467,7 +489,7 @@
 	label { position: relative; }
 	input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 	span { display: block; padding: 6px 12px; border-radius: 8px; font-size: 13px; }
-	input:checked + span { background: var(--color-main-background); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); font-weight: 600; }
+	input:checked + span { background: var(--color-main-background); box-shadow: 0 0 0 1px var(--color-border); font-weight: 500; }
 	input:focus-visible + span { outline: 2px solid var(--color-main-text); outline-offset: -2px; }
 }
 .nxe-btn, .nxe-btn2, .nxe-iconbtn {
@@ -482,6 +504,7 @@
 	border: 0 !important;
 	border-radius: 10px !important;
 	font: inherit;
+	font-weight: 500 !important;
 	cursor: pointer;
 }
 .nxe-btn { background: var(--color-primary-element) !important; color: var(--color-primary-element-text) !important; }

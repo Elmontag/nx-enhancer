@@ -223,7 +223,7 @@ function setGrid(el: unknown) {
 			</a>
 		</div>
 		<p v-else class="nxe-quiet">
-			{{ t('Nothing edited yet.') }}
+			{{ t('Nothing edited yet') }}
 		</p>
 	</WidgetBody>
 </template>

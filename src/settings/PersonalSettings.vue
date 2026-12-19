@@ -127,11 +127,11 @@ async function reset(what: 'rail' | 'sizes' | 'all') {
 				<div class="nxe-choice__text">
 					<span class="nxe-setting__label">{{ t('Background') }}</span>
 					<p class="nxe-setting__desc">
-						{{ initial.userThemingDisabled ? t('Your administration has switched off personal backgrounds.') : t('Choose it under “Background and color” on this page. A picture of your own covers the scene of the template; its colors stay.') }}
+						{{ initial.userThemingDisabled ? t('Your administration has switched off personal backgrounds.') : t('A picture of your own under “Background and color” replaces the scene; the colors stay') }}
 					</p>
 				</div>
 				<div class="nxe-choice__value">
-					<b>{{ BACKGROUND[background]() }}</b>
+					<span>{{ BACKGROUND[background]() }}</span>
 				</div>
 			</div>
 			<Toggle
@@ -145,7 +145,7 @@ async function reset(what: 'rail' | 'sizes' | 'all') {
 				@update:modelValue="set(key, $event, true)" />
 		</NcSettingsSection>
 
-		<NcSettingsSection v-if="feature('shortcuts')" :name="t('Your shortcuts')" :description="t('Pages of this cloud you want to reach in one click, for example a folder, a board or a chat. Tip: in the palette (Ctrl+K), “Add a shortcut to this page” pins the page you are on.')">
+		<NcSettingsSection v-if="feature('shortcuts')" :name="t('Your shortcuts')" :description="t('Pages of this cloud in one click. In the palette (Ctrl+K): “Add a shortcut to this page”')">
 			<ShortcutsEditor
 				:modelValue="shortcuts"
 				:allowExternal="false"

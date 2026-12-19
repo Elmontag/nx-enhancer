@@ -178,7 +178,7 @@ defineExpose({ open })
 						{{ t('On your start page') }}
 					</h3>
 					<p class="nxe-cust__hint">
-						{{ t('Drag to sort. S takes a third of the row, M two thirds, L all of it; ½ is flat.') }}
+						{{ t('Drag to sort · S ⅓ · M ⅔ · L whole row') }}
 					</p>
 				</div>
 				<div v-for="g in chosen" :key="g.key" class="nxe-cust__group">
@@ -197,7 +197,9 @@ defineExpose({ open })
 							@dragenter.prevent="over(id)"
 							@dragover.prevent
 							@drop.prevent
-							@dragend="dragged = null">
+							@dragend="dragged = null"
+							@keydown.alt.up.prevent="step(g.ids, id, -1)"
+							@keydown.alt.down.prevent="step(g.ids, id, 1)">
 							<WidgetIcon :info="infos[id]!" />
 							<span class="nxe-cust__name"><b>{{ title(id) }}</b><small v-if="about(infos[id]!, apps)">{{ about(infos[id]!, apps) }}</small></span>
 							<fieldset class="nxe-seg">

@@ -160,7 +160,7 @@ test('today is a timeline, upcoming events start tomorrow, tasks can be ticked o
 		expect(await next.locator('.nxe-item').count()).toBeLessThanOrEqual(5)
 		const row = tasks.locator('.nxe-item').first()
 		await expect(row).toContainText(`Alt ${stamp}`)
-		await expect(row.locator('.is-late')).toHaveText('overdue')
+		await expect(row.locator('.is-late')).toHaveText(/^since \w+ \d+$/)
 		await row.getByRole('button', { name: /Mark as done/ }).click()
 		await expect(tasks).not.toContainText(`Alt ${stamp}`)
 		expect((await dav('GET', files[2]!)).text).toContain('STATUS:COMPLETED')

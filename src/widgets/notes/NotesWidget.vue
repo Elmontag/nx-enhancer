@@ -39,7 +39,7 @@ const { data, loading, error, reload } = useLoader<WidgetItem[]>(() => widgetIte
 				:href="x.href" />
 		</ul>
 		<p v-else class="nxe-quiet">
-			{{ t('No notes yet.') }}
+			{{ t('No notes yet') }}
 		</p>
 	</WidgetBody>
 </template>

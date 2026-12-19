@@ -18,7 +18,7 @@ const emit = defineEmits<{ (e: 'set', key: string, value: unknown, now?: boolean
 
 const open = ref(false)
 const chosen = computed(() => (Array.isArray(props.values.enabled_groups) ? (props.values.enabled_groups as string[]) : []))
-const summary = computed(() => (chosen.value.length ? n('%n group', '%n groups', chosen.value.length) : t('Everyone')))
+const summary = computed(() => (chosen.value.length ? n('For %n group', 'For %n groups', chosen.value.length) : t('For everyone')))
 </script>
 
 <template>
@@ -30,7 +30,7 @@ const summary = computed(() => (chosen.value.length ? n('%n group', '%n groups',
 			aria-controls="nxe-access-panel"
 			@click="open = !open">
 			<Users :size="16" aria-hidden="true" />
-			<span>{{ t('For') }} <b>{{ summary }}</b></span>
+			<span>{{ summary }}</span>
 			<ChevronDown :size="16" aria-hidden="true" :class="{ 'is-open': open }" />
 		</button>
 		<div v-show="open" id="nxe-access-panel" class="nxe-access__panel">

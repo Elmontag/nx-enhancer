@@ -69,6 +69,14 @@
 		color: var(--nxe-w-muted);
 		text-align: center;
 	}
+	// empty: one quiet line at the top, like every other empty card
+	&__empty {
+		align-items: flex-start;
+		justify-content: flex-start;
+		min-height: 0;
+		text-align: start;
+		p { margin: 0; padding: 6px 0; font-size: 14px; }
+	}
 }
 
 .nxe-quiet { margin: 0; padding: 6px 0; font-size: 14px; color: var(--nxe-w-muted); }
@@ -78,7 +86,7 @@
 .nxe-ok { color: var(--nxe-w-ok); }
 .nxe-warn { color: var(--nxe-w-warn); }
 .nxe-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--nxe-w-muted); a { color: var(--color-main-text); text-decoration: underline; } }
-.nxe-meta { flex: none; font-size: 13px; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; &.is-hot { color: var(--color-main-text); font-weight: 700; } &.is-late { color: var(--nxe-w-err); font-weight: 600; } }
+.nxe-meta { flex: none; font-size: 13px; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; &.is-hot { color: var(--color-main-text); font-weight: 700; } &.is-late { color: var(--nxe-w-err); } }
 .nxe-src { flex: none; font-size: 12px; color: var(--nxe-w-muted); }
 .nxe-wrap { white-space: normal; margin: 0; }
 
