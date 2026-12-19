@@ -4,6 +4,50 @@
 -->
 # Changelog
 
+## 1.3.0 – 2026-12-19
+
+### Added
+
+* **Own designs**: up to eight designs of the administration, each a template as base (or none)
+  plus own CSS, chosen like a template. Switching between templates and own designs now works;
+  before, custom CSS applied on top of every template. Existing custom CSS becomes an own design
+  on its template once, so the look stays the same.
+* "Supplement for every design": CSS that applies whatever design is chosen.
+* A footer on the settings pages: version, license, source code and "Licenses and credits", listing
+  the code of others in the package with license and authors, generated at build time. For the
+  administration, a quiet link to support the project, read from `appinfo/info.xml`.
+
+### Fixed
+
+* A design changed while music plays (theme, background, template, colours of the instance) now
+  reaches the page that plays as well; before, it kept the old look until it was loaded again.
+
+* Saving a design (template, own design, supplement) shows it at once, also from the dashboard
+  widget; before, the page had to be loaded again.
+* Links on the settings pages had too little contrast with some templates.
+
+### Changed
+
+* The modules on the administration page are sorted by topic: look, navigation and search, start
+  page, notices and playback. The explanation of which background counts is gone.
+* One administration page, **NX Enhancer**, instead of "Interface" and the design form on Nextcloud's
+  design page: a tile per module with its switch and state, the settings of the chosen one next to
+  it (below it on narrow screens), who gets the interface in the head, and an address per module
+  (`#design`, `#announcements`, …). Design templates show a small preview. Nextcloud's design page
+  links to it. Delegating only "Theme templates and custom CSS" to a group shows that group the
+  design and nothing else.
+* The descriptions of the theme templates are translated.
+* Every file of the package names its license and copyright (REUSE); the README credits the
+  projects NX Enhancer builds on.
+* Ready for the header of Nextcloud 36 (entries in a list); widget icons no longer use the colour
+  filter variables that Nextcloud 36 deprecates.
+* `make compat` fails on code marked for Nextcloud versions below the supported range;
+  `make next-up` / `make test-next` run the coming major from Nextcloud's daily build
+  (docs/COMPAT.md).
+* Dependencies are checked in CI (Dependabot, `npm audit`, CodeQL); updated to their current
+  versions, an unused test library removed.
+* `make sign` also writes the archive signature to `build/artifacts/nxenhancer.tar.gz.sig`.
+
 ## 1.2.0 – unreleased
 
 ### Added

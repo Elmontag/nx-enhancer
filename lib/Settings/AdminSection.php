@@ -26,7 +26,8 @@ class AdminSection implements IIconSection {
 	}
 
 	public function getName(): string {
-		return $this->l->t('Interface');
+		// the name of the app: people look for it under this name
+		return 'NX Enhancer';
 	}
 
 	public function getPriority(): int {

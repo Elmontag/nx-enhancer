@@ -137,8 +137,14 @@ test('today is a timeline, upcoming events start tomorrow, tasks can be ticked o
 		const hit = [...all].find((x) => x.innerHTML.includes('VTODO') && !/deck|inbox|outbox/.test(x.getElementsByTagNameNS('DAV:', 'href')[0]!.textContent!))
 		return hit?.getElementsByTagNameNS('DAV:', 'href')[0]!.textContent!.replace(/\/$/, '').split('/').pop()
 	})
-	expect(list).toBeTruthy()
-	const files = ['personal/nxe-e2e-a.ics', 'personal/nxe-e2e-b.ics', `${list}/nxe-e2e-c.ics`]
+	// a fresh account may have none: its calendar "personal" takes events only
+	const tasks = list ?? await page.evaluate(async () => {
+		const w = window as unknown as { OC: { requestToken: string, getCurrentUser: () => { uid: string } } }
+		const r = await fetch(`/remote.php/dav/calendars/${encodeURIComponent(w.OC.getCurrentUser().uid)}/nxe-e2e-tasks/`, { method: 'MKCALENDAR', headers: { requesttoken: w.OC.requestToken, 'Content-Type': 'application/xml' }, body: '<c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:set><d:prop><d:displayname>E2E tasks</d:displayname><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></c:mkcalendar>' })
+		return r.status < 300 ? 'nxe-e2e-tasks' : undefined
+	})
+	expect(tasks).toBeTruthy()
+	const files = ['personal/nxe-e2e-a.ics', 'personal/nxe-e2e-b.ics', `${tasks}/nxe-e2e-c.ics`]
 	try {
 		expect((await dav('PUT', files[0]!, ics('VEVENT', 'nxe-e2e-a', [`DTSTART;TZID=Europe/Berlin:${day(0)}T130000`, `DTEND;TZID=Europe/Berlin:${day(0)}T140000`, `SUMMARY:Heute ${stamp}`]))).status).toBeLessThan(300)
 		expect((await dav('PUT', files[1]!, ics('VEVENT', 'nxe-e2e-b', [`DTSTART;TZID=Europe/Berlin:${day(1)}T100000`, `DTEND;TZID=Europe/Berlin:${day(1)}T113000`, `SUMMARY:Morgen ${stamp}`]))).status).toBeLessThan(300)

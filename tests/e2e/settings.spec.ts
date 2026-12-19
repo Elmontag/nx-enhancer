@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import type { Page } from '@playwright/test'
+
+import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { occ, ROOT } from './env'
@@ -14,7 +17,7 @@ test.describe.configure({ mode: 'serial' })
 
 test('admin switches a module off and on', async ({ adminPage: page, as }) => {
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
-	const sw = page.locator('.nxe-setting', { hasText: 'Command palette' }).locator('input[type="checkbox"]').first()
+	const sw = page.locator('.nxe-module', { hasText: 'Command palette' }).locator('input[type="checkbox"]')
 	await expect(sw).toBeChecked()
 	try {
 		await sw.click({ force: true })
@@ -48,18 +51,82 @@ test('locked defaults are shown as locked to people', async ({ adminPage: page, 
 test('every default can be locked from the settings page', async ({ adminPage: page }) => {
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
 	try {
-		const boxes = page.locator('.nxe-lock input[type="checkbox"]')
-		const count = await boxes.count()
-		expect(count).toBe(9)
-		for (let i = 0; i < count; i++) {
-			const saved = page.waitForResponse((r) => r.url().includes('/admin/config') && r.request().method() === 'PUT')
-			await boxes.nth(i).check({ force: true })
-			expect((await saved).status(), `lock ${i}`).toBe(200)
+		let count = 0
+		const tiles = page.locator('.nxe-module')
+		for (let t = 0; t < await tiles.count(); t++) {
+			await tiles.nth(t).locator('.nxe-module__open').click()
+			const boxes = page.locator('.nxe-detail .nxe-lock input[type="checkbox"]')
+			for (let i = 0; i < await boxes.count(); i++) {
+				const saved = page.waitForResponse((r) => r.url().includes('/admin/config') && r.request().method() === 'PUT')
+				await boxes.nth(i).check({ force: true })
+				expect((await saved).status(), `lock ${count}`).toBe(200)
+				count++
+			}
 		}
+		// every default people inherit, each on exactly one tile
+		expect(count).toBe(9)
 		await expect(page.locator('.nxe-setting__error')).toHaveCount(0)
 	} finally {
 		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/config', { values: { locked_keys: [] } })
 	}
+})
+
+test('one page for everything: tiles, settings of the chosen one, addresses, the way from Nextcloud\'s design page', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/theming?forceLanguage=en')
+	await page.locator('.nxe-design-link a').click()
+	await expect(page).toHaveURL(/\/settings\/admin\/nxenhancer#design$/)
+	await expect(page.locator('.nxe-detail h2')).toHaveText('Design')
+	await expect(page.locator('.nxe-theme').first()).toBeVisible()
+	await expect(page.locator('.nxe-module.is-selected')).toContainText('Design')
+
+	// the settings of a module are with it, the address follows
+	await page.locator('.nxe-module', { hasText: 'Announcements' }).locator('.nxe-module__open').click()
+	await expect(page).toHaveURL(/#announcements$/)
+	await expect(page.getByRole('button', { name: 'New announcement' })).toBeVisible()
+	await page.reload()
+	await expect(page.locator('.nxe-detail h2')).toHaveText('Announcements')
+
+	// a module that is off hides its settings and says so on its tile
+	try {
+		await page.locator('.nxe-detail').locator('input[type="checkbox"]').first().click({ force: true })
+		await expect(page.locator('.nxe-module', { hasText: 'Announcements' })).toContainText('Off')
+		await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0)
+	} finally {
+		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/config', { values: { feature_announcements: true } })
+	}
+
+	// who gets the interface: in the head
+	await page.getByRole('button', { name: /For Everyone/ }).click()
+	await expect(page.getByText('People may switch it off for themselves')).toBeVisible()
+})
+
+test('the design alone can be delegated: that group sees only the design, the rest stays closed', async ({ instance, userPage: page }) => {
+	const group = 'nxe-e2e-design'
+	const form = 'OCA\\NxEnhancer\\Settings\\DesignSettings'
+	occ(instance, ['group:add', group])
+	occ(instance, ['group:adduser', group, 'nxe-e2e-user'])
+	occ(instance, ['admin-delegation:add', form, group])
+	try {
+		await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
+		await expect(page.locator('.nxe-detail h2')).toHaveText('Design')
+		await expect(page.locator('.nxe-module')).toHaveCount(0)
+		await expect(page.getByRole('button', { name: /For Everyone/ })).toHaveCount(0)
+		await expect(page.locator('.nxe-theme').first()).toBeVisible()
+		expect((await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).status).toBe(200)
+		expect((await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/config')).status).toBe(403)
+		expect((await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/config', { values: { feature_palette: false } })).status).toBe(403)
+	} finally {
+		occ(instance, ['admin-delegation:remove', form, group])
+		occ(instance, ['group:delete', group])
+	}
+})
+
+test('the administration page fits a phone', async ({ adminPage: page }) => {
+	await page.setViewportSize({ width: 360, height: 780 })
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#rail')
+	await expect(page.locator('.nxe-detail h2')).toHaveText('App rail')
+	const overflow = await page.locator('.nxe-admin').evaluate((el) => el.scrollWidth - el.clientWidth)
+	expect(overflow).toBeLessThanOrEqual(1)
 })
 
 test('"Also on the login page" decides whether visitors see the theme', async ({ adminPage: page, browser, baseURL }) => {
@@ -103,17 +170,16 @@ test('a person can switch the interface off for themselves', async ({ userPage: 
 })
 
 test('design: choosing a template serves it, custom CSS is validated', async ({ adminPage: page, as }) => {
-	await page.goto('/index.php/settings/admin/theming?forceLanguage=en')
-	const cards = page.locator('.nxe-theme')
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
+	const cards = page.locator('.nxe-theme:not(.nxe-theme--own, .nxe-theme--add)')
 	// "None" plus every bundled template
 	await expect(cards).toHaveCount(1 + MANIFEST.length)
-	const current = (await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).json?.ocs?.data?.values as { theme_template?: string, theme_custom_css?: string } | undefined
-	// put back exactly what was there: the instance may be in use with its own CSS
-	const before = { theme_template: current?.theme_template ?? '', theme_custom_css: current?.theme_custom_css ?? '' }
+	const before = await themeValues(page)
 	try {
 		await cards.nth(1).click()
 		await expect(cards.nth(1)).toHaveAttribute('aria-checked', 'true')
 		await expect(page.locator('.nxe-save')).toContainText('Saved')
+		await openSupplement(page)
 		const css = page.locator('#nxe-css')
 		await css.fill('@import url(https://evil.example/x.css);')
 		await page.getByRole('button', { name: 'Save CSS' }).click()
@@ -137,7 +203,97 @@ test('design: choosing a template serves it, custom CSS is validated', async ({ 
 	}
 })
 
+test('own designs: switching between them and the templates works, the supplement applies to each', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
+	await page.locator('.nxe-theme').first().waitFor()
+	const before = await themeValues(page)
+	const served = () => page.evaluate(async () => (await fetch('/index.php/apps/nxenhancer/theme.css?v=' + Date.now())).text())
+	const saved = () => expect(page.locator('.nxe-save')).toContainText('Saved')
+	try {
+		await page.locator('.nxe-theme--add').click()
+		const own = page.locator('.nxe-theme--own').last()
+		await expect(own).toHaveAttribute('aria-checked', 'true')
+		const editor = page.locator('.nxe-own')
+		await editor.getByLabel('Name').fill('E2E design')
+		await editor.getByLabel('Based on').selectOption({ label: 'Schmiede' })
+		await editor.locator('textarea').fill(':root { --nxe-own-e2e: 1; }')
+		await editor.getByRole('button', { name: 'Save design' }).click()
+		await expect(own).toContainText('E2E design')
+		await saved()
+		await openSupplement(page)
+		await page.locator('#nxe-css').fill(':root { --nxe-supplement-e2e: 1; }')
+		await page.getByRole('button', { name: 'Save CSS' }).click()
+		await saved()
+		// the page shows it without loading again
+		const live = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name)
+		await expect.poll(() => live('--nxe-own-e2e')).toBe('1')
+		await expect.poll(() => live('--nxe-supplement-e2e')).toBe('1')
+		let css = await served()
+		expect(css).toContain('theme template "Schmiede"')
+		expect(css).toContain('--nxe-own-e2e: 1')
+		expect(css).toContain('--nxe-supplement-e2e: 1')
+
+		// a template replaces the own design, the supplement stays
+		await page.locator('.nxe-theme', { hasText: 'Nachtwald' }).click()
+		await saved()
+		css = await served()
+		expect(css).toContain('theme template "Nachtwald"')
+		expect(css).not.toContain('--nxe-own-e2e')
+		expect(css).toContain('--nxe-supplement-e2e: 1')
+		await expect(page.locator('.nxe-own')).toHaveCount(0)
+		await expect.poll(() => live('--nxe-own-e2e')).toBe('')
+		await expect(page.locator('link[href*="/apps/nxenhancer/theme.css"]')).toHaveCount(1)
+
+		// and back
+		await own.click()
+		await saved()
+		expect(await served()).toContain('--nxe-own-e2e: 1')
+
+		// deleting asks once more; its base takes over
+		await editor.getByRole('button', { name: 'Delete design' }).click()
+		await editor.getByRole('button', { name: 'Delete “E2E design”' }).click()
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E design' })).toHaveCount(0)
+		await expect(page.locator('.nxe-theme', { hasText: 'Schmiede' })).toHaveAttribute('aria-checked', 'true')
+	} finally {
+		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
+	}
+})
+
+test('own designs are checked like the CSS: unknown base, foreign addresses, too many', async ({ adminPage: page }) => {
+	await open(page, '/apps/files/')
+	const before = await themeValues(page)
+	const put = (values: Record<string, unknown>) => api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values })
+	const design = (extra: Record<string, unknown>) => ({ id: 'own-e2e000001', name: 'X', base: '', css: '', ...extra })
+	try {
+		expect((await put({ theme_own: [design({ base: '../manifest' })] })).status).toBe(400)
+		expect((await put({ theme_own: [design({ css: 'a { background: url(https://evil.example/x.png) }' })] })).status).toBe(400)
+		expect((await put({ theme_own: [design({ id: 'schmiede' })] })).status).toBe(400)
+		expect((await put({ theme_own: [design({ script: 'x' })] })).status).toBe(400)
+		expect((await put({ theme_own: Array.from({ length: 9 }, (_, i) => design({ id: 'own-e2e00000' + i })) })).status).toBe(400)
+		expect((await put({ theme_template: 'own-e2enotthere' })).status).toBe(400)
+		expect((await put({ theme_own: [design({ base: 'bronze' })] })).status).toBe(200)
+		expect((await put({ theme_template: 'own-e2e000001' })).status).toBe(200)
+	} finally {
+		await put(before)
+	}
+})
+
+test('the settings pages are readable: enough contrast, light and dark', async ({ adminPage: page }) => {
+	for (const scheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme: scheme })
+		for (const [url, root] of [['/index.php/settings/admin/nxenhancer?forceLanguage=en#design', '.nxe-admin'], ['/index.php/settings/user/theming?forceLanguage=en', '#nxenhancer-personal']] as const) {
+			await page.goto(url)
+			await page.locator(root).first().waitFor()
+			await page.locator('.nxe-about').first().waitFor()
+			const axe = await new AxeBuilder({ page }).include(root).withRules(['color-contrast']).analyze()
+			expect(axe.violations.flatMap((v) => v.nodes.map((n) => `${scheme} ${url}: ${n.target.join(' ')}`))).toEqual([])
+		}
+	}
+})
+
 test('removing the background works for people and the administration, and their order holds', async ({ instance, as }) => {
+	// four waits for Nextcloud's cached app config alone take 16 s; under load the default 60 s run out
+	test.setTimeout(120_000)
 	const { page } = await as('user')
 	const { page: guest } = await as('user')
 	await guest.context().clearCookies()
@@ -240,3 +396,17 @@ test('app names and the edge below the header: default, own choice, way back, lo
 		await api(adminPage, 'PUT', ADMIN, { values: { rail_names: 'hover', locked_keys: [] } })
 	}
 })
+
+/** What the theme settings are now, to put them back exactly: the instance may be in use with its own designs. */
+async function themeValues(page: Page): Promise<Record<string, unknown>> {
+	const v = (await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).json?.ocs?.data?.values as Record<string, unknown> | undefined
+	return { theme_template: v?.theme_template ?? '', theme_own: v?.theme_own ?? [], theme_custom_css: v?.theme_custom_css ?? '' }
+}
+
+/** The supplement CSS sits in a section that is closed while empty. */
+async function openSupplement(page: Page) {
+	const details = page.locator('details.nxe-supplement')
+	if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) {
+		await details.locator('summary').click()
+	}
+}

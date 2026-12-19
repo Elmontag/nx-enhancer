@@ -24,11 +24,16 @@ if (existsSync(resolve(ROOT, 'dev/.env'))) {
 }
 export const DEV_HOST = process.env.NXE_DEV_HOST ?? ''
 
-export const INSTANCES = {
+const ALL = {
 	nc34: { base: process.env.NXE_NC34 ?? (DEV_HOST ? `${process.env.NXE_DEV_PROTO ?? 'http'}://${DEV_HOST}` : 'http://127.0.0.1:8840'), service: 'nc34' },
 	nc35: { base: process.env.NXE_NC35 ?? 'http://127.0.0.1:8841', service: 'nc35' },
+	// the coming major (daily build of master): only with NXE_NEXT=1, see make test-next
+	nc36: { base: process.env.NXE_NC36 ?? 'http://127.0.0.1:8842', service: 'nc36' },
 } as const
-export type Instance = keyof typeof INSTANCES
+export type Instance = keyof typeof ALL
+const NEXT: Instance[] = ['nc36']
+export const INSTANCES = Object.fromEntries(Object.entries(ALL)
+	.filter(([id]) => process.env.NXE_NEXT === '1' || !NEXT.includes(id as Instance))) as Record<Instance, (typeof ALL)[Instance]>
 
 export const USERS = { admin: 'nxe-e2e-admin', user: 'nxe-e2e-user' } as const
 export type Role = keyof typeof USERS

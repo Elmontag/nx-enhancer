@@ -61,7 +61,7 @@ class Validator {
 		if (isset($r['enum']) && !in_array($value, $r['enum'], true)) {
 			throw new InvalidSettingException($s->key, 'not allowed');
 		}
-		if (($r['themeId'] ?? false) && $value !== '' && $this->themes->template($value) === null) {
+		if (($r['themeId'] ?? false) && $value !== '' && $this->themes->template($value) === null && $this->themes->ownDesign($value) === null) {
 			throw new InvalidSettingException($s->key, 'unknown template');
 		}
 		if (($r['css'] ?? false) && ($problem = CssGuard::problem($value)) !== null) {
@@ -137,6 +137,9 @@ class Validator {
 			}
 			$out[] = $clean;
 		}
+		if (isset($s->rules['maxBytes']) && strlen((string)json_encode($out)) > $s->rules['maxBytes']) {
+			throw new InvalidSettingException($s->key, 'too large');
+		}
 		if (isset($s->rules['uniqueBy'])) {
 			$seen = array_column($out, $s->rules['uniqueBy']);
 			if (count($seen) !== count(array_unique($seen))) {
@@ -181,6 +184,13 @@ class Validator {
 				}
 				if (isset($f['enum']) && !in_array($v, $f['enum'], true)) {
 					throw new InvalidSettingException($key, 'not allowed');
+				}
+				// a bundled template only (the base of an own design)
+				if (($f['themeId'] ?? false) && $v !== '' && $this->themes->template($v) === null) {
+					throw new InvalidSettingException($key, 'unknown template');
+				}
+				if (($f['css'] ?? false) && ($problem = CssGuard::problem($v)) !== null) {
+					throw new InvalidSettingException($key, $problem);
 				}
 				if (($f['path'] ?? false) && !self::isLocalPath($v)) {
 					throw new InvalidSettingException($key, 'expected a path of this instance');

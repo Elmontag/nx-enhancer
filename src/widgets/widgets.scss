@@ -78,7 +78,7 @@
 .nxe-ok { color: var(--nxe-w-ok); }
 .nxe-warn { color: var(--nxe-w-warn); }
 .nxe-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--nxe-w-muted); a { color: var(--color-main-text); text-decoration: underline; } }
-.nxe-meta { flex: none; font-size: 13px; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; &.is-hot { color: var(--color-primary-element-text-dark, var(--color-primary-element)); font-weight: 500; } &.is-late { color: var(--nxe-w-err); font-weight: 600; } }
+.nxe-meta { flex: none; font-size: 13px; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; &.is-hot { color: var(--color-main-text); font-weight: 700; } &.is-late { color: var(--nxe-w-err); font-weight: 600; } }
 .nxe-src { flex: none; font-size: 12px; color: var(--nxe-w-muted); }
 .nxe-wrap { white-space: normal; margin: 0; }
 
@@ -579,11 +579,10 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 // @nc-compat 34-35: dashboard panel header uses iconClass, not iconUrl
 @each $key in today, upcoming, tasks, inbox, continue, capture, favorites, notes, storage, actions, health, security, log, design, accounts, cloudstorage, broadcast {
 	.icon-nxenhancer-#{$key} {
-		background-image: url('../../img/widget-#{$key}.svg');
-		background-repeat: no-repeat;
-		background-position: center;
-		background-size: 18px;
-		filter: var(--background-invert-if-dark);
+		// a mask in the text colour: right in light and dark without the invert filter variables,
+		// which Nextcloud 36 deprecates
+		background-color: currentColor;
+		mask: url('../../img/widget-#{$key}.svg') center / 18px no-repeat;
 	}
 }
 

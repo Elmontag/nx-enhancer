@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Service;
 
 use OCA\NxEnhancer\AppInfo\Application;
+use OCA\NxEnhancer\Config\Schema;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use OCP\IL10N;
 
 /**
  * Theme templates shipped in themes/ plus the administrator's own CSS.
@@ -27,6 +29,7 @@ class ThemeService {
 	public function __construct(
 		private IAppManager $appManager,
 		private IAppConfig $appConfig,
+		private IL10N $l,
 	) {
 	}
 
@@ -45,7 +48,8 @@ class ThemeService {
 			$this->templates[$t['id']] = [
 				'id' => $t['id'],
 				'name' => (string)($t['name'] ?? $t['id']),
-				'description' => (string)($t['description'] ?? ''),
+				// translated like any text of the app; tools/l10n/extract.py collects them from the manifest
+				'description' => $this->l->t((string)($t['description'] ?? '')),
 				'primary' => self::color($t['primary'] ?? ''),
 				'background' => self::color($t['background'] ?? ''),
 				'file' => $t['id'] . '.css',
@@ -68,30 +72,69 @@ class ThemeService {
 		return $css === false ? '' : $css;
 	}
 
+	/**
+	 * Own designs of the administration: a bundled template as base (or none) plus own CSS. They are
+	 * chosen like a template, so switching between all of them works; the supplement CSS applies to each.
+	 *
+	 * @return array<string, array{id: string, name: string, base: string, css: string}>
+	 */
+	public function ownDesigns(): array {
+		$out = [];
+		foreach ($this->appConfig->getValueArray(Application::APP_ID, 'theme_own', [], true) as $d) {
+			if (!is_array($d) || !is_string($d['id'] ?? null) || preg_match(Schema::OWN_DESIGN_PATTERN, $d['id']) !== 1) {
+				continue;
+			}
+			$base = is_string($d['base'] ?? null) && $this->template($d['base']) !== null ? $d['base'] : '';
+			$out[$d['id']] = ['id' => $d['id'], 'name' => (string)($d['name'] ?? ''), 'base' => $base, 'css' => is_string($d['css'] ?? null) ? $d['css'] : ''];
+		}
+		return $out;
+	}
+
+	public function ownDesign(string $id): ?array {
+		return str_starts_with($id, Schema::OWN_DESIGN_PREFIX) ? ($this->ownDesigns()[$id] ?? null) : null;
+	}
+
+	/** Name of the chosen design, or null when none is chosen. */
+	public function activeName(): ?string {
+		$id = $this->activeId();
+		return $this->ownDesign($id)['name'] ?? $this->template($id)['name'] ?? null;
+	}
+
 	public function hasTheme(): bool {
-		return $this->templateId() !== '' || $this->customCss() !== '';
+		return $this->activeId() !== '' || $this->customCss() !== '';
 	}
 
 	public function css(): string {
 		$parts = [];
-		if (($id = $this->templateId()) !== '') {
+		$id = $this->activeId();
+		if (($own = $this->ownDesign($id)) !== null) {
+			if ($own['base'] !== '') {
+				$parts[] = $this->templateCss($own['base']);
+			}
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . $own['css'];
+		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}
 		if (($custom = $this->customCss()) !== '') {
-			$parts[] = "/* Custom CSS (Administration → Theming) */\n" . $custom;
+			$parts[] = "/* Supplement for every design */\n" . $custom;
 		}
 		return implode("\n", $parts);
 	}
 
 	/** Changes whenever the served CSS changes; used to version the URL. */
 	public function version(): string {
-		$id = $this->templateId();
-		return substr(hash('sha256', $this->appManager->getAppVersion(Application::APP_ID) . '|' . $id . '|' . ($this->template($id)['hash'] ?? '') . '|' . $this->customCss()), 0, 16);
+		$id = $this->activeId();
+		$own = $this->ownDesign($id);
+		$base = $own['base'] ?? $id;
+		return substr(hash('sha256', implode('|', [
+			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(),
+		])), 0, 16);
 	}
 
-	private function templateId(): string {
+	/** The chosen bundled template or own design; empty when none is chosen or it is gone. */
+	private function activeId(): string {
 		$id = $this->appConfig->getValueString(Application::APP_ID, 'theme_template', '');
-		return $this->template($id) === null ? '' : $id;
+		return $this->template($id) !== null || $this->ownDesign($id) !== null ? $id : '';
 	}
 
 	private function customCss(): string {

@@ -81,7 +81,10 @@ for (const d of DEVICES) {
 // Every app brings its own version of the navigation component, and the class for "closed" differs between them
 test.describe('phone navigation', () => {
 	for (const app of ['calendar', 'contacts', 'tasks', 'notes', 'files', 'deck', 'spreed', 'photos']) {
-		test(`${app}: closed is out of sight, open is a drawer`, async ({ userPage: page }) => {
+		test(`${app}: closed is out of sight, open is a drawer`, async ({ userPage: page, instance }) => {
+			// Deck 1.19 reads its initial state the way Nextcloud 36 removed and does not load there at all,
+			// with or without NX Enhancer; drop this once Deck supports 36
+			test.skip(instance === 'nc36' && app === 'deck', 'Deck does not load on Nextcloud 36 yet')
 			await page.setViewportSize({ width: 420, height: 840 })
 			// without /index.php: the router of Contacts stays empty with it
 			await page.goto(`/apps/${app}/`)

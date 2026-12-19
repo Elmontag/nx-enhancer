@@ -10,29 +10,41 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Settings;
 
 use OCA\NxEnhancer\AppInfo\Application;
+use OCA\NxEnhancer\Service\AboutService;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
 use OCP\IL10N;
 use OCP\Settings\IDelegatedSettings;
 use OCP\Util;
 
 /**
- * Administration → Theming: theme templates and custom CSS.
+ * Theme templates and custom CSS. Its own form, so that the design can be delegated without the
+ * rest of the administration. Administrators (and those who may use the other form as well) get
+ * the design on the page of AdminSettings; this form then stays empty instead of showing it twice.
  */
 class DesignSettings implements IDelegatedSettings {
 	public function __construct(
 		private IL10N $l,
+		private FormAccess $access,
+		private IInitialState $initialState,
+		private AboutService $about,
 	) {
 	}
 
 	public function getForm(): TemplateResponse {
+		$can = $this->access->forms();
+		if ($can['interface']) {
+			return new TemplateResponse(Application::APP_ID, 'empty', [], TemplateResponse::RENDER_AS_BLANK);
+		}
+		$this->initialState->provideInitialState('admin', ['can' => $can, 'about' => $this->about->info(true)]);
 		Util::addTranslations(Application::APP_ID);
-		Util::addStyle(Application::APP_ID, 'nxenhancer-design');
-		Util::addScript(Application::APP_ID, 'nxenhancer-design');
-		return new TemplateResponse(Application::APP_ID, 'settings', ['id' => 'nxenhancer-design']);
+		Util::addStyle(Application::APP_ID, 'nxenhancer-admin');
+		Util::addScript(Application::APP_ID, 'nxenhancer-admin');
+		return new TemplateResponse(Application::APP_ID, 'settings', ['id' => 'nxenhancer-admin']);
 	}
 
 	public function getSection(): string {
-		return 'theming';
+		return Application::APP_ID;
 	}
 
 	public function getPriority(): int {
@@ -40,7 +52,7 @@ class DesignSettings implements IDelegatedSettings {
 	}
 
 	public function getName(): ?string {
-		return $this->l->t('Theme templates and custom CSS');
+		return $this->l->t('Theme templates and own designs');
 	}
 
 	/**

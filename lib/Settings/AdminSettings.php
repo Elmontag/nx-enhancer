@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Settings;
 
 use OCA\NxEnhancer\AppInfo\Application;
-use OCA\NxEnhancer\Controller\AdminConfigController;
 use OCA\NxEnhancer\Config\SettingsService;
+use OCA\NxEnhancer\Controller\AdminConfigController;
+use OCA\NxEnhancer\Service\AboutService;
 use OCA\NxEnhancer\Service\NavigationService;
+use OCA\NxEnhancer\Service\ThemeService;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IGroup;
@@ -31,12 +33,20 @@ class AdminSettings implements IDelegatedSettings {
 		private IGroupManager $groups,
 		private IInitialState $initialState,
 		private IL10N $l,
+		private FormAccess $access,
+		private ThemeService $themes,
+		private AboutService $about,
 	) {
 	}
 
 	public function getForm(): TemplateResponse {
 		$keys = AdminConfigController::keys();
+		$can = $this->access->forms();
+		// name of the chosen design for its tile; the design itself loads with the design form's rights
 		$this->initialState->provideInitialState('admin', [
+			'can' => $can,
+			'about' => $this->about->info(true),
+			'template' => $can['design'] ? ($this->themes->activeName() ?? $this->l->t('None')) : '',
 			'values' => array_intersect_key($this->settings->adminValues(), array_flip($keys)),
 			'groups' => array_map(static fn (IGroup $g): array => ['id' => $g->getGID(), 'name' => $g->getDisplayName()], $this->groups->search('', 500)),
 			'apps' => array_map(static fn (array $a): array => ['id' => $a['id'], 'name' => $a['name'], 'icon' => $a['icon']], $this->navigation->apps()),

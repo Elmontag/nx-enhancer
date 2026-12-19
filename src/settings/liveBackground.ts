@@ -5,6 +5,7 @@
 
 import { ref } from 'vue'
 import { ocs } from '@/shared/api'
+import { setBackgroundMeta } from '@/shared/liveTheme'
 
 export type Background = '' | 'image' | 'color' | 'none'
 const KINDS: Background[] = ['', 'image', 'color', 'none']
@@ -19,17 +20,7 @@ export const background = ref<Background>('')
  */
 export function applyBackground(kind: Background): void {
 	background.value = kind
-	let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-bg"]')
-	if (!kind) {
-		meta?.remove()
-		return
-	}
-	if (!meta) {
-		meta = document.createElement('meta')
-		meta.name = 'theme-bg'
-		document.head.appendChild(meta)
-	}
-	meta.content = kind
+	setBackgroundMeta(kind)
 }
 
 /**

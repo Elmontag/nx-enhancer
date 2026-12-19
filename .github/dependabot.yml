@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Updates come as pull requests; each one runs the whole CI (types, lint, unit tests, package,
+# licences, audit). Security updates come at once, regardless of this schedule.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+    groups:
+      # small steps together, one review instead of ten
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # waiting for @nextcloud/vite-config (vite ^7) and typescript-eslint (typescript <6.1);
+      # remove when they allow the next major
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /dev/nc-next
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencies]

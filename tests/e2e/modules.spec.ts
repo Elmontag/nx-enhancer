@@ -6,6 +6,7 @@
  */
 
 import { Buffer } from 'node:buffer'
+import { startAudio } from './audio'
 import { occ, setLayout, USERS } from './env'
 import { api, expect, open, test } from './fixtures'
 
@@ -159,7 +160,7 @@ test('recently opened pages follow the person to another device, and only them',
 })
 
 test('administration editors: announcement form and group defaults', async ({ adminPage: page }) => {
-	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en')
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#announcements')
 	await page.getByRole('button', { name: 'New announcement' }).click()
 	await page.locator('#nxe-ann-title').fill('Editor test')
 	await page.locator('#nxe-ann-link').fill('javascript:alert(1)')
@@ -234,7 +235,7 @@ test('customize: widgets are added, removed and sorted in one dialog; others of 
 test('a shared shortcut has a picture of its own, only its audience gets it, and it is deleted with it', async ({ adminPage: admin, as }) => {
 	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#e30613"/></svg>'
 	const own = async () => ((await api(admin, 'GET', ADMIN)).json?.ocs?.data?.values as { shared_shortcuts: Array<{ image?: string }> }).shared_shortcuts
-	await admin.goto('/index.php/settings/admin/nxenhancer')
+	await admin.goto('/index.php/settings/admin/nxenhancer#shortcuts')
 	await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [] } })
 	await admin.reload()
 	try {
@@ -281,5 +282,31 @@ test('a shared shortcut has a picture of its own, only its audience gets it, and
 		expect((await admin.request.get(`/index.php/apps/nxenhancer/admin/shortcut-icon/${id}`)).status()).toBe(404)
 	} finally {
 		await api(admin, 'PUT', ADMIN, { values: { shared_shortcuts: [] } })
+	}
+})
+
+test('a design changed while music plays reaches the playing page as well', async ({ instance, userPage: page }) => {
+	const themes = () => page.evaluate(() => document.body.getAttribute('data-themes') ?? '')
+	try {
+		await open(page, '/apps/files/')
+		await startAudio(page)
+		expect(await themes()).not.toContain('dark')
+		await page.locator('#nxe-rail a[href*="/apps/dashboard/"]').click({ force: true })
+		const frame = page.frameLocator('#nxe-stage')
+		await expect(frame.locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
+
+		// another theme, as on the personal design page: the stage page shows it after the next page
+		occ(instance, ['user:setting', USERS.user, 'theming', 'enabled-themes', '["dark"]'])
+		await page.frames().find((f) => f.name().startsWith('nxe-stage'))!.goto('/index.php/settings/user/theming')
+		await expect(frame.locator('body[data-themes*="dark"]')).toHaveCount(1, { timeout: 30_000 })
+
+		// back to the playing app: same playback, new look
+		await frame.locator('#nxe-rail a[href*="/apps/files/"]').click({ force: true })
+		await expect(page.locator('#nxe-stage')).toHaveCount(0)
+		expect(await page.evaluate(() => (document.getElementById('nxe-test-audio') as HTMLAudioElement).paused)).toBe(false)
+		expect(await themes()).toContain('dark')
+		await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link.theme')].some((l) => l.href.includes('/theme/dark.css') && !l.media))).toBe(true)
+	} finally {
+		occ(instance, ['user:setting', '--delete', USERS.user, 'theming', 'enabled-themes'])
 	}
 })

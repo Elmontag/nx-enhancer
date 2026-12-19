@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Licence and copyright of files that cannot carry a header (https://reuse.software).
+# Code of other projects bundled into js/ and css/ is listed per file in js/*.license and
+# css/*.license, written by the build. Check: docker run --rm -v "$PWD":/data fsfe/reuse lint
+version = 1
+
+# Icons drawn from or after Lucide (https://lucide.dev), which contains parts of Feather
+[[annotations]]
+path = "img/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+	"Lucide Contributors",
+	"2013-2026 Cole Bemis (Feather)",
+	"2026 NX Enhancer contributors",
+]
+SPDX-License-Identifier = "ISC AND MIT"
+
+# Built styles (git-ignored, part of the package): own styles, those of @nextcloud/vue and of floating-vue
+[[annotations]]
+path = "css/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+	"2026 NX Enhancer contributors",
+	"Nextcloud GmbH and Nextcloud contributors",
+	"Guillaume Chau (floating-vue)",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND MIT"
+
+# Theme templates with embedded font subsets, see themes/FONTS.md
+[[annotations]]
+path = ["themes/schmiede.css", "themes/bronze.css", "themes/nachtwald.css", "themes/sternwarte.css"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+	"2026 NX Enhancer contributors",
+	"2022 The Instrument Sans Project Authors",
+	"2020 The Cinzel Project Authors",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND OFL-1.1"
+
+[[annotations]]
+path = "themes/grenzland.css"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+	"2026 NX Enhancer contributors",
+	"2013 The Alegreya Sans Project Authors",
+	"2011-2012 Ana Sanfelippo",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND OFL-1.1"
+
+# Own files without room for a header: generated translations, data, screenshots, configuration
+[[annotations]]
+path = [
+	"themes/wolkenblau.css",
+	"themes/manifest.json",
+	"themes/FONTS.md",
+	"themes/src/**",
+	"l10n/**",
+	"docs/screenshots/**",
+	"tests/**",
+	"dev/**",
+	"tools/appstore-server/Caddyfile",
+	"package.json",
+	"package-lock.json",
+	"tsconfig.json",
+	".gitignore",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 NX Enhancer contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

@@ -1,0 +1,224 @@
+<!--
+  - SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<script setup lang="ts">
+import type { SaveState } from '../useConfig'
+import type { OwnDesign, Template } from './design'
+
+import { generateUrl } from '@nextcloud/router'
+import { Check, ExternalLink, Plus } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import Toggle from '../components/Toggle.vue'
+import CssEditor from './CssEditor.vue'
+import OwnDesignEditor from './OwnDesignEditor.vue'
+import ThemeThumb from './ThemeThumb.vue'
+import { useConfig } from '../useConfig'
+import { newDesign, OWN_MAX, ownDesigns } from './design'
+import { ocs } from '@/shared/api'
+import { t } from '@/shared/l10n'
+import { refreshTheme } from '@/shared/liveTheme'
+
+/**
+ * One choice of design: a bundled template or an own design (template as base plus own CSS).
+ * The supplement CSS applies to every design. Saved through the separately delegable API.
+ */
+const emit = defineEmits<{ (e: 'state', s: SaveState): void, (e: 'template', name: string): void }>()
+const PATH = 'apps/nxenhancer/api/v1/admin/theme'
+
+const loading = ref(true)
+const failed = ref(false)
+const templates = ref<Template[]>([])
+const cfg = ref<ReturnType<typeof useConfig> | null>(null)
+const supplement = ref('')
+const supplementSaved = ref('')
+
+onMounted(async () => {
+	try {
+		const d = await ocs<{ values: Record<string, unknown>, templates: Template[] }>('GET', PATH)
+		templates.value = (d.templates ?? []).filter((x) => /^[a-z0-9-]{1,64}$/.test(x.id))
+		cfg.value = useConfig(PATH, d.values)
+		supplement.value = supplementSaved.value = String(d.values.theme_custom_css ?? '')
+	} catch {
+		failed.value = true
+	} finally {
+		loading.value = false
+	}
+})
+
+const own = computed(() => ownDesigns(cfg.value?.values.theme_own))
+const current = computed(() => String(cfg.value?.values.theme_template ?? ''))
+const currentOwn = computed(() => own.value.find((d) => d.id === current.value))
+const currentName = computed(() => currentOwn.value?.name ?? templates.value.find((x) => x.id === current.value)?.name ?? t('None'))
+watch(currentName, (name) => emit('template', name), { immediate: true })
+watch(() => cfg.value?.state, (s) => s && emit('state', s))
+const theming = generateUrl('/settings/admin/theming')
+const colours = (base: string) => templates.value.find((x) => x.id === base) ?? { primary: '', background: '' }
+
+/**
+ * @param id template or own design, '' for none
+ */
+async function choose(id: string) {
+	await cfg.value?.set('theme_template', id, true)
+	if (!cfg.value?.errors.theme_template) {
+		show()
+	}
+}
+
+/** Shows the saved state at once; if that fails, the next page load shows it. */
+function show() {
+	refreshTheme().catch(() => {})
+}
+
+/**
+ * Stores the list of own designs; the choice follows only once the list is saved.
+ *
+ * @param list all own designs
+ */
+async function store(list: OwnDesign[]): Promise<boolean> {
+	await cfg.value?.set('theme_own', list, true)
+	const ok = !cfg.value?.errors.theme_own
+	if (ok && list.some((d) => d.id === current.value)) {
+		show()
+	}
+	return ok
+}
+
+/** A new own design on the current template, chosen right away. */
+async function add() {
+	const base = templates.value.some((x) => x.id === current.value) ? current.value : (currentOwn.value?.base ?? '')
+	const d = newDesign(own.value, base)
+	if (await store([...own.value, d])) {
+		await choose(d.id)
+	}
+}
+
+/**
+ * @param d the changed design
+ */
+function save(d: OwnDesign) {
+	store(own.value.map((x) => (x.id === d.id ? d : x)))
+}
+
+/** Deletes the chosen own design; its base takes over, so the look changes as little as possible. */
+async function remove() {
+	const d = currentOwn.value
+	if (d) {
+		await choose(d.base)
+		if (!cfg.value?.errors.theme_template) {
+			await store(own.value.filter((x) => x.id !== d.id))
+		}
+	}
+}
+
+/** Saves the supplement for every design. */
+async function saveSupplement() {
+	await cfg.value?.set('theme_custom_css', supplement.value, true)
+	if (!cfg.value?.errors.theme_custom_css) {
+		supplementSaved.value = supplement.value
+		show()
+	}
+}
+</script>
+
+<template>
+	<div class="nxe-design">
+		<NcLoadingIcon v-if="loading" :size="32" />
+		<NcNoteCard v-else-if="failed" type="error">
+			{{ t('The theme settings could not be loaded.') }}
+		</NcNoteCard>
+		<template v-else-if="cfg">
+			<div class="nxe-themes" role="radiogroup" :aria-label="t('Theme template')">
+				<button
+					type="button"
+					class="nxe-theme"
+					role="radio"
+					:aria-checked="current === ''"
+					:title="t('Nextcloud default look')"
+					@click="choose('')">
+					<ThemeThumb primary="" background="" />
+					<span class="nxe-theme__name">{{ t('None') }}</span>
+					<Check
+						v-if="current === ''"
+						:size="18"
+						class="nxe-theme__check"
+						aria-hidden="true" />
+				</button>
+				<button
+					v-for="tpl in templates"
+					:key="tpl.id"
+					type="button"
+					class="nxe-theme"
+					role="radio"
+					:aria-checked="current === tpl.id"
+					:title="tpl.description"
+					@click="choose(tpl.id)">
+					<ThemeThumb :primary="tpl.primary" :background="tpl.background" />
+					<span class="nxe-theme__name">{{ tpl.name }}</span>
+					<Check
+						v-if="current === tpl.id"
+						:size="18"
+						class="nxe-theme__check"
+						aria-hidden="true" />
+				</button>
+				<button
+					v-for="d in own"
+					:key="d.id"
+					type="button"
+					class="nxe-theme nxe-theme--own"
+					role="radio"
+					:aria-checked="current === d.id"
+					@click="choose(d.id)">
+					<ThemeThumb :primary="colours(d.base).primary" :background="colours(d.base).background" />
+					<span class="nxe-theme__name">{{ d.name }}</span>
+					<Check
+						v-if="current === d.id"
+						:size="18"
+						class="nxe-theme__check"
+						aria-hidden="true" />
+				</button>
+				<button
+					v-if="own.length < OWN_MAX"
+					type="button"
+					class="nxe-theme nxe-theme--add"
+					@click="add">
+					<span class="nxe-theme__plus"><Plus :size="24" aria-hidden="true" /></span>
+					<span class="nxe-theme__name">{{ t('Own design') }}</span>
+				</button>
+			</div>
+			<p v-if="cfg.errors.theme_template" class="nxe-setting__error" role="alert">
+				{{ cfg.errors.theme_template }}
+			</p>
+
+			<OwnDesignEditor
+				v-if="currentOwn"
+				:key="currentOwn.id"
+				:design="currentOwn"
+				:templates="templates"
+				:error="cfg.errors.theme_own"
+				@save="save"
+				@remove="remove" />
+
+			<Toggle
+				:modelValue="cfg.values.theme_login === true"
+				:label="t('Also on the login page and shared links')"
+				:error="cfg.errors.theme_login"
+				@update:modelValue="cfg.set('theme_login', $event, true)" />
+			<a class="nxe-linkout" :href="theming">{{ t('Colours, logo and background of Nextcloud') }} <ExternalLink :size="14" aria-hidden="true" /></a>
+
+			<details class="nxe-supplement" :open="supplementSaved !== ''">
+				<summary>{{ t('Supplement for every design') }}</summary>
+				<CssEditor
+					id="nxe-css"
+					v-model="supplement"
+					:dirty="supplement !== supplementSaved"
+					:error="cfg.errors.theme_custom_css"
+					:saveLabel="t('Save CSS')"
+					@save="saveSupplement"
+					@discard="supplement = supplementSaved" />
+			</details>
+		</template>
+	</div>
+</template>

@@ -36,13 +36,13 @@
 		"file": "nachtwald.css"
 	},
 	{
-		"id": "lyra",
-		"name": "Lyra",
-		"description": "Antique gold and parchment, the night sky around the Lyra constellation",
+		"id": "sternwarte",
+		"name": "Sternwarte",
+		"description": "Antique gold and parchment under a starry night sky",
 		"primary": "#8A6414",
 		"background": "#120F09",
-		"hash": "67e52113f60a",
-		"file": "lyra.css"
+		"hash": "49456ea3f6f3",
+		"file": "sternwarte.css"
 	},
 	{
 		"id": "grenzland",

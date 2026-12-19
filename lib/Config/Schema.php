@@ -24,6 +24,10 @@ final class Schema {
 	public const GROUP_ID_PATTERN = '/^[^\x00-\x1F\x7F]{1,255}$/u';
 	public const SHORTCUT_ICONS = ['link', 'folder', 'calendar', 'book', 'users', 'home', 'cart', 'heart', 'star', 'briefcase', 'school', 'chat', 'file', 'image', 'music', 'list'];
 	public const CUSTOM_CSS_MAX = 2097152;
+	public const OWN_DESIGNS_MAX = 8;
+	/** own designs are told apart from bundled templates by their prefix */
+	public const OWN_DESIGN_PREFIX = 'own-';
+	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/';
 	/** Keys with scope PRESET; part of the schema itself (locked_keys), so it cannot be derived from all(). A test keeps both in step. */
 	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync'];
 
@@ -104,8 +108,19 @@ final class Schema {
 			// continuity
 			new Setting('recent_sync', ValueType::BOOL, true, Scope::PRESET, 'Remember recently opened pages to continue on other devices', section: 'continuity'),
 			// theme (Administration → Theming)
-			new Setting('theme_template', ValueType::STRING, '', Scope::ADMIN, 'Bundled theme template (empty: none)', ['maxLength' => 64, 'themeId' => true], section: 'theme'),
-			new Setting('theme_custom_css', ValueType::STRING, '', Scope::ADMIN, 'Custom CSS appended after the template', ['maxLength' => self::CUSTOM_CSS_MAX, 'css' => true], lazy: true, section: 'theme'),
+			new Setting('theme_template', ValueType::STRING, '', Scope::ADMIN, 'Chosen design: a bundled template or an own design (empty: none)', ['maxLength' => 64, 'themeId' => true], section: 'theme'),
+			new Setting('theme_own', ValueType::ARRAY, [], Scope::ADMIN, 'Own designs: a bundled template as base plus own CSS, chosen like a template', [
+				'maxItems' => self::OWN_DESIGNS_MAX,
+				'maxBytes' => 2 * self::CUSTOM_CSS_MAX,
+				'uniqueBy' => 'id',
+				'records' => [
+					'id' => ['required' => true, 'pattern' => self::OWN_DESIGN_PATTERN],
+					'name' => ['required' => true, 'maxLength' => 60],
+					'base' => ['maxLength' => 64, 'themeId' => true],
+					'css' => ['maxLength' => self::CUSTOM_CSS_MAX, 'css' => true],
+				],
+			], lazy: true, section: 'theme'),
+			new Setting('theme_custom_css', ValueType::STRING, '', Scope::ADMIN, 'Supplement CSS that applies to every design', ['maxLength' => self::CUSTOM_CSS_MAX, 'css' => true], lazy: true, section: 'theme'),
 			new Setting('theme_login', ValueType::BOOL, true, Scope::ADMIN, 'Apply the theme on the login page, too', section: 'theme'),
 			// user only
 			new Setting('optout', ValueType::BOOL, false, Scope::USER, 'The user switched the enhanced interface off', section: 'user'),
@@ -159,6 +174,6 @@ final class Schema {
 
 	/** @return list<string> keys administrators edit under Administration → Theming */
 	public static function themeKeys(): array {
-		return ['theme_template', 'theme_custom_css', 'theme_login'];
+		return ['theme_template', 'theme_own', 'theme_custom_css', 'theme_login'];
 	}
 }

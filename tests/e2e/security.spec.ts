@@ -67,8 +67,13 @@ test.describe('permission boundaries', () => {
 
 	test('normal accounts do not receive admin widgets or admin data', async ({ userPage: page }) => {
 		await open(page, '/apps/dashboard/')
-		const state = await page.evaluate(() => document.querySelector('#initial-state-nxenhancer-widgets')?.getAttribute('value') ?? '')
-		expect(atobSafe(state)).toContain('"isAdmin":false')
+		// @nc-compat 36+: one JSON document (read through window._nc_initial_state); before, a hidden base64 input
+		const state = await page.evaluate(() => {
+			const map = (window as unknown as { _nc_initial_state?: { getState?: (app: string, key: string) => unknown } })._nc_initial_state
+			const value = map?.getState?.('nxenhancer', 'widgets')
+			return value !== undefined ? JSON.stringify(value) : document.querySelector('#initial-state-nxenhancer-widgets')?.getAttribute('value') ?? ''
+		})
+		expect(state.startsWith('{') ? state : atobSafe(state)).toContain('"isAdmin":false')
 		await expect(page.locator('[data-nxe-widget="nxenhancer-accounts"]')).toHaveCount(0)
 		const r = await page.evaluate(async () => (await fetch('/ocs/v2.php/cloud/users/details', { headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' } })).status)
 		expect(r).toBe(403) // server-side rule, unchanged by the app
