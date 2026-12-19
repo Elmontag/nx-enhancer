@@ -4,6 +4,15 @@
 -->
 # Changelog
 
+## 1.4.1 – 2026-12-19
+
+### Fixed
+
+* On phones the menu of the start page header could lie under the time line of "Today".
+* Media that started in an app opened over the playing one (e.g. Files over Music) ended as soon
+  as you went on to another app, and the paused music came back. It now goes on playing; the
+  icon of its app or "Go to player" brings it back.
+
 ## 1.4.0 – 2026-12-19
 
 ### Changed

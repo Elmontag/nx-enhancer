@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { askHost, isStaged, openStage, stageOwner } from './stage'
-import { media } from './store'
+import { askHost, isStaged, keptOnStage, openStage, stageOwner } from './stage'
+import { media, MEDIA_HOST_ID } from './store'
 import { appOf, safeUrl } from '@/shared/url'
 
 let enabled = false
@@ -17,10 +17,19 @@ let ownApp: string | null = null
 export function enableContinuity(activeApp: string | null): void {
 	enabled = true
 	ownApp = activeApp
-	if (!isStaged()) {
-		// Links of any app on the playing page: leave the app → open on the stage instead
-		window.addEventListener('click', onAnyClick)
-	}
+	// Links of any app on the playing page: leave the app → open on the stage instead
+	window.addEventListener('click', onAnyClick)
+}
+
+/**
+ * The stage page itself plays (it took over from the page below): the next page opens on a
+ * new stage and this one stays loaded behind it.
+ *
+ * @param href the next page
+ */
+function keepPlaying(href: string): boolean {
+	askHost('nxe:stage:keep', { href, host: MEDIA_HOST_ID })
+	return true
 }
 
 /**
@@ -49,9 +58,18 @@ export function routeTo(href: string, targetApp: string | null, e: MouseEvent): 
 		askHost('nxe:stage:close')
 		return true
 	}
+	// ... or the frame kept behind this one
+	const keptHost = keptOnStage()
+	if (keptHost && media.current?.host === keptHost && targetApp && targetApp === media.current.app) {
+		askHost('nxe:stage:reveal', { host: keptHost })
+		return true
+	}
 	if (isStaged()) {
-		// nothing plays any more below: the next page is a normal one again
-		if (media.ended === owner && isPage(href)) {
+		if (media.localPlaying && targetApp !== ownApp && isPage(href)) {
+			return keepPlaying(href)
+		}
+		// nothing plays any more below (nor behind): the next page is a normal one again
+		if (media.ended === owner && !keptHost && isPage(href)) {
 			window.parent.location.href = href
 			return true
 		}
@@ -104,7 +122,7 @@ function onAnyClick(e: MouseEvent) {
 	if (appOf(href) === ownApp) {
 		return
 	}
-	if (openStage(href)) {
+	if (isStaged() ? keepPlaying(href) : openStage(href)) {
 		e.preventDefault()
 	}
 }

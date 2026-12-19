@@ -99,6 +99,35 @@ test('header tools: upload into Files without overwriting, focus hour', async ({
 	await expect(page.locator('.nxe-hero__state .nxe-state')).not.toHaveAttribute('data-status', 'dnd')
 })
 
+test('the header menu lies above the cards, also above the now line of Today (phone)', async ({ userPage: page }) => {
+	await page.setViewportSize({ width: 390, height: 844 })
+	await open(page, '/apps/dashboard/')
+	await expect(page.locator('[data-nxe-widget="nxenhancer-today"] .nxe-rb__now')).toBeVisible()
+	await page.locator('.nxe-hero__more > button').click()
+	const items = page.locator('.nxe-hmenu__box [role="menuitem"]')
+	await expect(items.first()).toBeVisible()
+	// where the line stands depends on the time: put it right below the menu
+	await page.evaluate(() => {
+		const box = document.querySelector('.nxe-hmenu__box')!.getBoundingClientRect()
+		const now = document.querySelector<HTMLElement>('[data-nxe-widget="nxenhancer-today"] .nxe-rb__now')!
+		const card = document.querySelector<HTMLElement>('[data-nxe-widget="nxenhancer-today"]')!
+		card.scrollIntoView({ block: 'start' })
+		now.style.left = `${box.left + box.width / 2 - now.offsetParent!.getBoundingClientRect().left}px`
+		now.style.top = '-400px'
+		// the line lets clicks through; for the check it has to be hit like any element
+		now.style.pointerEvents = 'auto'
+	})
+	await page.locator('.nxe-hero__more > button').scrollIntoViewIfNeeded()
+	// what is really on top at every point of every entry is the menu itself
+	const covered = await items.evaluateAll((els) => els.flatMap((el) => {
+		const r = el.getBoundingClientRect()
+		return [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))
+			.filter((hit) => !hit?.closest('.nxe-hmenu__box'))
+			.map((hit) => hit?.className?.toString() ?? 'nothing')
+	}))
+	expect(covered).toEqual([])
+})
+
 test('header menus work with the keyboard and open Nextcloud\'s status dialog', async ({ userPage: page }) => {
 	await open(page, '/apps/dashboard/')
 	const more = page.locator('.nxe-hero__more > button')

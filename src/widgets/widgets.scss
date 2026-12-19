@@ -229,6 +229,8 @@
 
 // Today: one bar for the day; keeps its width on narrow cards and scrolls sideways
 .nxe-rb {
+	// its layers (events, the now line) stay inside: menus of the page lie above them
+	isolation: isolate;
 	margin: 0 -8px;
 	padding: 0 12px;
 	overflow-x: auto;

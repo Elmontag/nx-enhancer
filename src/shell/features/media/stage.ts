@@ -13,9 +13,17 @@ import { safeUrl } from '@/shared/url'
  * the page that plays stays loaded, and the next page opens in a full-size frame of
  * the same origin on top of it. Leaving the stage (back to the playing app) just
  * removes the frame. The frame has exactly the user's rights – it is the same cloud.
+ *
+ * Media can also start on the stage (it then pauses the page below). Leaving that app keeps its
+ * frame loaded and hidden ("kept"), the next app opens in a new frame on top; going back to
+ * the app that plays shows the kept frame again.
  */
 const STAGE_NAME = 'nxe-stage:'
 let frame: HTMLIFrameElement | null = null
+let kept: HTMLIFrameElement | null = null
+/** host id (store.ts) of the media in the kept frame */
+let keptHost: string | null = null
+let titleWatch: MutationObserver | null = null
 let hostUrl = ''
 let keepsAddress = false
 let hostTitle = ''
@@ -68,6 +76,15 @@ export function stageOwner(): string | null {
 	return isStaged() ? window.name.slice(STAGE_NAME.length) : null
 }
 
+/** Host id of the media kept playing in a hidden frame of the same stage, if any. */
+export function keptOnStage(): string | null {
+	try {
+		return isStaged() ? (window.frameElement as HTMLElement | null)?.dataset.nxeKept ?? null : null
+	} catch {
+		return null
+	}
+}
+
 /**
  *
  */
@@ -85,13 +102,18 @@ export function openStage(href: string): boolean {
 		return false
 	}
 	if (!frame) {
-		hostUrl = window.location.href
-		hostTitle = document.title
-		keepsAddress = watchesAddress()
+		if (!kept) {
+			hostUrl = window.location.href
+			hostTitle = document.title
+			keepsAddress = watchesAddress()
+		}
 		frame = document.createElement('iframe')
 		frame.id = 'nxe-stage'
 		frame.name = STAGE_NAME + MEDIA_HOST_ID
 		frame.title = document.title
+		if (keptHost) {
+			frame.dataset.nxeKept = keptHost
+		}
 		frame.addEventListener('load', sync)
 		document.body.appendChild(frame)
 		document.documentElement.classList.add('nxe-staged')
@@ -99,6 +121,52 @@ export function openStage(href: string): boolean {
 	frame.src = url
 	frame.focus()
 	return true
+}
+
+/**
+ * The stage page plays and the person moves on: it stays loaded behind the next one.
+ *
+ * @param href the next page
+ * @param host host id of the media in the frame that asks
+ */
+function keepStage(href: string, host: string) {
+	const url = safeUrl(href, true)
+	if (!frame || !url) {
+		return
+	}
+	kept?.remove()
+	kept = frame
+	keptHost = host
+	frame = null
+	titleWatch?.disconnect()
+	kept.removeEventListener('load', sync)
+	kept.id = 'nxe-stage-kept'
+	kept.setAttribute('aria-hidden', 'true')
+	kept.tabIndex = -1
+	openStage(url)
+}
+
+/**
+ * Back to the app that plays in the kept frame: it is the stage page again.
+ *
+ * @param host host id the frame that asks wants to see
+ */
+function revealKept(host: string) {
+	if (!frame || !kept || keptHost !== host) {
+		return
+	}
+	titleWatch?.disconnect()
+	frame.remove()
+	frame = kept
+	kept = null
+	keptHost = null
+	frame.id = 'nxe-stage'
+	frame.removeAttribute('aria-hidden')
+	frame.removeAttribute('tabindex')
+	delete frame.dataset.nxeKept
+	frame.addEventListener('load', sync)
+	sync()
+	frame.focus()
 }
 
 /**
@@ -114,8 +182,13 @@ export function closeStage(): void {
 	} catch {
 		// the frame shows something we cannot read: keep the look
 	}
+	titleWatch?.disconnect()
 	frame.remove()
 	frame = null
+	// back to the page below: what was kept behind the stage goes with it
+	kept?.remove()
+	kept = null
+	keptHost = null
 	document.documentElement.classList.remove('nxe-staged')
 	if (keepsAddress) {
 		// the app went on with its own address and title, e.g. to the next track
@@ -188,7 +261,9 @@ function sync() {
 		}
 		history.replaceState(history.state, '', href)
 		document.title = doc.title
-		new MutationObserver(() => { document.title = doc.title }).observe(doc.querySelector('title') ?? doc.head, { childList: true, characterData: true, subtree: true })
+		titleWatch?.disconnect()
+		titleWatch = new MutationObserver(() => { document.title = doc.title })
+		titleWatch.observe(doc.querySelector('title') ?? doc.head, { childList: true, characterData: true, subtree: true })
 	} catch {
 		// the frame navigated somewhere we cannot read: leave address and title as they are
 	}
@@ -200,11 +275,15 @@ export function listenToStage(): void {
 		if (e.origin !== window.location.origin || !frame || e.source !== frame.contentWindow) {
 			return
 		}
-		const t = (e.data as { t?: unknown } | null)?.t
+		const { t, href, host } = (e.data ?? {}) as { t?: unknown, href?: unknown, host?: unknown }
 		if (t === 'nxe:stage:close') {
 			closeStage()
 		} else if (t === 'nxe:stage:promote') {
 			promoteStage()
+		} else if (t === 'nxe:stage:keep' && typeof href === 'string' && typeof host === 'string') {
+			keepStage(href, host)
+		} else if (t === 'nxe:stage:reveal' && typeof host === 'string') {
+			revealKept(host)
 		}
 	})
 }
@@ -212,8 +291,11 @@ export function listenToStage(): void {
 /**
  * Called inside the stage frame.
  *
- * @param t
+ * @param t what the host page should do
+ * @param data what goes with it
+ * @param data.href the next page (keep)
+ * @param data.host host id of the media: of the frame that asks (keep), to show (reveal)
  */
-export function askHost(t: 'nxe:stage:close' | 'nxe:stage:promote'): void {
-	window.parent.postMessage({ t }, window.location.origin)
+export function askHost(t: 'nxe:stage:close' | 'nxe:stage:promote' | 'nxe:stage:keep' | 'nxe:stage:reveal', data: { href?: string, host?: string } = {}): void {
+	window.parent.postMessage({ t, ...data }, window.location.origin)
 }

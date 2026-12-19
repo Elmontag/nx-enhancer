@@ -6,7 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import PlayerControls from './PlayerControls.vue'
 import PlayerCover from './PlayerCover.vue'
-import { askHost, stageOwner } from './stage'
+import { askHost, keptOnStage, stageOwner } from './stage'
 import { elsewhere, media } from './store'
 import { t } from '@/shared/l10n'
 
@@ -121,6 +121,8 @@ function goToPlayer() {
 	fold()
 	if (host && stageOwner() === host) {
 		askHost('nxe:stage:close')
+	} else if (host && keptOnStage() === host) {
+		askHost('nxe:stage:reveal', { host })
 	} else if (host) {
 		// another tab: bring it to the front (works where the browser allows it)
 		window.open('', 'nxe-media-' + host)?.focus()

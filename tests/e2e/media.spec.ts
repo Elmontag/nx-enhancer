@@ -108,6 +108,33 @@ test('one playback at a time: what starts on the stage or in another tab pauses 
 	await other.close()
 })
 
+test('what took over on the stage keeps playing when the stage moves on, and the way back finds it', async ({ userPage: page }) => {
+	await page.goto('/apps/music/')
+	await page.locator('#nxe-rail').waitFor()
+	await startAudio(page)
+	await page.locator('#nxe-rail a[href*="/apps/files/"]').click({ force: true })
+	const stage = page.frameLocator('#nxe-stage')
+	await expect(stage.locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
+	const files = page.frames().find((f) => f.name().startsWith('nxe-stage:'))!
+	await startAudio(files)
+	await expect.poll(() => tonePlays(page)).toBe(false)
+
+	// on to another app: Files stays loaded behind it and goes on playing, the music below stays paused
+	await stage.locator('#nxe-rail a[href*="/apps/dashboard/"]').click({ force: true })
+	await expect(stage.locator('#app-dashboard')).toBeVisible({ timeout: 30_000 })
+	expect(await tonePlays(files)).toBe(true)
+	expect(await tonePlays(page)).toBe(false)
+	// the mini player there is the one of Files
+	await expect(stage.locator('.nxe-rail__player')).toHaveCount(1)
+
+	// back to Files: the playing page shows again, nothing loaded anew
+	await stage.locator('#nxe-rail a[href*="/apps/files/"]').click({ force: true })
+	await expect(page.locator('#nxe-stage-kept')).toHaveCount(0)
+	await expect(page.locator('iframe[name^="nxe-stage:"]')).toHaveCount(1)
+	expect(await tonePlays(files)).toBe(true)
+	await expect(stage.locator('#nxe-test-audio')).toHaveCount(1)
+})
+
 test('logging out on the stage ends the playback in every tab', async ({ browser, baseURL }) => {
 	// a session of its own: logging out ends only this one, not the one of the other tests
 	const ctx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
