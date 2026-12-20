@@ -4,6 +4,14 @@
 -->
 # Changelog
 
+## 1.4.2 – 2026-12-21
+
+### Fixed
+
+* Apps that pin their main area to the window lay partly under the app bar, e.g. the left
+  panels of the ONLYOFFICE editor (#5). They now fill the content frame beside the bar.
+  Nextcloud Office (Collabora) and Element were checked as well.
+
 ## 1.4.1 – 2026-12-19
 
 ### Fixed

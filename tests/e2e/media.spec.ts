@@ -186,8 +186,11 @@ test('phone: a strip above the bar controls the playback, ends it and gives its 
 	await expect(strip).toHaveCount(0)
 	await expect.poll(paused).toBe(true)
 	// nothing plays: the next app is a normal page again
-	await frame.locator('#nxe-rail a[href*="/apps/photos/"]').click()
-	await page.waitForURL(/\/apps\/photos/)
+	// any other app the bar shows: which ones fit on it depends on the apps installed
+	const next = frame.locator('#nxe-rail a.nxe-rail__item:visible:not([href*="/apps/dashboard/"]):not([href*="/apps/files/"])').first()
+	const href = (await next.getAttribute('href'))!
+	await next.click()
+	await page.waitForURL(href)
 	await expect(page.locator('#nxe-stage')).toHaveCount(0)
 })
 

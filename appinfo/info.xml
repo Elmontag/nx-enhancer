@@ -53,7 +53,7 @@ Works with apps it has never seen: rail, palette, shortcuts and media handling a
 **Sicherheit von Grund auf**: Alle Daten werden mit den Rechten der angemeldeten Person über die öffentlichen Schnittstellen von Nextcloud geladen; die Zielgruppen werden auf dem Server gefiltert; jede Einstellung wird geprüft; nichts aus Daten wird als HTML dargestellt. Mit ?nxe=off an einer Adresse kommt in diesem Browser die normale Oberfläche zurück.
 
 Funktioniert mit Apps, die es nie gesehen hat: Leiste, Palette, Lesezeichen und Medien sind allgemein gehalten.]]></description>
-	<version>1.4.1</version>
+	<version>1.4.2</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/Elmontag">Ludwig Montag</author>
 	<namespace>NxEnhancer</namespace>

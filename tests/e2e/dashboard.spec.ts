@@ -101,6 +101,10 @@ test('header tools: upload into Files without overwriting, focus hour', async ({
 
 test('the header menu lies above the cards, also above the now line of Today (phone)', async ({ userPage: page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
+	// the now line only stands between 8 and 22 o'clock: noon of today, whenever the test runs
+	const noon = new Date()
+	noon.setHours(12, 0, 0, 0)
+	await page.clock.setFixedTime(noon)
 	await open(page, '/apps/dashboard/')
 	await expect(page.locator('[data-nxe-widget="nxenhancer-today"] .nxe-rb__now')).toBeVisible()
 	await page.locator('.nxe-hero__more > button').click()

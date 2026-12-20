@@ -103,6 +103,12 @@
 
 	> :is(#content, #content-vue) {
 		box-sizing: border-box;
+		// The frame is the containing block of fixed descendants: apps that pin their main area
+		// to the window (ONLYOFFICE: #app > iframe { position: fixed; inset-inline-start: 0 }) fill
+		// the frame instead of lying under the rail (issue #5). Only layout: paint or size
+		// containment would clip menus or collapse the frame. Dialogs, the viewer and our stage
+		// hang on body or in the top layer and still cover the whole window.
+		contain: layout;
 		margin: var(--nxe-gap) var(--nxe-gap) var(--nxe-gap) var(--nxe-rail-w) !important;
 		width: calc(100% - var(--nxe-rail-w) - var(--nxe-gap)) !important;
 		height: calc(100% - 2 * var(--nxe-gap)) !important;
