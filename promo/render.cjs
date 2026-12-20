@@ -1,13 +1,14 @@
 // Renders film.html frame by frame (deterministic timeline) and pipes JPEG frames into ffmpeg.
-// Usage: node render.js [fps] [out.mp4]
+// Usage: node render.cjs [fps] [out.mp4] [9x16|4x5|1x1]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
-const fps = +(process.argv[2] || 30), out = process.argv[3] || 'build/video-only.mp4';
+const fps = +(process.argv[2] || 30), out = process.argv[3] || 'build/video-only.mp4', fmt = process.argv[4] || '9x16';
+const SIZES = { '9x16': [1080, 1920], '4x5': [1080, 1350], '1x1': [1080, 1080] };
 (async () => {
 	const b = await chromium.launch();
-	const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-	await p.goto('file://' + path.resolve(__dirname, 'film.html'));
+	const p = await b.newPage({ viewport: { width: SIZES[fmt][0], height: SIZES[fmt][1] }, deviceScaleFactor: 1 });
+	await p.goto('file://' + path.resolve(__dirname, 'film.html') + '?fmt=' + fmt);
 	await p.evaluate(() => document.fonts.ready);
 	await p.waitForLoadState('networkidle');
 	const dur = await p.evaluate(() => window.DURATION);

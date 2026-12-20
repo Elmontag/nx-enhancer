@@ -8,7 +8,10 @@
 * { box-sizing:border-box; margin:0; padding:0; }
 html,body { width:1080px; height:1920px; overflow:hidden; background:#000; }
 body { font-family:"Inter Display","Inter",system-ui,sans-serif; color:#fff; -webkit-font-smoothing:antialiased; }
-#stage { position:absolute; inset:0; overflow:hidden; }
+#stage { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:0 0; --X:0px; }
+.ct { position:absolute; top:0; left:var(--X); width:1080px; height:1920px; }
+.ct > .bgl { left:calc(-1 * var(--X)) !important; right:calc(-1 * var(--X)) !important; }
+.ct > .bgsky { left:calc(-108px - var(--X)); right:calc(-108px - var(--X)); }
 .scene { position:absolute; inset:0; overflow:hidden; display:none; will-change:transform,clip-path,opacity; }
 .abs { position:absolute; }
 .ico { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
@@ -128,6 +131,13 @@ body { font-family:"Inter Display","Inter",system-ui,sans-serif; color:#fff; -we
 'use strict';
 // ------------------------------------------------------------------ helpers
 const W = 1080, H = 1920, VO_OFFSET = 0.3, DURATION = 37.5;
+// Output formats: the 1080-wide layout is kept as a centred column; for 4:5 and 1:1 the frame is cropped
+// to the top 1700 px (captions move up), scaled to the output height, and backgrounds fill the sides.
+const FORMATS = { '9x16': [1080, 1920], '4x5': [1080, 1350], '1x1': [1080, 1080] };
+const FMT = new URLSearchParams(location.search).get('fmt') || '9x16';
+const [OUT_W, OUT_H] = FORMATS[FMT];
+const HC = FMT === '9x16' ? 1920 : 1700, SCALE = OUT_H / HC, X = (OUT_W / SCALE - 1080) / 2, SW = 1080 + 2 * X;
+document.documentElement.style.cssText = document.body.style.cssText = `width:${OUT_W}px;height:${OUT_H}px`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const prog = (t, a, b) => clamp((t - a) / (b - a));
 const lerp = (a, b, x) => a + (b - a) * x;
@@ -206,7 +216,9 @@ function animK(e, t, t0, { st = .022, out = null, k = 240, d = 19, rot = 0 } = {
 	});
 }
 const stage = document.getElementById('stage');
-function scene(id, html) { const s = el(`<div class="scene" id="${id}">${html}</div>`); stage.insertBefore(s, document.getElementById('chipLayer')); return s; }
+Object.assign(stage.style, { width: SW + 'px', height: HC + 'px', transform: `scale(${SCALE})` });
+stage.style.setProperty('--X', X + 'px');
+function scene(id, html) { const s = el(`<div class="scene" id="${id}"><div class="ct">${html}</div></div>`); stage.insertBefore(s, document.getElementById('chipLayer')); return s; }
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 function show(s, t, a, b) { const on = t >= a && t < b; s.style.display = on ? 'block' : 'none'; return on; }
@@ -292,7 +304,7 @@ const wins = WINS.map((w, i) => {
 	$('#s1wins', s1).appendChild(d);
 	const b = R1() < .6 ? el(`<div class="badge">${[3, 12, 7, '99+', 24, 5, 1, 48][i % 8]}</div>`) : null;
 	if (b) { b.style.right = '-14px'; b.style.top = '-14px'; d.style.overflow = 'visible'; d.appendChild(b); }
-	return { d, b, ww, hh, x: 40 + R1() * (W - ww - 80), y: 180 + R1() * (H - hh - 520), r: (R1() - .5) * 18, t0: .05 + i * .34, ph: R1() * 10, ang: R1() * Math.PI * 2 };
+	return { d, b, ww, hh, x: 40 - X + R1() * (SW - ww - 80), y: 180 + R1() * (HC - hh - (FMT === '9x16' ? 520 : 380)), r: (R1() - .5) * 18, t0: .05 + i * .34, ph: R1() * 10, ang: R1() * Math.PI * 2 };
 });
 const s1lines = ['Zehn Apps offen.', 'Termine hier.', 'Aufgaben da.', 'Und der Überblick?', 'Weg.'].map(s => { const d = kinetic(el(`<div class="line">${s}</div>`)); $('#s1txt', s1).appendChild(d); return d; });
 const S1T = [[0.08, 1.5], [1.56, 2.72], [2.76, 3.95], [4.0, 5.2], [5.28, 6.5]];
@@ -334,7 +346,7 @@ const R2 = rng(3); const sparks = Array.from({ length: 26 }, () => { const s = e
 function renderS2(t) {
 	if (!show(s2, t, 5.85, 10.1)) return;
 	const cr = E.expo(prog(t, 5.85, 6.45)) * 1500;
-	s2.style.clipPath = cr < 1499 ? `circle(${cr}px at 540px 800px)` : 'none';
+	s2.style.clipPath = cr < 1499 ? `circle(${cr}px at ${540 + X}px 800px)` : 'none';
 	const bgz = 1.15 - .15 * E.out(prog(t, 5.85, 9.6));
 	s2.style.backgroundSize = `${bgz * 100}% auto`;
 	const lv = spring(t - 6.0, 170, 13);
@@ -380,7 +392,7 @@ function renderS3a(t) {
 
 // ================================================================== S3b – app rail (13.75 – 16.5)
 const railIcons = ['home', 'folder', 'file', 'image', 'cal', 'contacts', 'deck', 'users', 'grid'];
-const s3b = scene('s3b', `<div class="abs" style="inset:0;background:linear-gradient(160deg,#063a66,#0b6aa8 55%,#2bb3f0)"></div>
+const s3b = scene('s3b', `<div class="abs bgl" style="inset:0;background:linear-gradient(160deg,#063a66,#0b6aa8 55%,#2bb3f0)"></div>
 	<div class="blob" style="left:600px;top:200px;width:600px;height:600px;background:#2bb3f0"></div>
 	<div class="blob" style="left:-200px;top:1200px;width:700px;height:700px;background:#7a5cff;opacity:.35"></div>
 	<div class="rail glass" id="rail" style="left:60px;top:340px"><div class="act"></div>${railIcons.map((n, i) => `<div class="it">${ico(n)}${i === 1 ? '<span class="b">3</span>' : i === 4 ? '<span class="b">1</span>' : i === 7 ? '<span class="b">5</span>' : ''}</div>`).join('')}</div>
@@ -397,7 +409,7 @@ kinetic($('#s3bH', s3b));
 function renderS3b(t) {
 	if (!show(s3b, t, 13.75, 16.55)) return;
 	const ent = E.expo(prog(t, 13.75, 14.2));
-	tf(s3b, { x: (1 - ent) * W, blur: (1 - ent) * 24 });
+	tf(s3b, { x: (1 - ent) * SW, blur: (1 - ent) * 24 });
 	const rail = $('#rail', s3b), rv = spring(t - 13.85, 160, 16);
 	tf(rail, { x: (1 - rv) * -260, o: clamp(rv * 2) });
 	const its = $$('.it', rail);
@@ -425,7 +437,7 @@ function renderS3b(t) {
 }
 
 // ================================================================== S3c – command palette (16.1 – 18.6)
-const s3c = scene('s3c', `<div class="abs" style="inset:0;background:radial-gradient(110% 70% at 50% 30%,#0e5c94,#06325a 70%,#041d36)"></div>
+const s3c = scene('s3c', `<div class="abs bgl" style="inset:0;background:radial-gradient(110% 70% at 50% 30%,#0e5c94,#06325a 70%,#041d36)"></div>
 	<div class="blob" style="left:-100px;top:300px;width:600px;height:600px;background:#2bb3f0;opacity:.45"></div>
 	<div class="key" id="kStrg" style="left:160px;top:300px">Strg</div>
 	<div class="abs h1" id="kPlus" style="left:500px;top:320px;font-size:110px">+</div>
@@ -458,7 +470,7 @@ function renderS3c(t) {
 }
 
 // ================================================================== S3d – background music (18.25 – 20.95)
-const s3d = scene('s3d', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#0a4f86,#0b7dc4 60%,#2bb3f0)"></div>
+const s3d = scene('s3d', `<div class="abs bgl" style="inset:0;background:linear-gradient(170deg,#0a4f86,#0b7dc4 60%,#2bb3f0)"></div>
 	<div class="abs" id="swap" style="left:60px;top:430px;width:960px;height:800px"></div>
 	<div class="player glass" id="player" style="left:110px;top:1300px;width:860px">
 		<div class="cover"><svg class="abs" style="inset:0" viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle id="ringp" cx="65" cy="65" r="60" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 65 65)"/></svg><div class="art">${ico('music')}</div></div>
@@ -501,7 +513,7 @@ function renderS3d(t) {
 }
 
 // ================================================================== S4a – admin presets (20.55 – 24.1)
-const s4a = scene('s4a', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#3a2a7a,#2d5fb8 50%,#2bb3f0)"></div>
+const s4a = scene('s4a', `<div class="abs bgl" style="inset:0;background:linear-gradient(170deg,#3a2a7a,#2d5fb8 50%,#2bb3f0)"></div>
 	<div class="blob" style="left:500px;top:1100px;width:700px;height:700px;background:#ff7a9a;opacity:.35"></div>
 	<div class="abs h1" id="s4aH" style="left:60px;right:60px;top:230px;text-align:center;font-size:104px">Vorgaben für Gruppen.</div>
 	<div class="device" id="s4aDev" style="left:26px;top:520px;width:1028px"><div class="viewport" style="width:1000px;height:625px"><div class="cam"><img src="assets/6-administration.png"></div></div></div>
@@ -531,7 +543,7 @@ function renderS4a(t) {
 }
 
 // ================================================================== S4b – announcement (23.7 – 25.6)
-const s4b = scene('s4b', `<div class="abs" style="inset:0;background:linear-gradient(160deg,#ff9a3d,#ff6a4d 45%,#b84dff)"></div>
+const s4b = scene('s4b', `<div class="abs bgl" style="inset:0;background:linear-gradient(160deg,#ff9a3d,#ff6a4d 45%,#b84dff)"></div>
 	<div class="abs h1" id="s4bH" style="left:60px;right:60px;top:230px;text-align:center;font-size:104px">Ankündigungen für alle.</div>
 	<div class="device" id="s4bDev" style="left:26px;top:560px;width:1028px"><div class="viewport" style="width:1000px;height:625px">
 		<div class="cam"><img src="assets/1-start-page.png"></div>
@@ -556,7 +568,7 @@ function renderS4b(t) {
 // ================================================================== S4c – designs (25.25 – 27.2)
 const designOrder = ['wolkenblau', 'schmiede', 'bronze', 'nachtwald', 'sternwarte', 'grenzland'];
 const dashData = { hello: 'Guten Morgen, Alex', sub: 'Mittwoch, 16. Dezember · Stand-up in 20 min', tl: [[8, 12], [30, 10], [48, 14], [72, 16]], now: 20, events: [['17', 'Theaterstück', 'morgen, 17:00'], ['18', 'Elternabend', 'Freitag, 19:00'], ['21', 'Zug nach Hamburg', 'Montag, 08:00']], tasks: ['Rechnung senden', 'Zugticket buchen', 'Pflanzen gießen'] };
-const s4c = scene('s4c', `<div class="abs" id="s4cBg" style="inset:0;background:#0b121c"></div>
+const s4c = scene('s4c', `<div class="abs bgl" id="s4cBg" style="inset:0;background:#0b121c"></div>
 	<div class="abs h1" id="s4cH" style="left:60px;right:60px;top:200px;text-align:center;font-size:104px">Designs mit Charakter.</div>
 	<div class="abs" id="dstack" style="left:90px;top:470px;width:900px;height:1080px;border-radius:44px;overflow:hidden;box-shadow:0 60px 140px rgba(0,0,0,.6)"></div>
 	<div class="chip glass abs" id="dname" style="left:0;top:1580px;font-size:40px">${ico('palette')}<span>Wolkenblau</span></div>`);
@@ -565,7 +577,7 @@ const dl = designOrder.map((th, i) => { const d = el(`<div class="abs" style="in
 function renderS4c(t) {
 	if (!show(s4c, t, 25.25, 27.25)) return;
 	const ent = E.expo(prog(t, 25.25, 25.75));
-	s4c.style.clipPath = ent < 1 ? `circle(${ent * 2300}px at 1080px 0px)` : 'none';
+	s4c.style.clipPath = ent < 1 ? `circle(${ent * 2300 + X}px at ${SW}px 0px)` : 'none';
 	animK($('#s4cH', s4c), t, 25.35, { st: .018, out: 26.85 });
 	const sv = spring(t - 25.4, 150, 16);
 	tf($('#dstack', s4c), { p: 2000, ry: (1 - sv) * 30 + noise(t) * 3, rx: 6, s: .9 + .1 * sv, o: clamp(sv * 2) });
@@ -591,7 +603,7 @@ const AUD = [
 	{ k: 'Familie.', th: 'wolkenblau', at: 28.16, d: { hello: 'Guten Morgen, Mia', sub: 'Freitag · Elternabend 19 Uhr', tl: [[20, 12], [70, 14]], now: 25, events: [['18', 'Elternabend', 'Fr, 19:00'], ['20', 'Omas Geburtstag', 'So, 15:00'], ['21', 'Zahnarzt', 'Mo, 10:00']], tasks: ['Einkaufsliste', 'Blumen gießen'] } },
 	{ k: 'Büro.', th: 'bronze', at: 29.04, d: { hello: 'Guten Morgen, Alex', sub: 'Montag · Stand-up in 20 min', tl: [[8, 10], [35, 16], [70, 12]], now: 15, events: [['21', 'Stand-up', 'Mo, 09:30'], ['21', 'Kundentermin', 'Mo, 14:00'], ['23', 'Budget-Runde', 'Mi, 11:00']], tasks: ['Rechnung senden', 'Folien vorbereiten'] } },
 ];
-const s5 = scene('s5', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#06325a,#0b6aa8 50%,#2bb3f0)"></div>
+const s5 = scene('s5', `<div class="abs bgl" style="inset:0;background:linear-gradient(170deg,#06325a,#0b6aa8 50%,#2bb3f0)"></div>
 	<div class="blob" style="left:200px;top:500px;width:700px;height:700px;background:#ffd23f;opacity:.25"></div>
 	<div id="phones"></div>`);
 const phones = AUD.map((a, i) => {
@@ -621,7 +633,7 @@ function renderS5(t) {
 }
 
 // ================================================================== S6 – CTA (29.9 – end)
-const s6 = scene('s6', `<div class="bgsky"></div><div class="abs" style="inset:0;background:radial-gradient(80% 50% at 50% 38%,rgba(255,255,255,.25),transparent 70%)"></div>
+const s6 = scene('s6', `<div class="bgsky"></div><div class="abs bgl" style="inset:0;background:radial-gradient(80% 50% at 50% 38%,rgba(255,255,255,.25),transparent 70%)"></div>
 	<div class="logoTile" id="s6logo" style="left:420px;top:440px;width:240px;height:240px;border-radius:62px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:150px;height:150px"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M5.5 7h1M5.5 11h1M5.5 15h1M13 9h5M13 13h3"/></svg></div>
 	<div class="abs h1" id="s6name" style="left:0;right:0;top:720px;text-align:center;font-size:140px;text-shadow:0 10px 40px rgba(0,40,90,.35)">NX Enhancer</div>
 	<div class="abs" id="s6usp" style="left:0;right:0;top:900px;text-align:center;font-size:50px;font-weight:700;line-height:1.35">
@@ -630,7 +642,7 @@ const s6 = scene('s6', `<div class="bgsky"></div><div class="abs" style="inset:0
 	<div class="abs" id="s6pills" style="left:0;right:0;top:1100px;display:flex;justify-content:center;gap:18px">
 		<span class="pill glass">Kostenlos</span><span class="pill glass">${ico('code')} Open Source</span><span class="pill glass">Nextcloud 34 & 35</span></div>
 	<div class="cta" id="cta" style="left:180px;top:1260px"><span class="shine"></span>${ico('down', 'style="stroke-width:2.6"')} Jetzt holen</div>
-	<div class="abs" id="s6url" style="left:0;right:0;top:1445px;text-align:center;font-size:40px;font-weight:600;opacity:.95">github.com/Elmontag/nx-enhancer</div>
+	<div class="abs" id="s6url" style="left:0;right:0;top:1440px;text-align:center;line-height:1.3"><div style="font-size:44px;font-weight:800">im Nextcloud App Store</div><div style="font-size:36px;font-weight:600;opacity:.92">apps.nextcloud.com/apps/nxenhancer</div></div>
 	<div class="abs" id="s6disc" style="left:0;right:0;top:1840px;text-align:center;font-size:22px;opacity:.7">Unabhängige App – nicht von Nextcloud GmbH entwickelt oder unterstützt. „Nextcloud“ ist eine Marke der Nextcloud GmbH.</div>`);
 kinetic($('#s6name', s6));
 function renderS6(t) {
@@ -651,6 +663,31 @@ function renderS6(t) {
 	$('#s6disc', s6).style.opacity = .7 * prog(t, 34.3, 34.8);
 }
 
+if (FMT !== '9x16') {
+	caps.style.top = '1572px';
+	$('#dstack').style.height = '960px'; $('#dname').style.top = '1452px';
+	$('#s6disc').style.top = '1620px';
+}
+// ================================================================== cover (thumbnail), shown with ?cover
+const sc = scene('cover', `<div class="bgsky"></div><div class="abs bgl" style="inset:0;background:radial-gradient(70% 45% at 50% 55%,rgba(255,255,255,.28),transparent 70%)"></div>
+	<div class="abs" id="cv" style="left:0;top:0;width:1080px;height:1700px">
+	<div class="abs" style="left:0;right:0;top:110px;display:flex;justify-content:center;align-items:center;gap:26px">
+		<div class="logoTile" style="position:relative;width:120px;height:120px;border-radius:32px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:76px;height:76px"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M5.5 7h1M5.5 11h1M5.5 15h1M13 9h5M13 13h3"/></svg></div>
+		<div class="h1" style="font-size:84px">NX Enhancer</div></div>
+	<div class="abs h1" style="left:40px;right:40px;top:300px;text-align:center;font-size:132px;text-shadow:0 10px 40px rgba(0,40,90,.35)">Deine Nextcloud.<br><span style="color:#ffd23f">Aufgeräumt.</span></div>
+	<div class="device" style="left:60px;top:650px;width:960px;transform:perspective(1800px) rotateX(10deg) rotateY(-8deg) rotate(-1.5deg)"><div class="viewport" style="width:932px;height:582px"><img src="assets/1-start-page.png" style="width:932px;height:582px;display:block"></div></div>
+	<div class="key" style="left:20px;top:560px;height:120px;min-width:120px;padding:0 30px;font-size:52px;border-radius:28px;transform:rotate(-8deg)">Strg + K</div>
+	<div class="player" style="left:470px;top:1150px;padding:16px 30px 16px 16px;gap:20px;transform:rotate(2deg);background:rgba(6,36,66,.92);box-shadow:0 30px 70px rgba(0,20,50,.5)"><div class="cover" style="width:90px;height:90px"><div class="art" style="width:74px;height:74px;font-size:34px">${ico('music')}</div></div><div><div style="font-size:32px;font-weight:800">Musik läuft weiter</div><div style="font-size:24px;opacity:.85">beim App-Wechsel</div></div></div>
+	<div class="abs" style="left:0;right:0;top:1330px;display:flex;justify-content:center;gap:18px">
+		<span class="pill glass">${ico('ball')} Verein</span><span class="pill glass">${ico('heart')} Familie</span><span class="pill glass">${ico('brief')} Büro</span></div>
+	<div class="abs" style="left:0;right:0;top:1460px;text-align:center"><span class="pill" style="background:#fff;color:#00679E;font-size:38px;font-weight:800;padding:20px 40px">${ico('down', 'style="stroke-width:2.6"')} Kostenlos im Nextcloud App Store</span></div>
+	</div>`);
+window.renderCover = function () {
+	$$('.scene').forEach(x => x.style.display = 'none'); sc.style.display = 'block';
+	tf($('.bgsky', sc), { s: 1.05 });
+	$('#cv', sc).style.top = (HC - 1700) / 2 + 'px';
+	['progress', 'chipLayer', 'captions'].forEach(id => document.getElementById(id).style.display = 'none');
+};
 // ------------------------------------------------------------------ master render
 window.renderFrame = function (T) {
 	const t = T - VO_OFFSET;
@@ -663,7 +700,8 @@ window.DURATION = DURATION;
 // live preview when opened in a browser: ?t=12.3 for a still, otherwise plays in real time
 const qs = new URLSearchParams(location.search);
 if (!navigator.webdriver) {
-	if (qs.has('t')) renderFrame(+qs.get('t'));
+	if (qs.has('cover')) renderCover();
+	else if (qs.has('t')) renderFrame(+qs.get('t'));
 	else { const st = performance.now(); const loop = () => { renderFrame(((performance.now() - st) / 1000) % DURATION); requestAnimationFrame(loop); }; loop(); }
 }
 </script>
