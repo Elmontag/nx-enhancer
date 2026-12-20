@@ -75,3 +75,10 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 path = "appinfo/signature.json"
 SPDX-FileCopyrightText = "2026 NX Enhancer contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Promo film: page, render scripts, screenshots and the audio made with ElevenLabs (music, voice, sound effects)
+[[annotations]]
+path = "promo/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 NX Enhancer contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

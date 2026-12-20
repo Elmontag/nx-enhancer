@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>NX Enhancer – Imagefilm (9:16)</title>
+<style>
+:root { --blue:#00679E; --sky:#0b7dc4; --light:#2bb3f0; --ink:#0f1b2a; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { width:1080px; height:1920px; overflow:hidden; background:#000; }
+body { font-family:"Inter Display","Inter",system-ui,sans-serif; color:#fff; -webkit-font-smoothing:antialiased; }
+#stage { position:absolute; inset:0; overflow:hidden; }
+.scene { position:absolute; inset:0; overflow:hidden; display:none; will-change:transform,clip-path,opacity; }
+.abs { position:absolute; }
+.ico { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+/* kinetic typography */
+.km { display:inline-block; overflow:hidden; vertical-align:bottom; padding:0 .02em .12em; margin-bottom:-.12em; }
+.kc { display:inline-block; will-change:transform; }
+.h1 { font-weight:800; letter-spacing:-.035em; line-height:1.02; }
+/* glass */
+.glass { background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.35); backdrop-filter:blur(22px) saturate(1.4); box-shadow:0 30px 80px rgba(4,30,60,.35), inset 0 1px 0 rgba(255,255,255,.4); }
+.card { background:#fff; color:var(--ink); border-radius:28px; box-shadow:0 40px 90px rgba(3,30,60,.35); }
+/* device frame for screenshots */
+.device { position:absolute; border-radius:30px; padding:14px; background:linear-gradient(160deg,#1d2a3a,#0b121c); box-shadow:0 60px 120px rgba(0,20,50,.55), 0 0 0 1.5px rgba(255,255,255,.12) inset; transform-style:preserve-3d; }
+.viewport { position:relative; overflow:hidden; border-radius:18px; background:#eaf5fd; }
+.cam { position:absolute; left:0; top:0; width:1440px; height:900px; transform-origin:0 0; }
+.cam img { position:absolute; left:0; top:0; width:1440px; height:900px; display:block; }
+.hl { position:absolute; border-radius:24px; border:5px solid #ffd23f; box-shadow:0 0 0 9999px rgba(8,30,55,.0), 0 0 40px rgba(255,210,63,.8); opacity:0; }
+/* chips */
+.chip { display:inline-flex; align-items:center; gap:18px; padding:16px 30px 16px 18px; border-radius:999px; font-weight:700; font-size:36px; letter-spacing:-.01em; }
+.chip .num { display:inline-grid; place-items:center; width:58px; height:58px; border-radius:50%; background:#fff; color:var(--blue); font-weight:800; font-size:30px; }
+/* captions */
+#captions { position:absolute; left:60px; right:60px; top:1668px; text-align:center; font-weight:800; font-size:58px; letter-spacing:-.02em; line-height:1.15; z-index:50; }
+#captions span { display:inline-block; margin:0 .12em; padding:0 .12em; border-radius:12px; transition:none; text-shadow:0 4px 18px rgba(0,0,0,.45); }
+#progress { position:absolute; left:40px; right:40px; top:34px; height:8px; border-radius:8px; background:rgba(255,255,255,.25); z-index:60; overflow:hidden; }
+#progress i { position:absolute; left:0; top:0; bottom:0; background:#fff; border-radius:8px; }
+#chipLayer { position:absolute; left:0; right:0; top:96px; text-align:center; z-index:40; }
+/* ----- S1 chaos ----- */
+#s1 { background:radial-gradient(120% 80% at 50% 40%, #1b2b45 0%, #0a1222 60%, #05080f 100%); }
+.win { position:absolute; border-radius:22px; background:rgba(255,255,255,.95); color:#26364a; box-shadow:0 30px 60px rgba(0,0,0,.45); overflow:hidden; will-change:transform; }
+.win .bar { height:54px; display:flex; align-items:center; gap:14px; padding:0 20px; font-weight:700; font-size:26px; color:#fff; }
+.win .bar .dots { margin-left:auto; display:flex; gap:8px; }
+.win .bar .dots i { width:13px; height:13px; border-radius:50%; background:rgba(255,255,255,.7); }
+.win .body { padding:18px 20px; }
+.win .ln { height:14px; border-radius:7px; background:#dbe4ee; margin:12px 0; }
+.badge { position:absolute; min-width:62px; height:62px; padding:0 16px; border-radius:31px; background:#ff3b4e; color:#fff; font-weight:800; font-size:32px; display:grid; place-items:center; box-shadow:0 10px 30px rgba(255,40,70,.5); }
+#s1txt { position:absolute; left:0; right:0; top:780px; text-align:center; font-size:128px; z-index:5; text-shadow:0 6px 40px rgba(0,0,0,.8); }
+#s1txt .line { position:absolute; left:0; right:0; }
+/* ----- S2 logo ----- */
+#s2 { background:url(assets/wolkenblau.svg) center/cover; }
+.logoTile { position:absolute; width:300px; height:300px; border-radius:76px; background:linear-gradient(145deg,#0a4f86,#0b7dc4 55%,#2bb3f0); box-shadow:0 50px 120px rgba(0,40,90,.5), inset 0 2px 0 rgba(255,255,255,.35); display:grid; place-items:center; }
+.logoTile svg { width:190px; height:190px; }
+.ring { position:absolute; border-radius:50%; border:6px solid rgba(255,255,255,.8); }
+.spark { position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; }
+/* ----- shared bright bg ----- */
+.bgsky { position:absolute; inset:-10%; background:url(assets/wolkenblau.svg) center/cover; }
+.blob { position:absolute; border-radius:50%; filter:blur(90px); opacity:.7; }
+/* S3b rail */
+.rail { position:absolute; width:150px; border-radius:44px; padding:26px 0; display:flex; flex-direction:column; align-items:center; gap:22px; }
+.rail .it { position:relative; width:96px; height:96px; border-radius:28px; display:grid; place-items:center; font-size:52px; color:#fff; }
+.rail .it .b { position:absolute; right:-10px; top:-10px; min-width:40px; height:40px; padding:0 10px; border-radius:20px; background:#ff3b4e; font-size:24px; font-weight:800; display:grid; place-items:center; }
+.rail .act { position:absolute; left:27px; width:96px; height:96px; border-radius:28px; background:rgba(255,255,255,.95); }
+.page { position:absolute; border-radius:36px; overflow:hidden; background:#fff; color:var(--ink); box-shadow:0 50px 110px rgba(0,25,60,.45); }
+.page h3 { font-size:52px; font-weight:800; letter-spacing:-.03em; }
+.row { display:flex; align-items:center; gap:22px; padding:22px 0; border-bottom:2px solid #edf1f5; font-size:34px; font-weight:600; }
+.row .ic { width:64px; height:64px; border-radius:18px; display:grid; place-items:center; font-size:36px; }
+.cursor { position:absolute; width:70px; height:70px; z-index:30; filter:drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+.ripple { position:absolute; border-radius:50%; border:5px solid #fff; }
+/* S3c palette */
+.key { position:absolute; height:170px; min-width:170px; padding:0 40px; border-radius:36px; background:linear-gradient(#fff,#e3ebf3); color:#1b2c40; font-size:76px; font-weight:800; display:grid; place-items:center; box-shadow:0 18px 0 #9fb3c8, 0 40px 60px rgba(0,20,50,.4); }
+.palette { position:absolute; width:960px; border-radius:36px; background:#fff; color:var(--ink); box-shadow:0 60px 140px rgba(0,20,50,.5); overflow:hidden; }
+.palette .q { display:flex; align-items:center; gap:24px; padding:34px 36px; font-size:44px; font-weight:600; border-bottom:2px solid #edf1f5; }
+.palette .q .caret { width:4px; height:52px; background:var(--blue); }
+.palette .esc { margin-left:auto; font-size:24px; padding:6px 14px; border:2px solid #cfd8e2; border-radius:10px; color:#5b6b7d; }
+.palette .sec { padding:24px 36px 6px; font-size:26px; color:#6a7a8c; font-weight:600; }
+.palette .res { display:flex; align-items:center; gap:24px; padding:22px 36px; font-size:36px; font-weight:600; }
+.palette .res small { margin-left:auto; font-size:26px; color:#6a7a8c; font-weight:500; }
+.palette .res .ic { font-size:44px; color:var(--blue); }
+.toast { position:absolute; display:flex; align-items:center; gap:20px; padding:26px 40px; border-radius:999px; background:#0f9d58; color:#fff; font-size:38px; font-weight:700; box-shadow:0 30px 60px rgba(0,60,30,.4); }
+/* S3d player */
+.player { position:absolute; display:flex; align-items:center; gap:30px; padding:26px 40px 26px 26px; border-radius:999px; }
+.cover { position:relative; width:130px; height:130px; border-radius:50%; display:grid; place-items:center; }
+.cover .art { width:104px; height:104px; border-radius:50%; background:conic-gradient(from 200deg,#ff8a5c,#ffd23f,#2bb3f0,#7a5cff,#ff8a5c); display:grid; place-items:center; color:#fff; font-size:46px; }
+.eq { display:flex; align-items:flex-end; gap:8px; height:70px; }
+.eq i { width:12px; border-radius:6px; background:#fff; }
+.ctl { width:96px; height:96px; border-radius:50%; background:#fff; color:var(--blue); display:grid; place-items:center; font-size:44px; }
+/* S4 */
+.menu { position:absolute; width:520px; border-radius:32px; background:#fff; color:var(--ink); box-shadow:0 50px 120px rgba(0,20,50,.5); padding:18px; }
+.menu .mi { display:flex; align-items:center; gap:20px; padding:22px 24px; border-radius:20px; font-size:36px; font-weight:600; position:relative; }
+.menu .mi .lock { margin-left:auto; font-size:30px; color:#6a7a8c; }
+.menu .sel { position:absolute; left:18px; right:18px; height:84px; border-radius:20px; background:#dcefff; }
+.banner { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:24px; padding:0 34px; background:linear-gradient(90deg,#ffb020,#ff7a2f); color:#2b1600; font-weight:700; font-size:32px; overflow:hidden; }
+/* mini dashboard (rebuilt UI used for designs and audiences) */
+.md { position:absolute; overflow:hidden; color:var(--fg); background:var(--bg); font-family:"Inter",system-ui,sans-serif; }
+.md .sky { position:absolute; inset:0; background:var(--scene); }
+.md .in { position:absolute; inset:0; padding:var(--pad); }
+.md .hello { font-weight:800; letter-spacing:-.02em; color:var(--hfg); }
+.md .sub { opacity:.8; color:var(--hfg); }
+.md .c { background:var(--card); border-radius:calc(var(--u)*1.6); padding:calc(var(--u)*1.4); margin-top:calc(var(--u)*1.1); box-shadow:0 10px 30px rgba(0,0,0,.15); }
+.md .ct { font-weight:700; display:flex; align-items:center; gap:.5em; }
+.md .ev { display:flex; align-items:center; gap:calc(var(--u)*.9); margin-top:calc(var(--u)*.9); }
+.md .d { width:calc(var(--u)*2.6); height:calc(var(--u)*2.6); border-radius:calc(var(--u)*.7); background:var(--chip); color:var(--pri2); font-weight:800; display:grid; place-items:center; }
+.md .ev small { display:block; opacity:.65; font-size:.8em; }
+.md .tk { display:flex; align-items:center; gap:calc(var(--u)*.8); margin-top:calc(var(--u)*.8); }
+.md .bx { width:calc(var(--u)*1.4); height:calc(var(--u)*1.4); border-radius:calc(var(--u)*.4); border:2px solid currentColor; opacity:.7; display:grid; place-items:center; }
+.md .tl { position:relative; height:calc(var(--u)*3.4); margin-top:calc(var(--u)*.6); }
+.md .tl b { position:absolute; top:calc(var(--u)*.8); height:calc(var(--u)*1.9); border-radius:calc(var(--u)*.5); background:var(--chip); border:2px solid var(--pri2); }
+.md .tl i { position:absolute; top:0; bottom:0; width:3px; background:var(--pri2); }
+.md .rl { position:absolute; left:0; top:0; bottom:0; width:var(--rail); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*1.1); padding-top:calc(var(--u)*1.6); color:var(--hfg); }
+.md .rl span { font-size:calc(var(--u)*1.6); opacity:.85; }
+.md .rl span.on { background:var(--chip); border-radius:calc(var(--u)*.6); padding:calc(var(--u)*.3); color:var(--pri2); opacity:1; }
+.phone { position:absolute; border-radius:64px; padding:16px; background:#0b121c; box-shadow:0 60px 120px rgba(0,20,50,.55), inset 0 0 0 2px rgba(255,255,255,.15); }
+.phone .scr { position:relative; width:100%; height:100%; border-radius:50px; overflow:hidden; }
+.aud { position:absolute; font-size:84px; font-weight:800; letter-spacing:-.03em; text-align:center; width:340px; }
+/* S6 */
+.pill { display:inline-flex; align-items:center; gap:12px; padding:16px 30px; border-radius:999px; font-size:34px; font-weight:700; }
+.cta { position:absolute; display:flex; align-items:center; justify-content:center; gap:22px; width:720px; height:150px; border-radius:999px; background:#fff; color:var(--blue); font-size:60px; font-weight:800; letter-spacing:-.02em; overflow:hidden; box-shadow:0 30px 80px rgba(0,30,70,.45); }
+.cta .shine { position:absolute; top:-20%; bottom:-20%; width:140px; background:linear-gradient(90deg,transparent,rgba(43,179,240,.45),transparent); transform:skewX(-20deg); }
+</style>
+</head>
+<body>
+<div id="stage">
+	<div id="progress"><i></i></div>
+	<div id="chipLayer"></div>
+	<div id="captions"></div>
+</div>
+<script src="words.js"></script>
+<script>
+'use strict';
+// ------------------------------------------------------------------ helpers
+const W = 1080, H = 1920, VO_OFFSET = 0.3, DURATION = 37.5;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, x) => a + (b - a) * x;
+const E = {
+	out: x => 1 - Math.pow(1 - x, 3),
+	in: x => x * x * x,
+	inOut: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+	expo: x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x),
+	expoIn: x => x <= 0 ? 0 : Math.pow(2, 10 * x - 10),
+	back: x => { const c = 1.70158, c3 = c + 1; return 1 + c3 * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); },
+};
+// damped spring (mass 1), returns 0 -> 1 with physical overshoot
+function spring(t, k = 180, d = 16) {
+	if (t <= 0) return 0;
+	const w0 = Math.sqrt(k), z = d / (2 * w0);
+	if (z < 1) { const wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * t) * (Math.cos(wd * t) + (z * w0 / wd) * Math.sin(wd * t)); }
+	return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+}
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const noise = (x, s = 1) => Math.sin(x * 1.7 * s + 1.3) * .5 + Math.sin(x * 2.9 * s + 4.1) * .3 + Math.sin(x * 5.3 * s) * .2;
+function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+function tf(e, { x = 0, y = 0, s = 1, sx = null, sy = null, r = 0, rx = 0, ry = 0, z = 0, o = null, blur = null, p = 0 } = {}) {
+	e.style.transform = `${p ? `perspective(${p}px) ` : ''}translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${r}deg) scale(${sx ?? s},${sy ?? s})`;
+	if (o !== null) e.style.opacity = o;
+	if (blur !== null) e.style.filter = blur > .05 ? `blur(${blur}px)` : 'none';
+}
+const ICONS = {
+	home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+	folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+	file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+	image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+	cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+	calplus: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v5M9.5 16.5h5"/>',
+	contacts: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
+	deck: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>',
+	users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-4-6.3"/>',
+	grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+	music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+	search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+	mega: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+	check: '<path d="M20 6 9 17l-5-5"/>',
+	tasks: '<path d="m3 6 2 2 4-4M3 14l2 2 4-4M13 6h8M13 14h8"/>',
+	note: '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>',
+	lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+	bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+	mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+	chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+	palette: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.7 5.7 0 0 0 22 10c0-4.4-4.5-8-10-8z"/>',
+	play: '<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor" stroke="none"/>',
+	heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+	ball: '<circle cx="12" cy="12" r="10"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/>',
+	brief: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+	arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+	down: '<path d="M12 3v13M6 11l6 6 6-6M4 21h16"/>',
+	star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+	code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+};
+const ico = (n, extra = '') => `<svg class="ico" viewBox="0 0 24 24" ${extra}>${ICONS[n]}</svg>`;
+// kinetic type: split into masked words of chars
+function kinetic(e) {
+	const words = e.textContent.trim().split(/\s+/); e.textContent = '';
+	words.forEach((w, i) => {
+		const m = document.createElement('span'); m.className = 'km';
+		[...w].forEach(c => { const s = document.createElement('span'); s.className = 'kc'; s.textContent = c; m.appendChild(s); });
+		e.appendChild(m); if (i < words.length - 1) e.appendChild(document.createTextNode(' '));
+	});
+	e._c = [...e.querySelectorAll('.kc')];
+	return e;
+}
+function animK(e, t, t0, { st = .022, out = null, k = 240, d = 19, rot = 0 } = {}) {
+	e._c.forEach((c, i) => {
+		const v = spring(t - t0 - i * st, k, d);
+		let y = (1 - v) * 115, r = (1 - v) * rot;
+		if (out !== null) { const u = E.expoIn(prog(t, out + i * .008, out + .32 + i * .008)); y -= u * 115; }
+		c.style.transform = `translateY(${y}%) rotate(${r}deg)`;
+	});
+}
+const stage = document.getElementById('stage');
+function scene(id, html) { const s = el(`<div class="scene" id="${id}">${html}</div>`); stage.insertBefore(s, document.getElementById('chipLayer')); return s; }
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+function show(s, t, a, b) { const on = t >= a && t < b; s.style.display = on ? 'block' : 'none'; return on; }
+// camera for screenshot viewports: focus (fx, fy) in screenshot px, zoom z
+function cam(c, vw, vh, fx, fy, z) {
+	const base = vw / 1440, sc = base * z, hw = vw / 2 / sc, hh = vh / 2 / sc;
+	fx = clamp(fx, hw, 1440 - hw); fy = clamp(fy, hh, 900 - hh);
+	c.style.transform = `translate(${vw / 2}px,${vh / 2}px) scale(${sc}) translate(${-fx}px,${-fy}px)`;
+}
+function keyed(t, keys) { // keys: [[time, {..values}], ...] eased with inOut
+	if (t <= keys[0][0]) return keys[0][1];
+	for (let i = 0; i < keys.length - 1; i++) {
+		const [a, va] = keys[i], [b, vb] = keys[i + 1];
+		if (t < b) { const x = E.inOut(prog(t, a, b)); const o = {}; for (const k in va) o[k] = lerp(va[k], vb[k], x); return o; }
+	}
+	return keys[keys.length - 1][1];
+}
+// rebuilt mini dashboard with theme variables
+const THEMES = {
+	wolkenblau: { name: 'Wolkenblau', bg: '#eaf5fd', scene: 'linear-gradient(170deg,#0a4f86,#0b7dc4 45%,#bfe6fb 46%,#eaf5fd 70%)', card: '#fff', fg: '#13202e', hfg: '#fff', chip: '#dcefff', pri2: '#00679E' },
+	schmiede: { name: 'Schmiede', bg: '#1b1917', scene: 'linear-gradient(170deg,#3a1d1d,#7a3b3b 40%,#2a2220 46%,#1b1917 70%)', card: '#2a2623', fg: '#efe6df', hfg: '#f6e9df', chip: '#4a2b2b', pri2: '#e08b7a' },
+	bronze: { name: 'Bronze', bg: '#1b1916', scene: 'linear-gradient(170deg,#4a3a20,#8a6a3f 40%,#2b2620 46%,#1b1916 70%)', card: '#2a2621', fg: '#efe7da', hfg: '#fbefd9', chip: '#4a3c26', pri2: '#e0b070' },
+	nachtwald: { name: 'Nachtwald', bg: '#0d1211', scene: 'linear-gradient(170deg,#0f2a22,#3f6656 40%,#16201d 46%,#0d1211 70%)', card: '#18221f', fg: '#e1ece6', hfg: '#e6f3ec', chip: '#24392f', pri2: '#8fd1b1' },
+	sternwarte: { name: 'Sternwarte', bg: '#120f09', scene: 'radial-gradient(circle at 20% 10%,#fff8 0 2px,transparent 3px),radial-gradient(circle at 70% 18%,#fff9 0 2px,transparent 3px),linear-gradient(170deg,#1c1607,#8a6414 40%,#211b10 46%,#120f09 70%)', card: '#221d13', fg: '#efe3c8', hfg: '#fbefcf', chip: '#3d311a', pri2: '#e6bd5c' },
+	grenzland: { name: 'Grenzland', bg: '#161913', scene: 'linear-gradient(170deg,#2a2a18,#6e5c30 40%,#20241b 46%,#161913 70%)', card: '#23271e', fg: '#e8e6d6', hfg: '#f3efd9', chip: '#3a3a24', pri2: '#d1bd7c' },
+};
+function miniDash(theme, w, h, data, { u = 26, rail = 0 } = {}) {
+	const th = THEMES[theme];
+	const evs = data.events.map(e => `<div class="ev"><span class="d">${e[0]}</span><span>${e[1]}<small>${e[2]}</small></span></div>`).join('');
+	const tks = data.tasks.map(x => `<div class="tk"><span class="bx"></span><span>${x}</span></div>`).join('');
+	const rl = rail ? `<div class="rl">${['home', 'folder', 'file', 'cal', 'contacts', 'deck', 'music'].map((n, i) => `<span class="${i === 0 ? 'on' : ''}">${ico(n)}</span>`).join('')}</div>` : '';
+	return `<div class="md" style="width:${w}px;height:${h}px;--u:${u}px;--pad:${u * 1.4}px ${u * 1.4}px ${u * 1.4}px ${u * 1.4 + rail}px;--rail:${rail}px;--bg:${th.bg};--scene:${th.scene};--card:${th.card};--fg:${th.fg};--hfg:${th.hfg};--chip:${th.chip};--pri2:${th.pri2};font-size:${u * 1.05}px">
+	<div class="sky"></div>${rl}<div class="in">
+	<div class="hello" style="font-size:${u * 2}px;margin-top:${u * .6}px">${data.hello}</div>
+	<div class="sub" style="font-size:${u * .95}px;margin-top:${u * .3}px">${data.sub}</div>
+	<div class="c"><div class="ct">${ico('cal')} Heute</div><div class="tl">${data.tl.map(b => `<b style="left:${b[0]}%;width:${b[1]}%"></b>`).join('')}<i style="left:${data.now}%"></i></div></div>
+	<div class="c"><div class="ct">${ico('cal')} Kommende Termine</div>${evs}</div>
+	<div class="c"><div class="ct">${ico('tasks')} Aufgaben</div>${tks}</div>
+	</div></div>`;
+}
+
+// ------------------------------------------------------------------ captions + progress + chips
+const caps = document.getElementById('captions');
+const groups = []; { let g = [];
+	VO_WORDS.forEach((w, i) => { g.push(w); const end = /[.,?!:–]$/.test(w[0]) || g.length >= 4; if (end || i === VO_WORDS.length - 1) { groups.push(g); g = []; } }); }
+function renderCaptions(t, hidden) {
+	let gi = -1; groups.forEach((g, i) => { if (t >= g[0][1] - .12) gi = i; });
+	const g = groups[gi];
+	if (!g || hidden || t > g[g.length - 1][2] + .45) { caps.style.opacity = 0; return; }
+	if (caps._gi !== gi) { caps.innerHTML = g.map(w => `<span>${w[0]}</span>`).join(''); caps._gi = gi; }
+	caps.style.opacity = 1;
+	$$('span', caps).forEach((s, i) => {
+		const w = g[i], a = spring(t - w[1] + .06, 300, 22), on = t >= w[1] - .04;
+		s.style.transform = `translateY(${(1 - a) * 40}px) scale(${.85 + .15 * a})`;
+		s.style.opacity = clamp(a * 1.4);
+		s.style.background = on && t < w[2] + .08 ? '#ffd23f' : 'transparent';
+		s.style.color = on && t < w[2] + .08 ? '#10202f' : '#fff';
+		s.style.textShadow = on && t < w[2] + .08 ? 'none' : '';
+	});
+}
+const chipLayer = document.getElementById('chipLayer');
+const chip1 = el(`<div class="chip glass abs" style="left:50%;top:0"><span class="num">1</span>Alles auf einen Blick</div>`);
+const chip2 = el(`<div class="chip glass abs" style="left:50%;top:0"><span class="num">2</span>Passt sich euch an</div>`);
+chipLayer.append(chip1, chip2);
+function renderChip(c, t, a, b) {
+	if (t < a - .1 || t > b + .5) { c.style.display = 'none'; return; }
+	c.style.display = 'inline-flex';
+	const v = spring(t - a, 200, 18), u = E.expoIn(prog(t, b, b + .35));
+	tf(c, { x: -c.offsetWidth / 2, y: (1 - v) * -140 - u * 160, s: .8 + .2 * v, o: clamp(v * 2) * (1 - u) });
+}
+
+// ================================================================== S1 – chaos (t 0 – 6.2)
+const s1 = scene('s1', `<div id="s1wins"></div><div id="s1band" class="abs" style="left:-100px;right:-100px;top:640px;height:560px;background:radial-gradient(50% 50% at 50% 50%,rgba(5,9,18,.92),rgba(5,9,18,0))"></div><div id="s1txt" class="h1"></div><div id="s1flash" class="abs" style="inset:0;background:#fff;opacity:0"></div>`);
+const WINS = [
+	['Kalender', 'cal', '#e85d4f'], ['Dateien', 'folder', '#2f80ed'], ['Aufgaben', 'tasks', '#27ae60'], ['Mail', 'mail', '#f2994a'], ['Chat', 'chat', '#9b51e0'],
+	['Notizen', 'note', '#f2c94c'], ['Kontakte', 'contacts', '#56ccf2'], ['Deck', 'deck', '#eb5757'], ['Fotos', 'image', '#6fcf97'], ['Musik', 'music', '#bb6bd9'],
+	['Kalender', 'cal', '#e85d4f'], ['Dateien', 'folder', '#2f80ed'],
+];
+const R1 = rng(7);
+const wins = WINS.map((w, i) => {
+	const ww = 380 + R1() * 180, hh = 250 + R1() * 160;
+	const d = el(`<div class="win" style="width:${ww}px;height:${hh}px"><div class="bar" style="background:${w[2]}">${ico(w[1])}${w[0]}<span class="dots"><i></i><i></i><i></i></span></div><div class="body">${Array.from({ length: 4 }, () => `<div class="ln" style="width:${50 + R1() * 45}%"></div>`).join('')}</div></div>`);
+	$('#s1wins', s1).appendChild(d);
+	const b = R1() < .6 ? el(`<div class="badge">${[3, 12, 7, '99+', 24, 5, 1, 48][i % 8]}</div>`) : null;
+	if (b) { b.style.right = '-14px'; b.style.top = '-14px'; d.style.overflow = 'visible'; d.appendChild(b); }
+	return { d, b, ww, hh, x: 40 + R1() * (W - ww - 80), y: 180 + R1() * (H - hh - 520), r: (R1() - .5) * 18, t0: .05 + i * .34, ph: R1() * 10, ang: R1() * Math.PI * 2 };
+});
+const s1lines = ['Zehn Apps offen.', 'Termine hier.', 'Aufgaben da.', 'Und der Überblick?', 'Weg.'].map(s => { const d = kinetic(el(`<div class="line">${s}</div>`)); $('#s1txt', s1).appendChild(d); return d; });
+const S1T = [[0.08, 1.5], [1.56, 2.72], [2.76, 3.95], [4.0, 5.2], [5.28, 6.5]];
+function renderS1(t) {
+	if (!show(s1, t, 0, 6.25)) return;
+	const blow = E.expoIn(prog(t, 5.3, 5.95));
+	wins.forEach((w, i) => {
+		const v = spring(t - w.t0, 160, 14), f = t * 1.4 + w.ph;
+		const shake = t > 4.2 ? (t - 4.2) * 6 : 0;
+		const bx = Math.cos(w.ang) * 1500 * blow, by = Math.sin(w.ang) * 1500 * blow;
+		tf(w.d, { x: w.x + noise(f) * (14 + shake) + bx, y: w.y + (1 - v) * 220 + noise(f + 3) * (14 + shake) + by, r: w.r * v + noise(f + 5) * (2 + shake * .4) + blow * 120 * (i % 2 ? 1 : -1), s: (.5 + .5 * v) * (1 - blow * .3), o: clamp(v * 2) * (1 - blow), blur: blow * 12 + (t > 4 ? 2.5 : 0) });
+		if (w.b) { const bv = spring(t - w.t0 - .25, 400, 14); tf(w.b, { s: bv }); }
+	});
+	s1lines.forEach((l, i) => {
+		const [a, b] = S1T[i];
+		l.style.display = t >= a - .05 && t < b + .4 ? 'block' : 'none';
+		animK(l, t, a, { out: i === 4 ? null : b, st: .018, rot: 8 });
+		const base = i === 3 ? 760 : 820; l.style.top = (i === 4 ? 860 : base) - 780 + 'px';
+		l.style.fontSize = (i === 4 ? 260 : i === 3 ? 112 : 128) + 'px';
+	});
+	$('#s1band', s1).style.opacity = prog(t, 0, .3) * (1 - prog(t, 5.6, 6));
+	// glitch on "Weg."
+	const g = s1lines[4];
+	if (t > 5.28) { const k = Math.floor(t * 30), r = rng(k)(); const amt = 14 * (1 - prog(t, 5.3, 6)); g.style.textShadow = `${(r - .5) * amt * 2}px 0 #ff2a6d, ${(.5 - r) * amt * 2}px 0 #2bd9fe`; tf(g, { x: (rng(k + 9)() - .5) * amt * 2, s: 1 + E.expoIn(prog(t, 5.6, 6.2)) * 3, o: 1 - prog(t, 5.85, 6.1) }); }
+	else g.style.textShadow = 'none';
+	// vignette tension
+	s1.style.filter = `saturate(${1 + prog(t, 3.5, 5.2) * .6})`;
+}
+
+// ================================================================== S2 – logo reveal (5.85 – 10)
+const s2 = scene('s2', `
+	<div class="abs" id="s2rings" style="left:540px;top:800px"></div>
+	<div class="logoTile" id="s2logo" style="left:390px;top:650px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect pathLength="1" x="3" y="3" width="18" height="18" rx="3"/><path pathLength="1" d="M9 3v18"/><path pathLength="1" d="M5.5 7h1M5.5 11h1M5.5 15h1"/><path pathLength="1" d="M13 9h5M13 13h3"/></svg></div>
+	<div class="abs h1" id="s2name" style="left:0;right:0;top:1020px;text-align:center;font-size:150px;text-shadow:0 10px 40px rgba(0,40,90,.35)">NX Enhancer</div>
+	<div class="abs" id="s2sub" style="left:0;right:0;top:1210px;text-align:center;font-size:60px;font-weight:600;letter-spacing:-.01em">für deine Nextcloud</div>`);
+kinetic($('#s2name', s2)); kinetic($('#s2sub', s2));
+const rings = [0, 1, 2].map(i => { const r = el('<div class="ring"></div>'); $('#s2rings', s2).appendChild(r); return r; });
+const R2 = rng(3); const sparks = Array.from({ length: 26 }, () => { const s = el('<div class="spark"></div>'); $('#s2rings', s2).appendChild(s); return { s, a: R2() * Math.PI * 2, d: 300 + R2() * 380, z: .4 + R2() }; });
+function renderS2(t) {
+	if (!show(s2, t, 5.85, 10.1)) return;
+	const cr = E.expo(prog(t, 5.85, 6.45)) * 1500;
+	s2.style.clipPath = cr < 1499 ? `circle(${cr}px at 540px 800px)` : 'none';
+	const bgz = 1.15 - .15 * E.out(prog(t, 5.85, 9.6));
+	s2.style.backgroundSize = `${bgz * 100}% auto`;
+	const lv = spring(t - 6.0, 170, 13);
+	const exit = E.expoIn(prog(t, 9.45, 10.05));
+	tf($('#s2logo', s2), { s: lv * (1 + exit * 6), r: (1 - lv) * -40, o: 1 - exit, y: 0 });
+	$$('#s2logo [pathLength]', s2).forEach((p, i) => { p.style.strokeDasharray = '1 1'; p.style.strokeDashoffset = 1 - E.out(prog(t, 6.2 + i * .12, 6.8 + i * .12)); });
+	rings.forEach((r, i) => { const v = E.out(prog(t, 6.05 + i * .12, 7.2 + i * .12)); const sz = 300 + v * 900; r.style.width = r.style.height = sz + 'px'; r.style.left = r.style.top = -sz / 2 + 'px'; r.style.opacity = (1 - v) * .9; r.style.borderWidth = (1 - v) * 10 + 1 + 'px'; });
+	sparks.forEach(p => { const v = E.expo(prog(t, 6.05, 7.4)); tf(p.s, { x: Math.cos(p.a) * p.d * v - 8, y: Math.sin(p.a) * p.d * v - 8, s: p.z * (1 - prog(t, 6.6, 7.6)), o: 1 - prog(t, 6.8, 7.6) }); });
+	animK($('#s2name', s2), t, 6.5, { st: .035, out: 9.5 });
+	animK($('#s2sub', s2), t, 7.9, { st: .02, out: 9.55 });
+	tf($('#s2name', s2), { s: 1 + prog(t, 6.5, 9.5) * .04 });
+}
+
+// ================================================================== S3a – dashboard (9.55 – 14.2)
+const s3a = scene('s3a', `<div class="bgsky"></div>
+	<div class="abs h1" id="s3aH" style="left:60px;right:60px;top:230px;text-align:center;font-size:118px;text-shadow:0 10px 40px rgba(0,40,90,.3)">Alles auf einen Blick.</div>
+	<div class="device" id="s3aDev" style="left:26px;top:560px;width:1028px"><div class="viewport" style="width:1000px;height:625px"><div class="cam"><img src="assets/1-start-page.png">
+		<div class="hl" data-k="tag" style="left:140px;top:170px;width:812px;height:193px"></div>
+		<div class="hl" data-k="auf" style="left:553px;top:378px;width:398px;height:348px"></div>
+		<div class="hl" data-k="ter" style="left:140px;top:378px;width:398px;height:348px"></div>
+		<div class="abs" id="tick" style="left:569px;top:507px;width:22px;height:22px;border-radius:6px;background:#0f9d58;color:#fff;display:grid;place-items:center;font-size:18px">${ico('check', 'style="stroke-width:3.5"')}</div>
+		<div class="abs" id="strike" style="left:599px;top:519px;height:3px;background:#13202e;width:0"></div>
+	</div></div></div>
+	<div class="abs" id="s3aTags" style="left:0;right:0;top:1300px;display:flex;justify-content:center;gap:22px"></div>`);
+kinetic($('#s3aH', s3a));
+const tags3 = [['Dein Tag', 'cal', 11.32], ['Aufgaben', 'tasks', 12.04], ['Termine', 'calplus', 12.96]].map(([txt, ic, at]) => { const d = el(`<div class="chip glass" style="font-size:40px;padding:20px 34px">${ico(ic)}${txt}</div>`); $('#s3aTags', s3a).appendChild(d); return { d, at }; });
+function renderS3a(t) {
+	if (!show(s3a, t, 9.55, 14.25)) return;
+	const ent = E.expo(prog(t, 9.55, 10.1));
+	tf(s3a, { s: 1.25 - .25 * ent, o: ent, blur: (1 - ent) * 20 });
+	tf($('.bgsky', s3a), { y: -prog(t, 9.5, 14.2) * 60, s: 1.05 });
+	animK($('#s3aH', s3a), t, 9.65, { st: .02, out: 13.75 });
+	const dv = spring(t - 9.75, 120, 15);
+	tf($('#s3aDev', s3a), { p: 1800, rx: (1 - dv) * 35 + noise(t * .5) * 2, ry: noise(t * .4 + 2) * 4, y: (1 - dv) * 500 + (t > 13.7 ? -E.expoIn(prog(t, 13.7, 14.2)) * 1600 : 0), s: .92 + .08 * dv });
+	const k = keyed(t, [[10.6, { x: 720, y: 450, z: 1 }], [11.25, { x: 720, y: 450, z: 1 }], [11.6, { x: 545, y: 266, z: 1.75 }], [11.95, { x: 545, y: 266, z: 1.75 }], [12.3, { x: 752, y: 552, z: 1.9 }], [12.85, { x: 752, y: 552, z: 1.9 }], [13.2, { x: 340, y: 552, z: 1.9 }], [13.55, { x: 340, y: 552, z: 1.9 }], [13.9, { x: 720, y: 450, z: 1 }]]);
+	cam($('.cam', s3a), 1000, 625, k.x, k.y, k.z);
+	const hls = { tag: [11.3, 12.0], auf: [12.02, 12.9], ter: [12.94, 13.7] };
+	$$('.hl', s3a).forEach(h => { const [a, b] = hls[h.dataset.k]; const o = prog(t, a, a + .2) * (1 - prog(t, b, b + .2)); h.style.opacity = o; h.style.transform = `scale(${1.08 - .08 * E.out(prog(t, a, a + .35))})`; });
+	const tk = spring(t - 12.45, 400, 16); tf($('#tick', s3a), { s: tk, o: clamp(tk * 3) });
+	$('#strike', s3a).style.width = E.out(prog(t, 12.55, 12.8)) * 100 + 'px';
+	tags3.forEach(({ d, at }) => { const v = spring(t - at, 260, 15); tf(d, { y: (1 - v) * 120, s: .6 + .4 * v, o: clamp(v * 2) * (1 - prog(t, 13.75, 14.0)) }); });
+}
+
+// ================================================================== S3b – app rail (13.75 – 16.5)
+const railIcons = ['home', 'folder', 'file', 'image', 'cal', 'contacts', 'deck', 'users', 'grid'];
+const s3b = scene('s3b', `<div class="abs" style="inset:0;background:linear-gradient(160deg,#063a66,#0b6aa8 55%,#2bb3f0)"></div>
+	<div class="blob" style="left:600px;top:200px;width:600px;height:600px;background:#2bb3f0"></div>
+	<div class="blob" style="left:-200px;top:1200px;width:700px;height:700px;background:#7a5cff;opacity:.35"></div>
+	<div class="rail glass" id="rail" style="left:60px;top:340px"><div class="act"></div>${railIcons.map((n, i) => `<div class="it">${ico(n)}${i === 1 ? '<span class="b">3</span>' : i === 4 ? '<span class="b">1</span>' : i === 7 ? '<span class="b">5</span>' : ''}</div>`).join('')}</div>
+	<div class="page" id="pgA" style="left:250px;top:340px;width:770px;height:1150px;padding:50px">
+		<div style="font-size:30px;color:#6a7a8c;font-weight:600">Start</div><h3>Guten Morgen, Alex</h3>
+		<div style="margin-top:40px">${[['Team-Stand-up', '09:30', '#dcefff', 'cal'], ['Rechnung senden', 'überfällig', '#ffe1e1', 'tasks'], ['Elternabend', 'Fr 19:00', '#dcefff', 'cal'], ['Training U12', 'Di 18:00', '#e1f5e8', 'ball'], ['Folien vorbereiten', 'Freitag', '#fff2d6', 'tasks']].map(r => `<div class="row"><span class="ic" style="background:${r[2]};color:#00679E">${ico(r[3])}</span>${r[0]}<span style="margin-left:auto;font-size:28px;color:#6a7a8c">${r[1]}</span></div>`).join('')}</div></div>
+	<div class="page" id="pgB" style="left:250px;top:340px;width:770px;height:1150px;padding:50px">
+		<div style="font-size:30px;color:#6a7a8c;font-weight:600">Dateien</div><h3>Alle Dateien</h3>
+		<div style="margin-top:40px">${[['Vereinsfotos 2026', 'folder'], ['Dokumente', 'folder'], ['Hallenplan.pdf', 'file'], ['Urlaub Ostsee', 'image'], ['Rezepte', 'folder'], ['Angebot_Kunde.odt', 'file']].map(r => `<div class="row"><span class="ic" style="background:#dcefff;color:#00679E">${ico(r[1])}</span>${r[0]}</div>`).join('')}</div></div>
+	<svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#fff" stroke="#10202f" stroke-width="1.5" stroke-linejoin="round"/></svg>
+	<div class="ripple" id="rip"></div>
+	<div class="abs h1" id="s3bH" style="left:60px;right:60px;top:190px;text-align:right;font-size:96px">1 Klick.</div>`);
+kinetic($('#s3bH', s3b));
+function renderS3b(t) {
+	if (!show(s3b, t, 13.75, 16.55)) return;
+	const ent = E.expo(prog(t, 13.75, 14.2));
+	tf(s3b, { x: (1 - ent) * W, blur: (1 - ent) * 24 });
+	const rail = $('#rail', s3b), rv = spring(t - 13.85, 160, 16);
+	tf(rail, { x: (1 - rv) * -260, o: clamp(rv * 2) });
+	const its = $$('.it', rail);
+	its.forEach((it, i) => { const v = spring(t - 13.95 - i * .045, 300, 15); tf(it, { s: v, r: (1 - v) * -60 }); const b = $('.b', it); if (b) tf(b, { s: spring(t - 14.4 - i * .03, 420, 13) }); });
+	const pa = spring(t - 14.05, 150, 17);
+	tf($('#pgA', s3b), { p: 1600, ry: (1 - pa) * -40, x: (1 - pa) * 300, o: clamp(pa * 2) });
+	// cursor travels to folder icon, clicks at 15.0
+	const railY = 340 + 26, itemY = i => railY + i * 118 + 48;
+	const cp = E.inOut(prog(t, 14.3, 14.95));
+	const cx = lerp(820, 108, cp), cy = lerp(1500, itemY(1), cp);
+	const press = t > 14.95 && t < 15.12 ? .85 : 1;
+	tf($('#cur', s3b), { x: cx, y: cy, s: press, o: prog(t, 14.2, 14.35) * (1 - prog(t, 15.9, 16.1)) });
+	const rp = prog(t, 15.0, 15.5); const rip = $('#rip', s3b); const rs = 40 + rp * 220;
+	rip.style.width = rip.style.height = rs + 'px'; tf(rip, { x: 135 - rs / 2, y: itemY(1) - rs / 2 + 0, o: rp > 0 && rp < 1 ? 1 - rp : 0 });
+	// active indicator slides (shared element)
+	const av = spring(t - 15.0, 260, 20);
+	tf($('.act', rail), { y: 26 + lerp(0, 118, av) - 26 });
+	its.forEach((it, i) => it.style.color = (i === 0 && av < .5) || (i === 1 && av >= .5) ? '#00679E' : '#fff');
+	// page switch: clip wipe
+	const pb = E.expo(prog(t, 15.05, 15.5));
+	$('#pgB', s3b).style.clipPath = `inset(0 ${100 - pb * 100}% 0 0 round 36px)`;
+	tf($('#pgB', s3b), { o: pa > .01 ? 1 : 0 });
+	$$('.row', $('#pgB', s3b)).forEach((r, i) => { const v = spring(t - 15.15 - i * .05, 260, 18); tf(r, { x: (1 - v) * 80, o: clamp(v * 2) }); });
+	animK($('#s3bH', s3b), t, 15.0, { st: .03, rot: -10 });
+}
+
+// ================================================================== S3c – command palette (16.1 – 18.6)
+const s3c = scene('s3c', `<div class="abs" style="inset:0;background:radial-gradient(110% 70% at 50% 30%,#0e5c94,#06325a 70%,#041d36)"></div>
+	<div class="blob" style="left:-100px;top:300px;width:600px;height:600px;background:#2bb3f0;opacity:.45"></div>
+	<div class="key" id="kStrg" style="left:160px;top:300px">Strg</div>
+	<div class="abs h1" id="kPlus" style="left:500px;top:320px;font-size:110px">+</div>
+	<div class="key" id="kK" style="left:640px;top:300px;width:200px">K</div>
+	<div class="palette" id="pal" style="left:60px;top:640px">
+		<div class="q">${ico('search', 'style="font-size:46px;color:#6a7a8c"')}<span id="qtxt"></span><span class="caret"></span><span class="esc">Esc</span></div>
+		<div class="sec">Erstellen</div>
+		<div class="res" style="background:#e6f3fd">${ico('calplus', 'class="ico ic"')}<span>Neuer Termin: <b>Zahnarzt</b></span><small>Mo 21. Dez, 10:00</small></div>
+		<div class="res">${ico('tasks', 'class="ico ic"')}<span>Neue Aufgabe: Zahnarzt</span><small>fällig Mo, 10:00</small></div>
+		<div class="res" style="padding-bottom:34px">${ico('note', 'class="ico ic"')}<span>Neue Notiz: Zahnarzt morgen 10 Uhr</span></div>
+	</div>
+	<div class="toast" id="toast" style="left:250px;top:1260px">${ico('check', 'style="stroke-width:3"')} Termin angelegt</div>`);
+const QUERY = 'Zahnarzt morgen 10 Uhr';
+function renderS3c(t) {
+	if (!show(s3c, t, 16.1, 18.65)) return;
+	const ent = E.expo(prog(t, 16.1, 16.5));
+	s3c.style.clipPath = ent < 1 ? `inset(${(1 - ent) * 100}% 0 0 0)` : 'none';
+	const press = (at) => { const d = t - at; return d < 0 ? 0 : d < .09 ? d / .09 : Math.max(0, 1 - (d - .09) / .16); };
+	const ks = spring(t - 16.12, 260, 16);
+	[['#kStrg', 16.25], ['#kK', 16.98]].forEach(([s, at], i) => { const v = spring(t - 16.12 - i * .1, 260, 15); const pr = press(at); const e = $(s, s3c); tf(e, { y: (1 - v) * -300 + pr * 16, s: v * (1 - pr * .04), o: clamp(v * 2) }); e.style.boxShadow = `0 ${18 - pr * 14}px 0 #9fb3c8, 0 40px 60px rgba(0,20,50,.4)`; });
+	tf($('#kPlus', s3c), { s: spring(t - 16.7, 300, 14), o: ks });
+	const pv = spring(t - 17.05, 220, 18);
+	tf($('#pal', s3c), { y: (1 - pv) * 120, s: .9 + .1 * pv, o: clamp(pv * 2), blur: (1 - clamp(pv)) * 10 });
+	const n = Math.floor(clamp((t - 17.15) / .7) * QUERY.length);
+	$('#qtxt', s3c).textContent = QUERY.slice(0, n);
+	$('.caret', s3c).style.opacity = Math.floor(t * 4) % 2 || n < QUERY.length ? 1 : 0;
+	$$('.res, .sec', s3c).forEach((r, i) => { const v = spring(t - 17.55 - i * .07, 280, 20); tf(r, { y: (1 - v) * 30, o: clamp(v * 2) }); });
+	const tv = spring(t - 18.05, 300, 15);
+	tf($('#toast', s3c), { y: (1 - tv) * 120, s: tv, o: clamp(tv * 2) });
+}
+
+// ================================================================== S3d – background music (18.25 – 20.95)
+const s3d = scene('s3d', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#0a4f86,#0b7dc4 60%,#2bb3f0)"></div>
+	<div class="abs" id="swap" style="left:60px;top:430px;width:960px;height:800px"></div>
+	<div class="player glass" id="player" style="left:110px;top:1300px;width:860px">
+		<div class="cover"><svg class="abs" style="inset:0" viewBox="0 0 130 130"><circle cx="65" cy="65" r="60" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="7"/><circle id="ringp" cx="65" cy="65" r="60" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 65 65)"/></svg><div class="art">${ico('music')}</div></div>
+		<div style="flex:1"><div style="font-size:40px;font-weight:800">Sonntagsmorgen</div><div style="font-size:30px;opacity:.85">Familien-Playlist</div></div>
+		<div class="eq">${'<i></i>'.repeat(5)}</div>
+		<div class="ctl">${ico('play')}</div>
+	</div>
+	<div class="abs h1" id="s3dH" style="left:60px;right:60px;top:200px;text-align:center;font-size:100px">Musik läuft weiter.</div>`);
+kinetic($('#s3dH', s3d));
+const swapPages = [
+	['Dateien', 'folder', ['Vereinsfotos 2026', 'Dokumente', 'Hallenplan.pdf', 'Rezepte']],
+	['Kalender', 'cal', ['Mo · Training U12', 'Di · Zahnarzt 10:00', 'Fr · Elternabend', 'Sa · Sommerfest']],
+	['Notizen', 'note', ['Einkaufsliste', 'Ideen Garten', 'Protokoll Vorstand', 'Packliste Urlaub']],
+	['Chat', 'chat', ['Vorstand: Halle ist gebucht!', 'Mama: Essen um 18 Uhr?', 'Team: Deploy ist durch', 'Trainer: Bälle mitbringen']],
+].map(([ttl, ic, rows], i) => { const p = el(`<div class="page" style="left:0;top:0;width:960px;height:800px;padding:50px"><div style="display:flex;align-items:center;gap:20px;font-size:30px;color:#6a7a8c;font-weight:600">${ico(ic)} ${ttl}</div><h3>${ttl}</h3><div style="margin-top:30px">${rows.map(r => `<div class="row"><span class="ic" style="background:#dcefff;color:#00679E">${ico(ic)}</span>${r}</div>`).join('')}</div></div>`); $('#swap', s3d).appendChild(p); return p; });
+function renderS3d(t) {
+	if (!show(s3d, t, 18.25, 21.0)) return;
+	const ent = E.expo(prog(t, 18.25, 18.7));
+	const r = (1 - ent) * 120;
+	s3d.style.clipPath = ent < 1 ? `inset(${(1 - ent) * 30}% ${(1 - ent) * 20}% ${(1 - ent) * 30}% ${(1 - ent) * 20}% round ${r}px)` : 'none';
+	animK($('#s3dH', s3d), t, 18.8, { st: .02, out: 20.55 });
+	// whip-pan app switches while the player stays put
+	const cuts = [18.4, 19.0, 19.55, 20.1];
+	swapPages.forEach((p, i) => {
+		const a = cuts[i], b = cuts[i + 1] ?? 99;
+		const vin = E.expo(prog(t, a, a + .28)), vout = E.expoIn(prog(t, b - .05, b + .2));
+		const on = t >= a && t < b + .2;
+		p.style.display = on ? 'block' : 'none';
+		const mv = (1 - vin) * 1100 - vout * 1100;
+		tf(p, { x: mv, blur: Math.abs(mv) / 60, s: .96 + .04 * vin, r: 0 });
+	});
+	const pv = spring(t - 18.5, 200, 15);
+	tf($('#player', s3d), { y: (1 - pv) * 300 - E.expoIn(prog(t, 20.55, 20.95)) * 200, s: .8 + .2 * pv, o: clamp(pv * 2) });
+	$('#ringp', s3d).style.strokeDashoffset = 1 - (.18 + prog(t, 18.5, 21) * .3);
+	$$('.eq i', s3d).forEach((b, i) => b.style.height = (18 + 52 * Math.abs(Math.sin(t * (6 + i * 1.7) + i * 1.3))) + 'px');
+	tf($('.art', s3d), { r: t * 40 });
+	// "keeps playing" pulse on each cut
+	const pulse = cuts.reduce((m, c) => Math.max(m, 1 - Math.abs(t - c - .1) * 6), 0);
+	$('#player', s3d).style.boxShadow = `0 30px 80px rgba(4,30,60,.35), 0 0 ${clamp(pulse) * 60}px rgba(255,255,255,${clamp(pulse) * .8})`;
+}
+
+// ================================================================== S4a – admin presets (20.55 – 24.1)
+const s4a = scene('s4a', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#3a2a7a,#2d5fb8 50%,#2bb3f0)"></div>
+	<div class="blob" style="left:500px;top:1100px;width:700px;height:700px;background:#ff7a9a;opacity:.35"></div>
+	<div class="abs h1" id="s4aH" style="left:60px;right:60px;top:230px;text-align:center;font-size:104px">Vorgaben für Gruppen.</div>
+	<div class="device" id="s4aDev" style="left:26px;top:520px;width:1028px"><div class="viewport" style="width:1000px;height:625px"><div class="cam"><img src="assets/6-administration.png"></div></div></div>
+	<div class="menu" id="menu" style="left:500px;top:1000px">
+		<div class="sel"></div>
+		${[['users', 'Für alle'], ['star', 'Vorstand'], ['heart', 'Eltern'], ['brief', 'Team Büro']].map(m => `<div class="mi">${ico(m[0], 'style="font-size:40px;color:#00679E"')}<span>${m[1]}</span><span class="lock">${ico('lock')}</span></div>`).join('')}
+	</div>`);
+kinetic($('#s4aH', s4a));
+function renderS4a(t) {
+	if (!show(s4a, t, 20.55, 24.15)) return;
+	const ent = E.expo(prog(t, 20.55, 21.0));
+	tf(s4a, { y: (1 - ent) * H });
+	animK($('#s4aH', s4a), t, 22.45, { st: .02, out: 23.75 });
+	const dv = spring(t - 20.75, 130, 16);
+	tf($('#s4aDev', s4a), { p: 1800, rx: (1 - dv) * -30, ry: noise(t * .5) * 4, y: (1 - dv) * 300, s: .94 + .06 * dv });
+	const k = keyed(t, [[21.2, { x: 720, y: 450, z: 1 }], [21.9, { x: 1100, y: 300, z: 1.7 }], [23.0, { x: 1150, y: 320, z: 1.8 }], [23.7, { x: 1150, y: 320, z: 1.8 }]]);
+	cam($('.cam', s4a), 1000, 625, k.x, k.y, k.z);
+	const mv = spring(t - 22.5, 220, 18);
+	tf($('#menu', s4a), { p: 1400, rx: (1 - mv) * 50, y: (1 - mv) * 80, s: .85 + .15 * mv, o: clamp(mv * 2) });
+	const items = $$('.mi', s4a);
+	items.forEach((m, i) => { const v = spring(t - 22.6 - i * .06, 300, 20); tf(m, { x: (1 - v) * 40, o: clamp(v * 2) }); });
+	// selection hops: Für alle -> Vorstand -> Eltern; lock pops on each
+	const sel = keyed(t, [[22.7, { y: 0 }], [23.0, { y: 1 }], [23.3, { y: 1 }], [23.55, { y: 2 }]]).y;
+	tf($('.sel', s4a), { y: sel * 84 + 0, o: mv });
+	$('.sel', s4a).style.top = '18px';
+	items.forEach((m, i) => tf($('.lock', m), { s: spring(t - 22.9 - i * .15, 420, 14) }));
+}
+
+// ================================================================== S4b – announcement (23.7 – 25.6)
+const s4b = scene('s4b', `<div class="abs" style="inset:0;background:linear-gradient(160deg,#ff9a3d,#ff6a4d 45%,#b84dff)"></div>
+	<div class="abs h1" id="s4bH" style="left:60px;right:60px;top:230px;text-align:center;font-size:104px">Ankündigungen für alle.</div>
+	<div class="device" id="s4bDev" style="left:26px;top:560px;width:1028px"><div class="viewport" style="width:1000px;height:625px">
+		<div class="cam"><img src="assets/1-start-page.png"></div>
+		<div class="banner" id="ban">${ico('mega', 'style="font-size:40px;flex:none"')}<span><b>Sommerfest</b> am Samstag ab 14 Uhr – alle sind eingeladen!</span></div>
+	</div></div>
+	<div class="chip glass abs" id="aud" style="left:330px;top:1290px;font-size:36px">${ico('users')} an: alle · bis Sonntag</div>`);
+kinetic($('#s4bH', s4b));
+function renderS4b(t) {
+	if (!show(s4b, t, 23.7, 25.65)) return;
+	const ent = E.expo(prog(t, 23.7, 24.15));
+	s4b.style.clipPath = ent < 1 ? `polygon(0 0, ${ent * 220}% 0, ${ent * 220 - 120}% 100%, 0 100%)` : 'none';
+	animK($('#s4bH', s4b), t, 23.85, { st: .016, out: 25.25 });
+	const bv = spring(t - 24.3, 200, 17);
+	const bh = 90 * clamp(bv, 0, 1.2);
+	const ban = $('#ban', s4b); ban.style.height = bh + 'px';
+	// content moves down instead of being covered
+	const c = $('.cam', s4b); cam(c, 1000, 625, 720, 450, 1); c.style.transform += ` translateY(${bh * 1.44}px)`;
+	tf($('#s4bDev', s4b), { p: 1800, ry: noise(t * .6) * 5, rx: 4, s: 1 + prog(t, 23.7, 25.6) * .03 });
+	const av = spring(t - 24.6, 260, 15); tf($('#aud', s4b), { y: (1 - av) * 100, s: av, o: clamp(av * 2) });
+}
+
+// ================================================================== S4c – designs (25.25 – 27.2)
+const designOrder = ['wolkenblau', 'schmiede', 'bronze', 'nachtwald', 'sternwarte', 'grenzland'];
+const dashData = { hello: 'Guten Morgen, Alex', sub: 'Mittwoch, 16. Dezember · Stand-up in 20 min', tl: [[8, 12], [30, 10], [48, 14], [72, 16]], now: 20, events: [['17', 'Theaterstück', 'morgen, 17:00'], ['18', 'Elternabend', 'Freitag, 19:00'], ['21', 'Zug nach Hamburg', 'Montag, 08:00']], tasks: ['Rechnung senden', 'Zugticket buchen', 'Pflanzen gießen'] };
+const s4c = scene('s4c', `<div class="abs" id="s4cBg" style="inset:0;background:#0b121c"></div>
+	<div class="abs h1" id="s4cH" style="left:60px;right:60px;top:200px;text-align:center;font-size:104px">Designs mit Charakter.</div>
+	<div class="abs" id="dstack" style="left:90px;top:470px;width:900px;height:1080px;border-radius:44px;overflow:hidden;box-shadow:0 60px 140px rgba(0,0,0,.6)"></div>
+	<div class="chip glass abs" id="dname" style="left:0;top:1580px;font-size:40px">${ico('palette')}<span>Wolkenblau</span></div>`);
+kinetic($('#s4cH', s4c));
+const dl = designOrder.map((th, i) => { const d = el(`<div class="abs" style="inset:0">${miniDash(th, 900, 1080, dashData, { u: 30, rail: 96 })}</div>`); $('#dstack', s4c).appendChild(d); return d; });
+function renderS4c(t) {
+	if (!show(s4c, t, 25.25, 27.25)) return;
+	const ent = E.expo(prog(t, 25.25, 25.75));
+	s4c.style.clipPath = ent < 1 ? `circle(${ent * 2300}px at 1080px 0px)` : 'none';
+	animK($('#s4cH', s4c), t, 25.35, { st: .018, out: 26.85 });
+	const sv = spring(t - 25.4, 150, 16);
+	tf($('#dstack', s4c), { p: 2000, ry: (1 - sv) * 30 + noise(t) * 3, rx: 6, s: .9 + .1 * sv, o: clamp(sv * 2) });
+	const step = .24, t0 = 25.6;
+	let cur = 0;
+	dl.forEach((d, i) => {
+		const a = t0 + (i - 1) * step;
+		if (i === 0) { d.style.clipPath = 'none'; return; }
+		const v = E.expo(prog(t, a, a + .3));
+		d.style.clipPath = `circle(${v * 1500}px at 860px 60px)`;
+		if (t >= a + .05) cur = i;
+	});
+	const th = THEMES[designOrder[cur]];
+	$('#s4cBg', s4c).style.background = `radial-gradient(90% 60% at 50% 40%, ${th.pri2}55, ${th.bg} 70%)`;
+	const nm = $('#dname span', s4c); if (nm.textContent !== th.name) { nm.textContent = th.name; nm._t = t; }
+	const dn = $('#dname', s4c); const pv = spring(t - (nm._t ?? t), 500, 18);
+	tf(dn, { x: (W - dn.offsetWidth) / 2, s: .85 + .15 * pv, o: clamp(sv * 2) });
+}
+
+// ================================================================== S5 – audiences (26.8 – 30.3)
+const AUD = [
+	{ k: 'Verein.', th: 'nachtwald', at: 27.2, d: { hello: 'Hallo, Trainerteam', sub: 'Dienstag · Training in 2 h', tl: [[10, 14], [55, 18]], now: 30, events: [['18', 'Training U12', 'Di, 18:00'], ['20', 'Vorstandssitzung', 'Do, 19:30'], ['22', 'Sommerfest', 'Sa, 14:00']], tasks: ['Hallenplan teilen', 'Trikots bestellen'] } },
+	{ k: 'Familie.', th: 'wolkenblau', at: 28.16, d: { hello: 'Guten Morgen, Mia', sub: 'Freitag · Elternabend 19 Uhr', tl: [[20, 12], [70, 14]], now: 25, events: [['18', 'Elternabend', 'Fr, 19:00'], ['20', 'Omas Geburtstag', 'So, 15:00'], ['21', 'Zahnarzt', 'Mo, 10:00']], tasks: ['Einkaufsliste', 'Blumen gießen'] } },
+	{ k: 'Büro.', th: 'bronze', at: 29.04, d: { hello: 'Guten Morgen, Alex', sub: 'Montag · Stand-up in 20 min', tl: [[8, 10], [35, 16], [70, 12]], now: 15, events: [['21', 'Stand-up', 'Mo, 09:30'], ['21', 'Kundentermin', 'Mo, 14:00'], ['23', 'Budget-Runde', 'Mi, 11:00']], tasks: ['Rechnung senden', 'Folien vorbereiten'] } },
+];
+const s5 = scene('s5', `<div class="abs" style="inset:0;background:linear-gradient(170deg,#06325a,#0b6aa8 50%,#2bb3f0)"></div>
+	<div class="blob" style="left:200px;top:500px;width:700px;height:700px;background:#ffd23f;opacity:.25"></div>
+	<div id="phones"></div>`);
+const phones = AUD.map((a, i) => {
+	const p = el(`<div class="phone" style="width:340px;height:700px"><div class="scr">${miniDash(a.th, 308, 668, a.d, { u: 14 })}</div></div>`);
+	const lab = kinetic(el(`<div class="aud h1">${a.k}</div>`));
+	$('#phones', s5).append(p, lab);
+	return { p, lab, ...a, x: 30 + i * 350, };
+});
+function renderS5(t) {
+	if (!show(s5, t, 26.8, 30.35)) return;
+	const ent = E.expo(prog(t, 26.8, 27.25));
+	tf(s5, { y: (1 - ent) * 500, s: .9 + .1 * ent, o: ent });
+	phones.forEach((ph, i) => {
+		const v = spring(t - ph.at + .1, 150, 14);
+		const focus = t >= ph.at && (i === 2 || t < phones[i + 1].at) ? 1 : 0;
+		const fz = spring(t - ph.at, 200, 18) * (1 - (i < 2 ? spring(t - phones[i + 1].at, 200, 18) : 0));
+		tf(ph.p, { p: 1600, x: ph.x, y: 560 + (1 - v) * 1200 - fz * 40, ry: (1 - i) * 14 * (1 - fz), s: .92 + fz * .12, z: fz * 50, o: clamp(v * 2) });
+		ph.p.style.zIndex = focus ? 5 : 1;
+		ph.lab.style.left = ph.x + 'px'; ph.lab.style.top = '330px';
+		animK(ph.lab, t, ph.at - .02, { st: .03, rot: 12 });
+		ph.lab.style.opacity = .55 + .45 * fz;
+		ph.lab.style.color = fz > .5 ? '#ffd23f' : '#fff';
+	});
+	// exit: zoom-blur into CTA
+	const ex = E.expoIn(prog(t, 29.85, 30.3));
+	if (ex > 0) tf(s5, { s: 1 + ex * .5, blur: ex * 30, o: 1 - ex });
+}
+
+// ================================================================== S6 – CTA (29.9 – end)
+const s6 = scene('s6', `<div class="bgsky"></div><div class="abs" style="inset:0;background:radial-gradient(80% 50% at 50% 38%,rgba(255,255,255,.25),transparent 70%)"></div>
+	<div class="logoTile" id="s6logo" style="left:420px;top:440px;width:240px;height:240px;border-radius:62px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:150px;height:150px"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M5.5 7h1M5.5 11h1M5.5 15h1M13 9h5M13 13h3"/></svg></div>
+	<div class="abs h1" id="s6name" style="left:0;right:0;top:720px;text-align:center;font-size:140px;text-shadow:0 10px 40px rgba(0,40,90,.35)">NX Enhancer</div>
+	<div class="abs" id="s6usp" style="left:0;right:0;top:900px;text-align:center;font-size:50px;font-weight:700;line-height:1.35">
+		<div>${ico('check', 'style="stroke-width:3;color:#ffd23f"')} Alles auf einen Blick</div>
+		<div>${ico('check', 'style="stroke-width:3;color:#ffd23f"')} Passt sich euch an</div></div>
+	<div class="abs" id="s6pills" style="left:0;right:0;top:1100px;display:flex;justify-content:center;gap:18px">
+		<span class="pill glass">Kostenlos</span><span class="pill glass">${ico('code')} Open Source</span><span class="pill glass">Nextcloud 34 & 35</span></div>
+	<div class="cta" id="cta" style="left:180px;top:1260px"><span class="shine"></span>${ico('down', 'style="stroke-width:2.6"')} Jetzt holen</div>
+	<div class="abs" id="s6url" style="left:0;right:0;top:1445px;text-align:center;font-size:40px;font-weight:600;opacity:.95">github.com/Elmontag/nx-enhancer</div>
+	<div class="abs" id="s6disc" style="left:0;right:0;top:1840px;text-align:center;font-size:22px;opacity:.7">Unabhängige App – nicht von Nextcloud GmbH entwickelt oder unterstützt. „Nextcloud“ ist eine Marke der Nextcloud GmbH.</div>`);
+kinetic($('#s6name', s6));
+function renderS6(t) {
+	if (!show(s6, t, 29.9, 99)) return;
+	const ent = E.expo(prog(t, 29.9, 30.5));
+	tf(s6, { s: 1.3 - .3 * ent, o: ent, blur: (1 - ent) * 30 });
+	tf($('.bgsky', s6), { s: 1.05 + prog(t, 30, 37.5) * .08 });
+	const lv = spring(t - 30.0, 170, 12);
+	tf($('#s6logo', s6), { s: lv, r: (1 - lv) * 30, y: noise(t * .8) * 8 });
+	animK($('#s6name', s6), t, 30.05, { st: .03 });
+	$$('#s6usp > div', s6).forEach((d, i) => { const v = spring(t - 30.6 - i * .15, 220, 17); tf(d, { y: (1 - v) * 50, o: clamp(v * 2) }); });
+	$$('.pill', s6).forEach((d, i) => { const at = [31.48, 32.24, 32.7][i]; const v = spring(t - at, 320, 15); tf(d, { s: v, o: clamp(v * 2) }); });
+	const cv = spring(t - 33.25, 220, 11);
+	const beat = t > 34 ? 1 + Math.max(0, Math.sin((t - 34) * Math.PI * 2 * 1)) * .03 : 1;
+	tf($('#cta', s6), { s: cv * beat, o: clamp(cv * 2) });
+	const sh = ((t - 33.6) % 1.6) / 1.6; tf($('.shine', s6), { x: t > 33.6 ? lerp(-200, 900, E.inOut(clamp(sh * 1.4))) : -300 });
+	tf($('#s6url', s6), { y: (1 - spring(t - 33.6, 200, 18)) * 40, o: prog(t, 33.6, 34) });
+	$('#s6disc', s6).style.opacity = .7 * prog(t, 34.3, 34.8);
+}
+
+// ------------------------------------------------------------------ master render
+window.renderFrame = function (T) {
+	const t = T - VO_OFFSET;
+	renderS1(t); renderS2(t); renderS3a(t); renderS3b(t); renderS3c(t); renderS3d(t); renderS4a(t); renderS4b(t); renderS4c(t); renderS5(t); renderS6(t);
+	renderChip(chip1, t, 9.8, 20.5); renderChip(chip2, t, 20.85, 26.85);
+	renderCaptions(t, t < 5.95 || t > 34.4);
+	$('#progress i').style.width = clamp(T / DURATION) * 100 + '%';
+};
+window.DURATION = DURATION;
+// live preview when opened in a browser: ?t=12.3 for a still, otherwise plays in real time
+const qs = new URLSearchParams(location.search);
+if (!navigator.webdriver) {
+	if (qs.has('t')) renderFrame(+qs.get('t'));
+	else { const st = performance.now(); const loop = () => { renderFrame(((performance.now() - st) / 1000) % DURATION); requestAnimationFrame(loop); }; loop(); }
+}
+</script>
+</body>
+</html>
