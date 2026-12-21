@@ -7,6 +7,7 @@ import type { CalEvent } from '../common/caldav'
 
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { hm } from '../common/days'
+import { baseHeight, LANE } from './fill'
 import { ribbon } from './ribbon'
 import { t } from '@/shared/l10n'
 
@@ -15,10 +16,18 @@ import { t } from '@/shared/l10n'
  * the current time. Where the card is narrow the bar keeps its width and scrolls sideways,
  * starting a little before now.
  */
-const props = defineProps<{ events: CalEvent[], now: Date, href: (e: CalEvent) => string }>()
-const LANE = 40
+const props = defineProps<{ events: CalEvent[], now: Date, href: (e: CalEvent) => string, lane?: number, height?: number, tall?: boolean }>()
+/** Space on each side of an event: back-to-back events stay two boxes, not one. */
+const GAP = 1
 const view = computed(() => ribbon(props.events, props.now))
-const height = computed(() => Math.max(112, 34 + view.value.lanes * LANE))
+const lane = computed(() => props.lane ?? LANE)
+const height = computed(() => props.height ?? baseHeight(view.value.lanes))
+/**
+ * Time and place under the title, where the lanes have room for them.
+ *
+ * @param e the event
+ */
+const meta = (e: CalEvent) => [hm(e.start) + '–' + hm(e.end), e.location].filter(Boolean).join(' · ')
 
 const box = ref<HTMLElement | null>(null)
 /** Brings the current time into view, with an hour of the past before it. */
@@ -51,11 +60,11 @@ watch(() => props.events, () => nextTick(toNow))
 				v-for="b in view.boxes"
 				:key="b.e.id"
 				class="nxe-rb__ev"
-				:class="{ 'is-past': b.past }"
+				:class="{ 'is-past': b.past, 'is-tall': tall }"
 				:href="href(b.e)"
 				:title="hm(b.e.start) + ' – ' + hm(b.e.end) + ' ' + b.e.title"
 				:aria-label="hm(b.e.start) + ' – ' + hm(b.e.end) + ' ' + b.e.title"
-				:style="{ left: b.left + '%', width: b.width + '%', top: 30 + b.lane * LANE + 'px' }"><span>{{ b.e.title }}</span></a>
+				:style="{ left: `calc(${b.left}% + ${GAP}px)`, width: `calc(${b.width}% - ${2 * GAP}px)`, top: 30 + b.lane * lane + 'px', height: lane - 6 + 'px' }"><span>{{ b.e.title }}</span><small v-if="tall" class="nxe-rb__meta">{{ meta(b.e) }}</small></a>
 			<span
 				v-if="view.now !== null"
 				class="nxe-rb__now"

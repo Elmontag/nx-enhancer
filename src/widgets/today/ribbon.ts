@@ -39,15 +39,23 @@ export function ribbon(events: CalEvent[], now: Date): RibbonView {
 	for (let h = first; h <= last; h += 2) {
 		ticks.push({ h, at: pos(h) })
 	}
+	// lanes follow the real times: an event that starts when another ends shares its lane
 	const free: number[] = []
-	const boxes = spans.sort((x, y) => x.a - y.a || y.b - x.b).map(({ e, a, b }) => {
-		const from = Math.min(a, last - SHORTEST)
-		const end = Math.min(last, Math.max(b, from + SHORTEST))
-		let lane = free.findIndex((until) => until <= from)
+	const placed = spans.sort((x, y) => x.a - y.a || y.b - x.b).map(({ e, a, b }) => {
+		let lane = free.findIndex((until) => until <= a)
 		if (lane < 0) {
 			lane = free.length
 		}
-		free[lane] = end
+		// an event without a duration still takes its minute, so nothing is drawn onto it
+		const until = Math.max(b, a + 1 / 60)
+		free[lane] = until
+		return { e, a, b: until, lane }
+	})
+	// a short event is drawn longer so it can be read and hit, but never into the next one of its lane
+	const boxes = placed.map(({ e, a, b, lane }, i) => {
+		const next = Math.min(last, ...placed.filter((o, j) => j !== i && o.lane === lane && o.a >= b).map((o) => o.a))
+		const from = Math.min(a, last - SHORTEST)
+		const end = Math.max(Math.min(b, last), Math.min(next, from + SHORTEST))
 		return { e, left: pos(from), width: pos(end) - pos(from), lane, past: e.end <= now }
 	})
 	const h = hours(now)

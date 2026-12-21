@@ -61,6 +61,21 @@ class ShortcutIconTest extends TestCase {
 		self::assertSame(null, $icons->find('../' . $id));
 	}
 
+	public function testSvgThatStatesItsSizeIsStillSvg(): void {
+		// PHP 8.5 recognises SVG with width and height in getimagesize(); it must not go the raster way
+		$sized = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M1 1"/></svg>';
+		self::assertTrue(SvgGuard::isSvg($sized) && SvgGuard::isSvg(sprintf(self::SVG, '')));
+		ob_start();
+		imagepng(imagecreatetruecolor(4, 4));
+		self::assertSame(false, SvgGuard::isSvg((string)ob_get_clean()));
+		$icons = Server::get(ShortcutIconService::class);
+		$id = $icons->add($sized);
+		$file = $icons->find($id);
+		$this->cleanup[] = static fn () => $file?->delete();
+		self::assertSame($id . '.svg', $file?->getName());
+		self::assertTrue(str_contains((string)$file?->getContent(), '<path'));
+	}
+
 	public function testPictureFollowsItsShortcut(): void {
 		$icons = Server::get(ShortcutIconService::class);
 		$api = Server::get(AdminConfigController::class);

@@ -94,13 +94,13 @@
 }
 .nxe-in-stage #nxe-announcements { display: none; }
 
-@include narrow {
+@include bottom-bar {
 	// "body" outweighs the phone frame in _narrow.scss
 	#{$rail} body#{$page} #nxe-announcements { left: 8px; right: 8px; top: 8px; }
 	#nxe-announcements { left: 8px; right: 8px; width: auto; transform: none; top: 8px; }
 	#{$rail} body#{$page} > :is(#content, #content-vue) {
 		margin-top: calc(8px + var(--nxe-ann-h, 0px)) !important;
-		height: calc(100% - 76px - var(--nxe-ann-h, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+		height: calc(100% - 16px - var(--nxe-bar-h, 60px) - var(--nxe-strip, 0px) - var(--nxe-ann-h, 0px)) !important;
 	}
 	.nxe-ann { padding: 8px 6px 8px 12px; font-size: 13px; }
 	.nxe-ann__body { display: block; }

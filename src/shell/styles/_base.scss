@@ -17,3 +17,12 @@ $page: ':is(#body-user, #body-settings)';
 @keyframes nxe-fade { from { opacity: 0; } }
 @mixin rail { #{$rail} #{$page} { @content; } }
 @mixin narrow { @media (max-width: 640px) { @content; } }
+// Where the app bar sits (features/rail/bar.ts has the same queries, a test keeps them in step):
+// at the bottom of narrow windows and of upright touch screens, at the side of touch screens on
+// their side, as the desktop rail where a mouse leads
+$q-bottom: '(max-width: 640px), (pointer: coarse) and (orientation: portrait)';
+$q-touch-side: '(pointer: coarse) and (orientation: landscape) and (min-width: 641px)';
+$q-desktop: '(min-width: 641px) and (pointer: fine), (min-width: 641px) and (pointer: none)';
+@mixin bottom-bar { @media #{$q-bottom} { @content; } }
+@mixin touch-side { @media #{$q-touch-side} { @content; } }
+@mixin desktop-bar { @media #{$q-desktop} { @content; } }

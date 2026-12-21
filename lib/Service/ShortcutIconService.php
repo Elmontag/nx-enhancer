@@ -50,7 +50,7 @@ class ShortcutIconService {
 		if ($data === '' || strlen($data) > self::MAX_BYTES) {
 			throw new \InvalidArgumentException('too large');
 		}
-		[$ext, $content] = getimagesizefromstring($data) === false
+		[$ext, $content] = SvgGuard::isSvg($data)
 			? ['svg', SvgGuard::clean($data)]
 			: ['png', self::redraw($data)];
 		$this->prune();

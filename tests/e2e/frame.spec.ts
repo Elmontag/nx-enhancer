@@ -12,7 +12,8 @@
 import type { Page } from '@playwright/test'
 import type { Instance } from './env'
 
-import { occ } from './env'
+import { request } from '@playwright/test'
+import { INSTANCES, occ, password, USERS } from './env'
 import { expect, open, test } from './fixtures'
 import { collect, inside, underRail } from './overlap'
 
@@ -94,6 +95,25 @@ function railOnTop(page: Page) {
 		}))
 }
 
+/**
+ * Removes the documents these tests create, without a page: a test that ran out of time has
+ * none left for its finally. A document left in the root of Files slows every later page of
+ * Files down (ONLYOFFICE draws its preview), and with it every other test of the run.
+ */
+async function removeLeftovers(instance: Instance) {
+	const dav = await request.newContext({ baseURL: INSTANCES[instance].base, httpCredentials: { username: USERS.user, password: password('user') } })
+	try {
+		const root = `/remote.php/dav/files/${USERS.user}/`
+		const r = await dav.fetch(root, { method: 'PROPFIND', headers: { Depth: '1' } })
+		const names = [...(await r.text()).matchAll(/<d:href>[^<]*\/(nxe-e2e-frame-[^</]+)<\/d:href>/g)].map((m) => m[1]!)
+		for (const name of names) {
+			await dav.delete(root + name)
+		}
+	} finally {
+		await dav.dispose()
+	}
+}
+
 /** WebDAV with the page's session: creates or deletes a file of the test account, returns its id. */
 function dav(page: Page, method: 'PUT' | 'DELETE', name: string) {
 	return page.evaluate(async ({ method, name }) => {
@@ -136,8 +156,14 @@ for (const d of DEVICES) {
 			await open(page, '/apps/files/')
 			await pinned(page, 'frame', 2147483647)
 			expect(await railOnTop(page)).toBe(true)
-			// and keeps working: the palette opens from it (force: the name pill lies over the icon, see shell.spec.ts)
-			await page.locator('.nxe-rail__all').click({ force: true })
+			// and keeps working: the palette opens from it (force: the name pill lies over the icon, see shell.spec.ts);
+			// narrow windows have "More" instead, with the search in its sheet
+			if (await page.locator('.nxe-rail__more').count()) {
+				await page.locator('.nxe-rail__more').click()
+				await page.locator('.nxe-sheet__search').click()
+			} else {
+				await page.locator('.nxe-rail__all').click({ force: true })
+			}
 			await expect(page.locator('dialog#nxe-palette')).toBeVisible()
 		})
 
@@ -254,6 +280,9 @@ for (const d of DEVICES) {
 
 test.describe('office apps in the frame', () => {
 	test.describe.configure({ timeout: 180_000 })
+
+	test.beforeAll(({ instance }) => removeLeftovers(instance))
+	test.afterAll(({ instance }) => removeLeftovers(instance))
 
 	// opened directly, the editor page lies in the frame; opened from Files, ONLYOFFICE embeds
 	// its editor page (public layout, no header, still minus 50 px) in an iframe of its own

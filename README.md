@@ -11,7 +11,8 @@ changing what other apps do or what anybody is allowed to see.
 
 | Module | What people get |
 | --- | --- |
-| App rail | Pinned apps on the left (bottom bar on phones), unread counts, new apps marked, drag and drop, keyboard. Optional names under the icons. |
+| App rail | Pinned apps on the left, unread counts, new apps marked, drag and drop, keyboard. Optional names under the icons. On phones and tablets a bar that follows the way the device is held (bottom upright, side on its side) with “More” for all apps, notifications and the account; it steps aside for the on-screen keyboard. |
+| Install as an app | One app for the whole cloud: a web app manifest with PNG icons drawn from the theming, the pinned apps as shortcuts and unread notifications as a badge. A hint in “More” that can be closed for good. |
 | Command palette | Ctrl+K: apps, settings, shortcuts, recent pages and search across all apps. |
 | Quick actions | Type in the palette: “Dentist tomorrow 10am” → event, task or note; set status; light/dark; pin the current page. |
 | Shortcuts | Any page (a board, a folder, a chat) in the rail; the administration shares shortcuts with groups, with pictures of their own if wanted. |

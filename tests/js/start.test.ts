@@ -32,6 +32,35 @@ group('timeline of today', () => {
 			expect(b.width).toBeGreaterThan(0)
 		}
 	})
+	it('sits events on their times: an event starts where its hour starts', () => {
+		const r = ribbon([ev(14, 0, 15), ev(9, 30, 11, 15)], NOW)
+		const at = (h: number) => (h - 8) / 14 * 100
+		const [first, second] = r.boxes
+		expect(first!.left).toBeCloseTo(at(9.5))
+		expect(first!.left + first!.width).toBeCloseTo(at(11.25))
+		expect(second!.left).toBeCloseTo(at(14))
+		expect(second!.left + second!.width).toBeCloseTo(at(15))
+	})
+	it('keeps back-to-back events in one lane, side by side, without suggesting an overlap', () => {
+		const r = ribbon([ev(9, 0, 9, 30), ev(9, 30, 10), ev(10, 0, 10, 15), ev(10, 15, 11)], NOW)
+		expect(r.boxes.map((b) => b.lane)).toEqual([0, 0, 0, 0])
+		expect(r.lanes).toBe(1)
+		for (let i = 1; i < r.boxes.length; i++) {
+			expect(r.boxes[i - 1]!.left + r.boxes[i - 1]!.width).toBeLessThanOrEqual(r.boxes[i]!.left + 1e-9)
+		}
+	})
+	it('draws a short event longer only where nothing follows in its lane', () => {
+		const at = (h: number) => (h - 8) / 14 * 100
+		const alone = ribbon([ev(9, 0, 9, 15)], NOW).boxes[0]!
+		expect(alone.left + alone.width).toBeCloseTo(at(9.75))
+		const followed = ribbon([ev(9, 0, 9, 15), ev(9, 30, 10)], NOW).boxes[0]!
+		expect(followed.left + followed.width).toBeCloseTo(at(9.5))
+	})
+	it('gives an event without duration its minute instead of drawing the next one onto it', () => {
+		const r = ribbon([ev(9, 0, 9, 0), ev(9, 0, 10)], NOW)
+		expect(new Set(r.boxes.map((b) => b.lane)).size).toBe(2)
+		expect(Math.min(...r.boxes.map((b) => b.width))).toBeGreaterThan(0)
+	})
 	it('has no line outside its hours', () => {
 		expect(ribbon([], new Date(2026, 11, 16, 6, 0)).now).toBeNull()
 	})

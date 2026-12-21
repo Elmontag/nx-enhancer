@@ -35,13 +35,18 @@ const asking = ref(false)
 					required>
 			</label>
 			<label class="nxe-own__field">
-				<span class="nxe-setting__label">{{ t('Based on') }}</span>
+				<span class="nxe-setting__label">{{ t('Starts from') }}</span>
 				<select v-model="draft.base" class="nxe-select">
 					<option value="">{{ t('None') }}</option>
 					<option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">{{ tpl.name }}</option>
 				</select>
 			</label>
 		</div>
+		<p class="nxe-setting__desc nxe-setting__desc--flush">
+			{{ draft.base
+				? t('Your CSS takes precedence over this template, and updates of the template still reach this design. Where the template uses !important, your CSS needs it as well.')
+				: t('Without a template, your CSS changes Nextcloud\'s own look.') }}
+		</p>
 		<CssEditor
 			:id="'nxe-css-' + design.id"
 			v-model="draft.css"

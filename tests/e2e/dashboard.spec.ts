@@ -187,7 +187,8 @@ test('today is a timeline, upcoming events start tomorrow, tasks can be ticked o
 		const next = page.locator('[data-nxe-widget="nxenhancer-upcoming"]')
 		const tasks = page.locator('[data-nxe-widget="nxenhancer-tasks"]')
 		await expect(today.locator('.nxe-rb__ev', { hasText: `Heute ${stamp}` })).toBeVisible()
-		await expect(today).not.toContainText(`Morgen ${stamp}`)
+		// the bar is today only; tomorrow may show in its own list where the card has room
+		await expect(today.locator('.nxe-rb')).not.toContainText(`Morgen ${stamp}`)
 		await expect(next.locator('.nxe-item', { hasText: `Morgen ${stamp}` })).toContainText(/tomorrow, 10:00 AM to 11:30 AM/)
 		await expect(next).not.toContainText(`Heute ${stamp}`)
 		expect(await next.locator('.nxe-item').count()).toBeLessThanOrEqual(5)

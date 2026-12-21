@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { Instance } from './env'
 
 import AxeBuilder from '@axe-core/playwright'
@@ -289,8 +289,9 @@ test('own designs: switching between them and the templates works, the supplemen
 		await expect(own).toHaveAttribute('aria-checked', 'true')
 		const editor = page.locator('.nxe-own')
 		await editor.getByLabel('Name').fill('E2E design')
-		await editor.getByLabel('Based on').selectOption({ label: 'Schmiede' })
-		await editor.locator('textarea').fill(':root { --nxe-own-e2e: 1; }')
+		await editor.getByLabel('Starts from').selectOption({ label: 'Schmiede' })
+		// a plain :root, though the template sets the colour on :root:root
+		await editor.locator('textarea').fill(':root { --nxe-own-e2e: 1; --color-primary-element: #123456; }')
 		await editor.getByRole('button', { name: 'Save design' }).click()
 		await expect(own).toContainText('E2E design')
 		await saved()
@@ -302,6 +303,7 @@ test('own designs: switching between them and the templates works, the supplemen
 		const live = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name)
 		await expect.poll(() => live('--nxe-own-e2e')).toBe('1')
 		await expect.poll(() => live('--nxe-supplement-e2e')).toBe('1')
+		await expect.poll(() => live('--color-primary-element')).toBe('#123456')
 		let css = await served()
 		expect(css).toContain('theme template "Schmiede"')
 		expect(css).toContain('--nxe-own-e2e: 1')
@@ -328,6 +330,46 @@ test('own designs: switching between them and the templates works, the supplemen
 		await editor.getByRole('button', { name: 'Delete “E2E design”' }).click()
 		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E design' })).toHaveCount(0)
 		await expect(page.locator('.nxe-theme', { hasText: 'Schmiede' })).toHaveAttribute('aria-checked', 'true')
+	} finally {
+		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
+	}
+})
+
+test('pictures of the designs show their own colours, not those of the active design', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
+	await page.locator('.nxe-theme').first().waitFor()
+	const before = await themeValues(page)
+	const nextcloud = (await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).json?.ocs?.data?.nextcloud as { primary: string, background: string }
+	const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+	const colours = (card: Locator) => card.locator('.nxe-thumb').evaluate((el) => ({
+		background: getComputedStyle(el).backgroundColor,
+		primary: getComputedStyle(el.querySelector('.nxe-thumb__hero')!).backgroundColor,
+	}))
+	const saved = () => expect(page.locator('.nxe-save')).toContainText('Saved')
+	try {
+		// Schmiede active: its oxblood is all over the page
+		await page.locator('.nxe-theme', { hasText: 'Schmiede' }).click()
+		await saved()
+		const plain = { background: rgb(nextcloud.background), primary: rgb(nextcloud.primary) }
+		const none = page.locator('.nxe-theme').first()
+		await expect.poll(() => colours(none)).toEqual(plain)
+
+		// an own design on no base looks like Nextcloud, too
+		await page.locator('.nxe-theme--add').click()
+		const own = page.locator('.nxe-theme--own').last()
+		const editor = page.locator('.nxe-own')
+		await editor.getByLabel('Starts from').selectOption({ label: 'None' })
+		await editor.getByRole('button', { name: 'Save design' }).click()
+		await saved()
+		await expect.poll(() => colours(own)).toEqual(plain)
+
+		// and the colours its CSS sets show up at once
+		await editor.locator('textarea').fill(':root { --color-primary-element: #123456; --color-background-plain: #fedcba; }')
+		await editor.getByRole('button', { name: 'Save design' }).click()
+		await saved()
+		await expect.poll(() => colours(own)).toEqual({ background: rgb('#fedcba'), primary: rgb('#123456') })
+		// which, now active, must not leak into the picture of Nextcloud itself
+		await expect.poll(() => colours(none)).toEqual(plain)
 	} finally {
 		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
 	}

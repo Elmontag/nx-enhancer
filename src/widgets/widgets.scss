@@ -254,12 +254,29 @@
 		font-size: 13px;
 		font-weight: 500;
 		text-decoration: none;
-		span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		span, small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		&.is-tall { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; container-type: inline-size; }
+		// a box too narrow for the time keeps its title only; the time is in its label and in the lists
+		@container (max-width: 64px) { small { display: none; } }
+		small { font-size: 12px; font-weight: 400; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; }
 		&:hover { background: color-mix(in srgb, var(--nxe-w-accent) 26%, var(--color-main-background)); }
 		&:focus-visible { outline: 2px solid var(--color-main-text); z-index: 3; }
 		&.is-past { border-color: var(--nxe-w-line); background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); color: var(--nxe-w-muted) !important; }
 	}
 	&__now { position: absolute; z-index: 2; top: 20px; bottom: 0; margin-inline-start: -1px; border-inline-start: 2px solid var(--nxe-w-accent); pointer-events: none; &::before { content: ''; position: absolute; left: -6px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--nxe-w-accent); } }
+}
+// the stage below the all-day line: as low as the bar, more where the card has room to spare
+.nxe-today {
+	flex: 1 1 auto;
+	contain: size;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	&__list { display: flex; flex-direction: column; h3 { margin: 0; font-size: 13px; font-weight: 600; line-height: 22px; color: var(--nxe-w-muted); } }
+	&__row { display: flex; align-items: center; gap: 12px; height: 40px; border-top: 1px solid var(--nxe-w-line); color: var(--color-main-text) !important; text-decoration: none; &:hover .nxe-today__t { text-decoration: underline; } &:focus-visible { outline: 2px solid var(--color-main-text); outline-offset: -2px; } }
+	&__at { flex: none; min-width: 48px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	&__t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	&__m { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nxe-w-muted); font-size: 13px; }
 }
 .panel[data-nxe-size="m"] .nxe-rb__in, .panel[data-nxe-size="l"] .nxe-rb__in { min-width: 0; }
 .panels[data-nxe-cols="1"] .nxe-rb__in { min-width: 680px; }

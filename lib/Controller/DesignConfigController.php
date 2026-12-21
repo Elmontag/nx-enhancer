@@ -44,6 +44,7 @@ class DesignConfigController extends OCSController {
 		return new DataResponse([
 			'values' => self::only($this->settings->adminValues(), Schema::themeKeys()),
 			'templates' => array_values(array_map(static fn (array $t): array => array_diff_key($t, ['file' => true, 'hash' => true]), $this->themes->templates())),
+			'nextcloud' => $this->themes->nextcloud(),
 			'version' => $this->themes->version(),
 			'userThemingDisabled' => $this->background->userThemingDisabled(),
 		]);

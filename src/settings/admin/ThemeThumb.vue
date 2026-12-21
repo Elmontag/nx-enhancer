@@ -5,8 +5,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-/** A small picture of the interface in the colours of a template: rail, header, cards. */
-const props = defineProps<{ primary: string, background: string }>()
+/**
+ * A small picture of the interface in the colours of a design: rail, header, cards.
+ * plain: Nextcloud's own look, light rail and cards on the background colour.
+ */
+const props = defineProps<{ primary: string, background: string, plain?: boolean }>()
 
 const hex = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '')
 /**
@@ -25,8 +28,11 @@ const style = computed(() => {
 	const bg = hex(props.background)
 	const primary = hex(props.primary)
 	if (!bg || !primary) {
-		// no colours: the look of Nextcloud itself
+		// no colours known: drawn from the page, which may already wear a design
 		return {}
+	}
+	if (props.plain) {
+		return { '--thumb-bg': bg, '--thumb-rail': '#fff', '--thumb-primary': primary, '--thumb-card': 'rgba(255, 255, 255, .92)' }
 	}
 	const dark = luminance(bg) < 0.18
 	return {

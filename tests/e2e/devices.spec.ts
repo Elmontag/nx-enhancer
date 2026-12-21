@@ -39,7 +39,9 @@ for (const d of DEVICES) {
 						// items scrolled out of a long rail are fine, the rail scrolls
 						inView: visible.every((x) => {
 							const r = x.getBoundingClientRect()
-							const box = x.closest('.nxe-rail__list, .header-end, .nxe-rail')!.getBoundingClientRect()
+							// the bottom bar lays its list out flat (display: contents); then the bar is the box
+							const list = x.closest('.nxe-rail__list')
+							const box = (list && getComputedStyle(list).display !== 'contents' ? list : x.closest('.header-end, .nxe-rail')!).getBoundingClientRect()
 							const cy = Math.min(Math.max(r.top + r.height / 2, box.top + 1), box.bottom - 1)
 							if (r.bottom < box.top || r.top > box.bottom) {
 								return true
@@ -47,7 +49,8 @@ for (const d of DEVICES) {
 							const hit = document.elementFromPoint(r.left + r.width / 2, cy)
 							return r.left >= 0 && r.right <= window.innerWidth + 1 && !!hit && (x === hit || x.contains(hit))
 						}),
-						allApps: (() => { const b = document.querySelector('.nxe-rail__all')!.getBoundingClientRect(); return b.top >= 0 && b.bottom <= window.innerHeight && b.right <= window.innerWidth })(),
+						// "all apps" on the desktop, "More" on phones and tablets
+						allApps: (() => { const b = document.querySelector('.nxe-rail__all, .nxe-rail__more')!.getBoundingClientRect(); return b.width > 0 && b.top >= 0 && b.bottom <= window.innerHeight && b.right <= window.innerWidth })(),
 					}
 				})
 				expect(m.overflow, 'no horizontal scrolling').toBeLessThanOrEqual(1)
@@ -55,8 +58,11 @@ for (const d of DEVICES) {
 				expect(m.inView, 'rail items visible and not covered').toBe(true)
 				expect(m.allApps, '"all apps" always reachable').toBe(true)
 				expect(m.minTarget, 'touch target size').toBeGreaterThanOrEqual(d.touch ? 40 : 32)
-				if (d.width <= 640) {
-					expect(m.rail.y + m.rail.h, 'bottom bar on phones').toBeGreaterThan(d.height - 16)
+				// upright touch screens and narrow windows: at the bottom; touch screens on their side: at the side
+				if (d.width <= 640 || (d.touch && d.height > d.width)) {
+					expect(m.rail.y + m.rail.h, 'bar at the bottom').toBeGreaterThan(d.height - 16)
+				} else {
+					expect(m.rail.x, 'rail at the side').toBeLessThan(8)
 				}
 				const axe = await new AxeBuilder({ page }).include('#nxe-rail').include('.nxe-hero').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).disableRules(['color-contrast']).analyze()
 				expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
@@ -67,7 +73,12 @@ for (const d of DEVICES) {
 			const { page } = await as('user')
 			await page.setViewportSize({ width: d.width, height: d.height })
 			await open(page, '/apps/files/')
-			await page.locator('.nxe-rail__all').click({ force: true })
+			if (d.touch) {
+				await page.locator('.nxe-rail__more').click()
+				await page.locator('.nxe-sheet__search').click()
+			} else {
+				await page.locator('.nxe-rail__all').click({ force: true })
+			}
 			const box = await page.locator('dialog#nxe-palette').boundingBox()
 			expect(box!.x).toBeGreaterThanOrEqual(0)
 			expect(box!.x + box!.width).toBeLessThanOrEqual(d.width + 1)

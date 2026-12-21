@@ -16,9 +16,11 @@ import { mountFrameFit } from './features/frameFit'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
 import { watchLogout } from './features/logout'
+import { useOwnManifest } from './features/manifest'
 import { enableContinuity, isPage } from './features/media/navigate'
 import { isStaged, listenToStage, resumeStage, stageOwner } from './features/media/stage'
 import { initMedia, stopAllMedia } from './features/media/store'
+import { watchInstall } from './features/rail/install'
 import { createShortcutStore } from './features/shortcuts/store'
 import { mountToasts } from './features/toasts'
 import { readShellState } from './state'
@@ -58,6 +60,9 @@ async function boot() {
 	const store = createAppsStore(state)
 	const active = store.state.active
 	const f = state.features
+	if (!staged) {
+		useOwnManifest()
+	}
 
 	watchLogout(() => {
 		if (f.media) {
@@ -115,6 +120,7 @@ async function boot() {
 
 	if (f.rail) {
 		mountFrameFit()
+		watchInstall()
 		const start = await waitFor<HTMLElement>(NC.headerStart, 8000)
 		if (!start) {
 			off('header not found')
@@ -123,7 +129,9 @@ async function boot() {
 		const host = document.createElement('div')
 		host.className = 'nxe-rail-host'
 		start.appendChild(host)
-		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? 'hover' : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, onPalette: () => openPalette?.() }) }).mount(host)
+		const name = state.user.displayName || state.user.uid
+		const user = { name, initials: name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') }
+		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? 'hover' : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, user, onPalette: () => openPalette?.() }) }).mount(host)
 		patchHeaderHeight()
 		applyMonoLogo()
 	}

@@ -37,11 +37,11 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 		width: calc(100% - var(--nxe-rail-w) - var(--nxe-inset)) !important;
 		height: calc(100% - var(--nxe-top) - var(--nxe-inset)) !important;
 	}
-	@media (max-width: 640px) {
+	@include bottom-bar {
 		#{$page}:has(#nxe-rail) :is(#content, #content-vue):has(#app-dashboard) {
 			margin: var(--nxe-top) var(--nxe-inset) var(--nxe-inset) !important;
 			width: calc(100% - 2 * var(--nxe-inset)) !important;
-			height: calc(100% - var(--nxe-top) - var(--nxe-inset) - 60px - var(--nxe-strip, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+			height: calc(100% - var(--nxe-top) - var(--nxe-inset) - var(--nxe-bar-h, 60px) - var(--nxe-strip, 0px)) !important;
 		}
 	}
 	#app-dashboard {

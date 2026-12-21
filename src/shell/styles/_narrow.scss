@@ -2,15 +2,84 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 @use 'base' as *;
 
-// Phones: the rail becomes a bar at the bottom with the first apps and "all apps"
-@include narrow {
+// Phones and tablets (features/rail/bar.ts decides where the bar sits, the same queries are
+// in _base.scss). Upright: a bar at the bottom with the apps that fit and "More". On its
+// side: a rail with names and "More". Notifications, contacts and the account move into the
+// "More" sheet; their menus stay Nextcloud's own and open from there.
+
+$folded: 'html.nxe-folded:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$typing: 'html.nxe-typing:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$moved: ':is(#notifications, #contactsmenu, #user-menu)';
+
+// Both bars of phones and tablets
+@mixin touch-bars {
+	@include bottom-bar { @content; }
+	@include touch-side { @content; }
+}
+
+@include touch-bars {
+	@include rail {
+		#header {
+			// out of sight but still there: their menus open from the "More" sheet
+			.header-end > #{$moved}, .header-end__item:has(> #{$moved}) {
+				position: absolute !important;
+				width: 0 !important;
+				height: 0 !important;
+				min-height: 0 !important;
+				overflow: visible !important;
+			}
+			#{$moved} > .header-menu__trigger, #notifications .notifications-button > button { visibility: hidden !important; }
+		}
+	}
+	.nxe-rail__sep { display: none; }
+	.nxe-rail__label {
+		display: block;
+		max-width: 100%;
+		padding: 0 4px;
+		box-sizing: border-box;
+		overflow: hidden;
+		font-size: 11px;
+		line-height: 14px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.nxe-rail__item { flex-direction: column; gap: 3px; font-weight: normal !important; }
+	.nxe-rail__item .nxe-badge { left: calc(50% + 4px); right: auto; top: 2px; }
+	.nxe-rail__item .nxe-dot { left: calc(50% + 8px); right: auto; top: 6px; }
+	// folded away in an app that fills the frame: a grip at the edge brings the bar back
+	#{$folded} #{$page} #header { display: none !important; }
+	.nxe-grip {
+		position: fixed;
+		z-index: 2000;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 0;
+		padding: 0;
+		background: var(--color-main-background);
+		color: var(--nxe-ink-muted);
+		box-shadow: 0 1px 6px rgba(0, 0, 0, .25);
+		cursor: pointer;
+		&:focus-visible { outline: 2px solid var(--nxe-ink); }
+	}
+}
+
+@include bottom-bar {
+	#{$on} { --nxe-bar-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
+	#{$folded} { --nxe-bar-h: 0px; }
+	// the touch keyboard takes half the screen: the bar steps aside while it is open
+	@media (pointer: coarse) {
+		#{$typing} { --nxe-bar-h: 0px; }
+		#{$typing} #{$page} #header { display: none !important; }
+		#{$typing} #nxe-toasts { display: none; }
+	}
 	@include rail {
 		--header-height: 0px;
 		--nxe-strip: 0px;
 		#header {
 			inset: auto 0 0 0;
 			width: 100%;
-			height: calc(60px + env(safe-area-inset-bottom, 0px));
+			height: var(--nxe-bar-h);
 			padding: 0 8px env(safe-area-inset-bottom, 0px);
 			flex-direction: row;
 			background: var(--color-background-plain, var(--color-main-background));
@@ -21,12 +90,12 @@
 			.header-end { flex: none; gap: 0; }
 			.header-end > :not(.header-end__items), .header-end__item { width: 40px; min-height: 40px; }
 			#nextcloud { display: none !important; }
-			.header-menu__wrapper { inset: auto 8px calc(68px + env(safe-area-inset-bottom, 0px)) 8px !important; width: auto !important; }
+			.header-menu__wrapper { inset: auto 8px calc(8px + var(--nxe-bar-h) + var(--nxe-strip)) 8px !important; width: auto !important; }
 		}
 		> :is(#content, #content-vue) {
 			margin: 8px !important;
 			width: calc(100% - 16px) !important;
-			height: calc(100% - 76px - var(--nxe-strip) - env(safe-area-inset-bottom, 0px)) !important;
+			height: calc(100% - 16px - var(--nxe-bar-h) - var(--nxe-strip)) !important;
 		}
 		// Sidebars fill the frame instead of the screen width
 		:is(#content, #content-vue) .app-sidebar {
@@ -44,15 +113,36 @@
 			box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45), 8px 0 24px rgba(0, 0, 0, .25) !important;
 		}
 	}
-	.nxe-rail, .nxe-rail__list { flex-direction: row; gap: 2px; overflow: visible; width: auto; }
-	.nxe-rail a.nxe-rail__item:nth-of-type(n+5) { display: none; }
-	.nxe-rail__item { width: 40px !important; height: 40px !important; }
-	.nxe-rail__item.is-active::before { left: 50%; top: auto; bottom: -6px; margin: 0 0 0 -2px; }
-	.nxe-rail__sep { width: 1px; height: 24px; margin: 0 4px; }
-	// shortcuts are in the list of all apps here, so their separator goes as well
-	.nxe-rail__sep--inner { display: none; }
-	#nxe-toasts { left: 8px; right: 8px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+	// the apps share the width evenly; how many fit decides features/rail/bar.ts → fitApps()
+	.nxe-rail { flex-direction: row; justify-content: center; gap: 0; width: 100%; padding: 0; overflow: visible; }
+	.nxe-rail__list { display: contents; }
+	.nxe-rail__item { flex: 1 1 0; min-width: 0; max-width: 96px; width: auto !important; height: 52px !important; }
+	.nxe-rail__item.is-active::before { left: 50%; top: auto; bottom: -4px; margin: 0 0 0 -2px; }
+	#nxe-toasts { left: 8px; right: 8px; width: auto; bottom: calc(16px + var(--nxe-bar-h)); }
 	// the mini player takes a strip above the bar
 	.nxe-has-strip #{$page} { --nxe-strip: 64px !important; }
-	.nxe-has-strip #nxe-toasts { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+	.nxe-has-strip #nxe-toasts { bottom: calc(80px + var(--nxe-bar-h)); }
+	.nxe-grip {
+		left: 50%;
+		bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+		width: 56px;
+		height: 28px;
+		margin-left: -28px;
+		border-radius: 14px;
+	}
+}
+
+@include touch-side {
+	#{$on}, #{$on} body { --nxe-rail-w: 84px; }
+	#{$folded}, #{$folded} body { --nxe-rail-w: 8px; }
+	.nxe-rail__item { width: 76px !important; height: 52px !important; }
+	.nxe-rail__item.is-active::before { left: -4px; }
+	.nxe-grip {
+		left: 0;
+		top: 50%;
+		width: 28px;
+		height: 56px;
+		margin-top: -28px;
+		border-radius: 0 14px 14px 0;
+	}
 }

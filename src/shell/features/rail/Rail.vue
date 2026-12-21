@@ -9,20 +9,77 @@ import type { ShortcutStore } from '../shortcuts/store'
 import type { MenuItem } from './RailMenu.vue'
 import type { Shortcut } from '@/shared/types'
 
-import { ArrowDown, ArrowUp, LayoutGrid, PinOff, Trash2 } from 'lucide-vue-next'
-import { computed, nextTick, ref } from 'vue'
+import { ArrowDown, ArrowUp, LayoutGrid, PanelBottomOpen, PanelLeftOpen, PinOff, Trash2 } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '../../components/AppIcon.vue'
 import MiniPlayer from '../media/MiniPlayer.vue'
 import ShortcutIcon from '../shortcuts/ShortcutIcon.vue'
+import MoreSheet from './MoreSheet.vue'
 import RailMenu from './RailMenu.vue'
 import { routeTo } from '../media/navigate'
 import { media } from '../media/store'
+import { fitApps, useBar, watchTyping } from './bar'
+import { notifications, refreshNotifications } from './notifications'
 import { n, t } from '@/shared/l10n'
 
-const props = defineProps<{ store: AppsStore, lineIcons: boolean, names: 'never' | 'hover' | 'always', mediaEnabled: boolean, shortcuts?: ShortcutStore | null }>()
+const props = defineProps<{ store: AppsStore, lineIcons: boolean, names: 'never' | 'hover' | 'always', mediaEnabled: boolean, shortcuts?: ShortcutStore | null, user?: { name: string, initials: string } }>()
 const emit = defineEmits<{ (e: 'palette'): void }>()
 
 const root = ref<HTMLElement | null>(null)
+
+// Phones and tablets: the bar shows as many pinned apps as fit and "More" for the rest
+// (features/rail/bar.ts); the desktop rail shows them all
+const bar = useBar()
+const length = ref(0)
+const sizer = new ResizeObserver(([entry]) => {
+	const r = entry?.contentRect
+	length.value = Math.floor((bar.value === 'side' ? r?.height : r?.width) ?? 0)
+})
+const shownApps = computed(() => props.store.pinnedApps.value.slice(0, fitApps(bar.value, length.value, props.store.pinnedApps.value.length)))
+const hiddenApps = computed(() => props.store.state.apps.filter((a) => !shownApps.value.includes(a)))
+const activeHidden = computed(() => hiddenApps.value.some((a) => a.id === props.store.state.active))
+const moreDot = computed(() => hiddenApps.value.some((a) => a.unread > 0 || props.store.isFresh(a.id)))
+const more = ref(false)
+const moreButton = ref<HTMLElement | null>(null)
+/**
+ * Closes the sheet and gives the focus back to "More".
+ */
+function closeMore() {
+	more.value = false
+	nextTick(() => moreButton.value?.focus())
+}
+/**
+ * Opens the sheet, with a fresh count of notifications.
+ */
+function openMore() {
+	more.value = true
+	refreshNotifications()
+}
+// In apps that fill the frame the bar can be folded away; a grip at the edge brings it back.
+// Not remembered: the next page has its bar again.
+const folded = ref(false)
+watch(folded, (on) => document.documentElement.classList.toggle('nxe-folded', on))
+watch(bar, (b) => {
+	if (b === 'desktop') {
+		folded.value = false
+		more.value = false
+	}
+})
+let stopTyping = () => {}
+onMounted(() => {
+	if (root.value) {
+		sizer.observe(root.value)
+	}
+	stopTyping = watchTyping()
+	const standalone = window.matchMedia('(display-mode: standalone)').matches
+	if (bar.value !== 'desktop' || standalone) {
+		refreshNotifications()
+	}
+})
+onBeforeUnmount(() => {
+	sizer.disconnect()
+	stopTyping()
+})
 const menu = ref<{ label: string, items: MenuItem[], x: number, y: number, focus: string } | null>(null)
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K'
@@ -175,7 +232,7 @@ const tip = (name: string) => props.names === 'hover' ? undefined : name
 function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: { app?: RailApp, sc?: Shortcut } = {}) {
 	const el = e.currentTarget as HTMLElement
 	const pointer = 'pointerType' in e
-	if (props.names !== 'hover' || window.innerWidth <= 640 || (pointer ? e.pointerType !== 'mouse' : !el.matches(':focus-visible'))) {
+	if (props.names !== 'hover' || bar.value !== 'desktop' || (pointer ? e.pointerType !== 'mouse' : !el.matches(':focus-visible'))) {
 		return
 	}
 	for (const p of pills.value) {
@@ -252,7 +309,8 @@ function pillMenu(e: MouseEvent, p: Pill) {
 	}
 }
 
-const showShortcuts = computed(() => !!props.shortcuts && props.shortcuts.all.value.length > 0)
+// phones and tablets list the shortcuts in the "More" sheet
+const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcuts && props.shortcuts.all.value.length > 0)
 </script>
 
 <template>
@@ -264,7 +322,7 @@ const showShortcuts = computed(() => !!props.shortcuts && props.shortcuts.all.va
 		@keydown="onKey">
 		<div class="nxe-rail__list">
 			<a
-				v-for="(app, i) in store.pinnedApps.value"
+				v-for="(app, i) in shownApps"
 				:key="app.id"
 				class="nxe-rail__item"
 				:class="{ 'is-active': app.id === store.state.active }"
@@ -313,6 +371,26 @@ const showShortcuts = computed(() => !!props.shortcuts && props.shortcuts.all.va
 		</div>
 		<span class="nxe-rail__sep" aria-hidden="true" />
 		<button
+			v-if="bar !== 'desktop'"
+			ref="moreButton"
+			type="button"
+			class="nxe-rail__item nxe-rail__more"
+			:class="{ 'is-active': more || activeHidden }"
+			:aria-label="notifications.count ? t('More – {n} notifications', { n: notifications.count }) : t('More')"
+			aria-haspopup="dialog"
+			:aria-expanded="more"
+			@click="more ? closeMore() : openMore()">
+			<LayoutGrid
+				class="nxe-icon"
+				:size="20"
+				:stroke-width="1.6"
+				aria-hidden="true" />
+			<span class="nxe-rail__label" aria-hidden="true">{{ t('More') }}</span>
+			<span v-if="notifications.count" class="nxe-badge" aria-hidden="true">{{ Math.min(notifications.count, 99) }}</span>
+			<span v-else-if="moreDot || store.hasFreshUnpinned.value" class="nxe-dot" aria-hidden="true" />
+		</button>
+		<button
+			v-else
 			type="button"
 			class="nxe-rail__item nxe-rail__all"
 			:aria-label="t('All apps and search ({shortcut})', { shortcut })"
@@ -361,6 +439,27 @@ const showShortcuts = computed(() => !!props.shortcuts && props.shortcuts.all.va
 			<span v-if="p.count" class="nxe-pill__n">{{ Math.min(p.count, 99) }}</span>
 		</component>
 		<MiniPlayer v-if="mediaEnabled" />
+		<Teleport to="body">
+			<MoreSheet
+				v-if="more"
+				:store="store"
+				:bar="bar"
+				:lineIcons="lineIcons"
+				:shortcuts="shortcuts"
+				:user="user ?? { name: '', initials: '' }"
+				@close="closeMore"
+				@palette="emit('palette')"
+				@fold="folded = true" />
+			<button
+				v-if="folded"
+				type="button"
+				class="nxe-grip"
+				:class="'nxe-grip--' + bar"
+				:aria-label="t('Show the app bar')"
+				@click="folded = false">
+				<component :is="bar === 'side' ? PanelLeftOpen : PanelBottomOpen" :size="18" aria-hidden="true" />
+			</button>
+		</Teleport>
 		<RailMenu
 			v-if="menu"
 			:label="menu.label"

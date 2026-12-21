@@ -9,7 +9,7 @@
 $labels: 'html:has(meta[name="nxenhancer-shell"][content~="rail"][content~="labels"])';
 $large: 'html:has(meta[name="nxenhancer-shell"][content~="large"])';
 
-@media (min-width: 641px) {
+@include desktop-bar {
 	#{$labels}, #{$labels} body { --nxe-rail-w: 84px; }
 	#{$labels} {
 		.nxe-rail__item {
@@ -46,7 +46,7 @@ $large: 'html:has(meta[name="nxenhancer-shell"][content~="large"])';
 	.nxe-pal { font-size: 17px; }
 	.nxe-ann { font-size: 16px; }
 }
-@media (min-width: 641px) {
+@include desktop-bar {
 	#{$large}:has(meta[content~="labels"]), #{$large}:has(meta[content~="labels"]) body { --nxe-rail-w: 92px; }
 	#{$large}:has(meta[content~="labels"]) .nxe-rail__item { width: 84px !important; height: 62px !important; }
 	#{$large}:has(meta[content~="labels"]) .nxe-rail__label { font-size: 13px; max-width: 80px; }

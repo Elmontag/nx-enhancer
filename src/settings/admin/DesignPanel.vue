@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 import type { SaveState } from '../useConfig'
-import type { OwnDesign, Template } from './design'
+import type { Colours, OwnDesign, Template } from './design'
 
 import { generateUrl } from '@nextcloud/router'
 import { Check, ExternalLink, Plus } from 'lucide-vue-next'
@@ -16,7 +16,7 @@ import CssEditor from './CssEditor.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { newDesign, OWN_MAX, ownDesigns } from './design'
+import { newDesign, OWN_MAX, ownColours, ownDesigns } from './design'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -31,14 +31,17 @@ const PATH = 'apps/nxenhancer/api/v1/admin/theme'
 const loading = ref(true)
 const failed = ref(false)
 const templates = ref<Template[]>([])
+// Nextcloud's colours without any design, from the server: the page itself wears the active one
+const nextcloud = ref<Colours>({ primary: '', background: '' })
 const cfg = ref<ReturnType<typeof useConfig> | null>(null)
 const supplement = ref('')
 const supplementSaved = ref('')
 
 onMounted(async () => {
 	try {
-		const d = await ocs<{ values: Record<string, unknown>, templates: Template[] }>('GET', PATH)
+		const d = await ocs<{ values: Record<string, unknown>, templates: Template[], nextcloud?: Colours }>('GET', PATH)
 		templates.value = (d.templates ?? []).filter((x) => /^[a-z0-9-]{1,64}$/.test(x.id))
+		nextcloud.value = { primary: String(d.nextcloud?.primary ?? ''), background: String(d.nextcloud?.background ?? '') }
 		cfg.value = useConfig(PATH, d.values)
 		supplement.value = supplementSaved.value = String(d.values.theme_custom_css ?? '')
 	} catch {
@@ -55,7 +58,7 @@ const currentName = computed(() => currentOwn.value?.name ?? templates.value.fin
 watch(currentName, (name) => emit('template', name), { immediate: true })
 watch(() => cfg.value?.state, (s) => s && emit('state', s))
 const theming = generateUrl('/settings/admin/theming')
-const colours = (base: string) => templates.value.find((x) => x.id === base) ?? { primary: '', background: '' }
+const colours = (d: OwnDesign) => ownColours(d, templates.value, nextcloud.value)
 
 /**
  * @param id template or own design, '' for none
@@ -138,7 +141,7 @@ async function saveSupplement() {
 					:aria-checked="current === ''"
 					:title="t('Nextcloud default look')"
 					@click="choose('')">
-					<ThemeThumb primary="" background="" />
+					<ThemeThumb :primary="nextcloud.primary" :background="nextcloud.background" plain />
 					<span class="nxe-theme__name">{{ t('Nextcloud default') }}</span>
 					<Check
 						v-if="current === ''"
@@ -171,7 +174,7 @@ async function saveSupplement() {
 					role="radio"
 					:aria-checked="current === d.id"
 					@click="choose(d.id)">
-					<ThemeThumb :primary="colours(d.base).primary" :background="colours(d.base).background" />
+					<ThemeThumb :primary="colours(d).primary" :background="colours(d).background" :plain="!d.base" />
 					<span class="nxe-theme__name">{{ d.name }}</span>
 					<Check
 						v-if="current === d.id"

@@ -44,14 +44,14 @@ class OwnDesignTest extends TestCase {
 		$css = $themes->css();
 		self::assertTrue(str_contains($css, 'theme template "Schmiede"'), 'base template first');
 		self::assertTrue(strpos($css, '--own-test: 1') > strpos($css, 'theme template "Schmiede"'), 'own CSS after the base');
-		self::assertTrue(strpos($css, '.s { color: red }') > strpos($css, '--own-test'), 'supplement last');
+		self::assertTrue(strpos($css, '.s' . \OCA\NxEnhancer\Service\CssPrecedence::RAISE . ' { color: red }') > strpos($css, '--own-test'), 'supplement last, raised above the template');
 		self::assertSame('Test', $themes->activeName());
 		$v1 = $themes->version();
 
 		// switching to a template keeps the supplement, drops the own CSS
 		$this->store([$this->design()], 'nachtwald', '.s { color: red }');
 		$css = $themes->css();
-		self::assertTrue(!str_contains($css, '--own-test') && str_contains($css, '.s { color: red }') && str_contains($css, '"Nachtwald"'));
+		self::assertTrue(!str_contains($css, '--own-test') && str_contains($css, '{ color: red }') && str_contains($css, '"Nachtwald"'));
 		self::assertTrue($themes->version() !== $v1, 'version follows the choice');
 
 		// the own CSS alone changes the version as well
@@ -129,5 +129,35 @@ class OwnDesignTest extends TestCase {
 		$about = Server::get(AboutService::class);
 		self::assertSame(null, $about->info(false)['donation'], 'people do not see the donation link');
 		self::assertTrue(str_starts_with((string)$about->info(true)['source'], 'https://'), 'the source is linked');
+	}
+
+	public function testPicturesUseNextcloudColoursNotTheActiveDesign(): void {
+		$config = Server::get(\OCP\IConfig::class);
+		$before = [];
+		foreach (['primary_color', 'background_color'] as $key) {
+			$before[$key] = $config->getAppValue('theming', $key, "\0");
+		}
+		try {
+			$config->deleteAppValue('theming', 'primary_color');
+			$config->deleteAppValue('theming', 'background_color');
+			Server::get(IAppConfig::class)->clearCache();
+			self::assertSame(['primary' => '#00679e', 'background' => '#00679e'], Server::get(ThemeService::class)->nextcloud(), 'Nextcloud blue without Theming');
+
+			$config->setAppValue('theming', 'primary_color', '#a3c');
+			$config->setAppValue('theming', 'background_color', '#112233');
+			Server::get(IAppConfig::class)->clearCache();
+			// an active design changes the page, never these
+			$this->store([$this->design()], self::ID);
+			self::assertSame(['primary' => '#aa33cc', 'background' => '#112233'], Server::get(ThemeService::class)->nextcloud(), 'what Theming sets, #rgb widened');
+		} finally {
+			foreach ($before as $key => $value) {
+				if ($value === "\0") {
+					$config->deleteAppValue('theming', $key);
+				} else {
+					$config->setAppValue('theming', $key, $value);
+				}
+			}
+			Server::get(IAppConfig::class)->clearCache();
+		}
 	}
 }

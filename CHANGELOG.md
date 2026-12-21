@@ -4,6 +4,45 @@
 -->
 # Changelog
 
+## 1.5.0 – 2026-12-21
+
+### Added
+
+* Phones and tablets: the app bar follows the way the device is held. Upright it lies at the
+  bottom, on its side it stands at the side with the app names. It shows as many pinned apps
+  as fit with a comfortable size for a finger and "More" for everything else.
+* "More" opens a sheet with all apps, search, shortcuts, notifications, contacts and the
+  account. Notifications, contacts and the account are Nextcloud's own menus, opened from
+  there; the number of unread notifications shows on "More".
+* While the on-screen keyboard is open the bar steps aside. In apps that fill the whole frame,
+  such as an office editor, it can be hidden from "More"; a grip at the edge brings it back.
+* One installable app for the whole cloud: its own web app manifest starts on the personal
+  start page, covers every app and offers the pinned apps as shortcuts of the app icon. Its
+  icons are drawn as PNG from the favicon or logo of the theming, so the cloud can also be
+  installed when the uploaded favicon is an SVG. Unread notifications show as a badge on
+  the icon of the installed app.
+* "More" offers to install the cloud as an app where the browser can (with the instructions
+  for the share menu on iPhone and iPad). The hint can be closed for good on each device.
+* Today widget: when the card is taller than the timeline, for example beside a taller
+  widget, the free space shows time and place in the timeline, then "Coming next" and
+  "Tomorrow" instead of staying empty.
+
+### Fixed
+
+* Today widget: events directly following each other were drawn in two rows as if they
+  overlapped, and short events could reach into the next one. Events now sit exactly on
+  their times, back-to-back events share a row with a small gap between them.
+* With PHP 8.5, SVG icons for shared shortcuts that state their width and height were
+  refused on upload.
+* Design settings: the pictures of "Nextcloud default" and of own designs without a base
+  showed the colours of the active design. They now show Nextcloud's colours from Theming,
+  and an own design shows the colours its CSS sets.
+* Own designs: their CSS lost against the template beneath it wherever the template used
+  a stronger selector, so `:root { --color-primary-element: … }` changed nothing. The CSS
+  of an own design and the supplement now take precedence over the template; only where
+  the template uses `!important` does the own CSS need it as well. The field "Based on"
+  is now "Starts from" and says so.
+
 ## 1.4.4 – 2026-12-21
 
 ### Fixed

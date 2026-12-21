@@ -22,6 +22,7 @@ use OCP\IL10N;
  */
 class ThemeService {
 	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
+	private const NEXTCLOUD_BLUE = '#00679e';
 
 	/** @var array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string}>|null */
 	private ?array $templates = null;
@@ -111,14 +112,26 @@ class ThemeService {
 			if ($own['base'] !== '') {
 				$parts[] = $this->templateCss($own['base']);
 			}
-			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . $own['css'];
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise($own['css']);
 		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}
 		if (($custom = $this->customCss()) !== '') {
-			$parts[] = "/* Supplement for every design */\n" . $custom;
+			$parts[] = "/* Supplement for every design */\n" . CssPrecedence::raise($custom);
 		}
 		return implode("\n", $parts);
+	}
+
+	/**
+	 * Colours of Nextcloud without any design, for the pictures of the choices: what the
+	 * administration set under Theming, else Nextcloud's blue. Never those of a user.
+	 *
+	 * @return array{primary: string, background: string}
+	 */
+	public function nextcloud(): array {
+		$primary = self::color($this->appConfig->getValueString('theming', 'primary_color', '')) ?: self::NEXTCLOUD_BLUE;
+		$background = self::color($this->appConfig->getValueString('theming', 'background_color', '')) ?: $primary;
+		return ['primary' => $primary, 'background' => $background];
 	}
 
 	/** Changes whenever the served CSS changes; used to version the URL. */
@@ -145,7 +158,11 @@ class ThemeService {
 		return $this->appManager->getAppPath(Application::APP_ID) . '/themes';
 	}
 
+	/** #rrggbb, also from #rgb as Theming accepts it; '' for anything else. */
 	private static function color(mixed $c): string {
+		if (is_string($c) && preg_match('/^#[0-9A-Fa-f]{3}$/', $c) === 1) {
+			$c = '#' . $c[1] . $c[1] . $c[2] . $c[2] . $c[3] . $c[3];
+		}
 		return is_string($c) && preg_match('/^#[0-9A-Fa-f]{6}$/', $c) === 1 ? $c : '';
 	}
 }

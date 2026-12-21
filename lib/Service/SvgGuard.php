@@ -35,6 +35,16 @@ final class SvgGuard {
 	];
 
 	/**
+	 * Whether a file is to be treated as SVG. PHP 8.5 recognises SVG in getimagesize() (type 21)
+	 * when it states its size; earlier versions, and SVG without width and height, give false.
+	 * Anything that is no known raster picture goes to clean(), which refuses what is not SVG.
+	 */
+	public static function isSvg(string $data): bool {
+		$info = getimagesizefromstring($data);
+		return $info === false || ($info['mime'] ?? '') === 'image/svg+xml';
+	}
+
+	/**
 	 * @return string the cleaned file
 	 * @throws \InvalidArgumentException when the file is no usable SVG icon
 	 */

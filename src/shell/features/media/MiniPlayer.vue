@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import PlayerControls from './PlayerControls.vue'
 import PlayerCover from './PlayerCover.vue'
+import { BOTTOM_QUERY } from '../rail/bar'
 import { askHost, keptOnStage, stageOwner } from './stage'
 import { elsewhere, media } from './store'
 import { t } from '@/shared/l10n'
@@ -13,10 +14,10 @@ import { t } from '@/shared/l10n'
 /**
  * Media that plays in another page (below the stage or in another tab).
  * Desktop: the cover sits in the rail and unfolds to title and controls.
- * Phones: a strip above the bar at the bottom.
+ * Phones and upright tablets: a strip above the bar at the bottom.
  */
 const CLOSE_MS = 250
-const narrowQuery = window.matchMedia('(max-width: 640px)')
+const narrowQuery = window.matchMedia(BOTTOM_QUERY)
 const narrow = ref(narrowQuery.matches)
 const now = ref(Date.now())
 const progress = computed(() => {

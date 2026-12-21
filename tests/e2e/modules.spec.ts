@@ -408,3 +408,123 @@ test('a design changed while music plays reaches the playing page as well', asyn
 		occ(instance, ['user:setting', '--delete', USERS.user, 'theming', 'enabled-themes'])
 	}
 })
+
+test('today fills a stretched card with time and place, then "Coming next" and "Tomorrow"; alone it stays low; back-to-back events share a lane', async ({ instance, userPage: page }) => {
+	test.setTimeout(150_000)
+	await open(page, '/apps/files/')
+	const stamp = Date.now()
+	// the page lives at 8 o'clock of the next day (07:00 UTC), whenever the test runs: "Coming next" needs time left of the day
+	const now = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1, 7))
+	await page.clock.setFixedTime(now)
+	const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+	const later = (min: number) => new Date(now.getTime() + min * 60_000)
+	const tomorrow = (h: number) => new Date(now.getTime() + (24 + h - 8) * 3_600_000)
+	const ics = (uid: string, from: Date, to: Date, title: string) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//e2e//EN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:20260101T000000Z', 'DTSTART:' + utc(from), 'DTEND:' + utc(to), 'SUMMARY:' + title, 'LOCATION:Raum 2', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n')
+	const dav = (method: string, file: string, body?: string) => page.evaluate(async ([method, file, body]) => {
+		const w = window as unknown as { OC: { requestToken: string, getCurrentUser: () => { uid: string } } }
+		const r = await fetch(`/remote.php/dav/calendars/${encodeURIComponent(w.OC.getCurrentUser().uid)}/personal/${file}`, { method, body, headers: { requesttoken: w.OC.requestToken, 'Content-Type': 'text/calendar' } })
+		return r.status
+	}, [method, file, body] as const)
+	const events: Array<[string, Date, Date, string]> = [
+		['a', later(60), later(90), `Next A ${stamp}`],
+		['b', later(90), later(120), `Next B ${stamp}`],
+		['c', tomorrow(10), tomorrow(11), `Tomorrow C ${stamp}`],
+		// the upcoming widget lists these, which makes its card the taller one
+		...[2, 3, 4, 5, 6].map((d) => { const f = new Date(tomorrow(9).getTime() + (d - 1) * 86_400_000); const t = new Date(f.getTime() + 3_600_000); return [`u${d}`, f, t, `Later ${d} ${stamp}`] as [string, Date, Date, string] }),
+	]
+	const USER_CONFIG = 'apps/nxenhancer/api/v1/user/config'
+	try {
+		for (const [id, from, to, title] of events) {
+			expect(await dav('PUT', `nxe-e2e-fill-${id}.ics`, ics(`nxe-e2e-fill-${id}-${stamp}`, from, to, title))).toBeLessThan(300)
+		}
+		await api(page, 'PUT', USER_CONFIG, { values: { dashboard_sizes: { 'nxenhancer-today': 'm', 'nxenhancer-upcoming': 's' } } })
+		setLayout(instance, USERS.user, ['nxenhancer-today', 'nxenhancer-upcoming'])
+		await page.setViewportSize({ width: 1440, height: 900 })
+		await open(page, '/apps/dashboard/')
+		const today = page.locator('.panel[data-nxe-id="nxenhancer-today"]')
+		const upcoming = page.locator('.panel[data-nxe-id="nxenhancer-upcoming"]')
+		await expect(upcoming).toContainText(`Later 4 ${stamp}`)
+		await expect(today.locator('.nxe-rb__ev', { hasText: `Next B ${stamp}` })).toBeVisible()
+
+		// one row: both cards as high as the taller one
+		const box = async (l: typeof today) => (await l.boundingBox())!
+		await expect.poll(async () => Math.abs((await box(today)).height - (await box(upcoming)).height)).toBeLessThan(2)
+		// time and place in the events, the next events below the bar
+		await expect(today.locator('.nxe-rb__ev.is-tall').first()).toContainText('Raum 2')
+		const lists = today.locator('.nxe-today__list')
+		await expect(lists.first().locator('h3')).toHaveText('Coming next')
+		await expect(lists.first()).toContainText(`Next A ${stamp}`)
+		// no stretch of empty card any more: less than one more row would fit below the content
+		const unused = await today.evaluate((panel) => {
+			const stage = panel.querySelector('.nxe-today')!
+			const last = [...stage.children].at(-1)!.getBoundingClientRect().bottom
+			return stage.getBoundingClientRect().bottom - last
+		})
+		expect(unused).toBeLessThan(12 + 22 + 40)
+
+		// alone in its row the card is as low as its bar: nothing holds it up
+		setLayout(instance, USERS.user, ['nxenhancer-today'])
+		await open(page, '/apps/dashboard/')
+		await expect(today.locator('.nxe-rb__ev', { hasText: `Next A ${stamp}` })).toBeVisible()
+		await expect(today.locator('.nxe-today__list')).toHaveCount(0)
+		const alone = await today.evaluate((panel) => ({ stage: panel.querySelector('.nxe-today')!.getBoundingClientRect().height, bar: panel.querySelector('.nxe-rb')!.getBoundingClientRect().height }))
+		expect(Math.abs(alone.stage - alone.bar)).toBeLessThan(2)
+
+		// back to back: one lane, two boxes side by side
+		const [a, b] = await Promise.all([`Next A ${stamp}`, `Next B ${stamp}`].map(async (title) => (await today.locator('.nxe-rb__ev', { hasText: title }).boundingBox())!))
+		expect(Math.abs(a!.y - b!.y)).toBeLessThan(1)
+		expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x)
+	} finally {
+		for (const [id] of events) {
+			await dav('DELETE', `nxe-e2e-fill-${id}.ics`)
+		}
+		await api(page, 'PUT', USER_CONFIG, { values: { dashboard_sizes: null } })
+		setLayout(instance, USERS.user)
+	}
+})
+
+test('unread notifications: a number on "More" and on the icon of the installed app', async ({ as, instance }) => {
+	const SUBJECT = 'nxe-e2e-badge'
+	const { page } = await as('user')
+	// the installed app's badge (navigator.setAppBadge) is recorded instead of shown
+	await page.addInitScript(() => {
+		const w = window as unknown as { nxeBadge: (number | null)[] }
+		w.nxeBadge = []
+		Object.assign(navigator, {
+			setAppBadge: async (n: number) => { w.nxeBadge.push(n) },
+			clearAppBadge: async () => { w.nxeBadge.push(null) },
+		})
+	})
+	// a narrow window: the bar at the bottom with "More", also with a mouse
+	await page.setViewportSize({ width: 600, height: 800 })
+	const clean = async () => {
+		const list = await api(page, 'GET', 'apps/notifications/api/v2/notifications')
+		for (const n of ((list.json?.ocs?.data ?? []) as unknown as { notification_id: number, subject: string }[]).filter((x) => x.subject === SUBJECT)) {
+			await api(page, 'DELETE', `apps/notifications/api/v2/notifications/${n.notification_id}`)
+		}
+	}
+	occ(instance, ['notification:generate', USERS.user, SUBJECT])
+	try {
+		await open(page, '/apps/files/')
+		const all = await api(page, 'GET', 'apps/notifications/api/v2/notifications')
+		const n = ((all.json?.ocs?.data ?? []) as unknown as unknown[]).length
+		expect(n).toBeGreaterThan(0)
+		const more = page.locator('.nxe-rail__more')
+		await expect(more.locator('.nxe-badge')).toHaveText(String(Math.min(n, 99)))
+		await expect(more).toHaveAttribute('aria-label', new RegExp(`${n}`))
+		await expect.poll(() => page.evaluate(() => (window as unknown as { nxeBadge: (number | null)[] }).nxeBadge.at(-1))).toBe(n)
+		// the sheet shows the number beside Nextcloud's notifications
+		await more.click()
+		await expect(page.locator('#nxe-more .nxe-sheet__row', { hasText: 'Notifications' }).locator('.nxe-sheet__n')).toHaveText(String(Math.min(n, 99)))
+		await page.keyboard.press('Escape')
+		// all read: no number, the badge of the app goes
+		await clean()
+		const rest = ((await api(page, 'GET', 'apps/notifications/api/v2/notifications')).json?.ocs?.data ?? []) as unknown as unknown[]
+		test.skip(rest.length > 0, 'the account has notifications of its own')
+		await more.click()
+		await expect(more.locator('.nxe-badge')).toHaveCount(0)
+		await expect.poll(() => page.evaluate(() => (window as unknown as { nxeBadge: (number | null)[] }).nxeBadge.at(-1))).toBe(null)
+	} finally {
+		await clean()
+	}
+})

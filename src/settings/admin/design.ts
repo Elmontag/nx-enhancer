@@ -42,3 +42,43 @@ export function newDesign(taken: OwnDesign[], base: string): OwnDesign {
 	}
 	return { id, name, base, css: '' }
 }
+
+/** Colours a picture of a design is drawn in; '' where unknown. */
+export interface Colours { primary: string, background: string }
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+/**
+ * The last value of a custom property in CSS, if it is a plain colour (#rgb or #rrggbb).
+ *
+ * @param css stylesheet
+ * @param names properties to look for, the first one found wins
+ */
+function lastColour(css: string, names: string[]): string {
+	// comments could hold anything, also a property name
+	const plain = css.replace(/\/\*[\s\S]*?\*\//g, '')
+	for (const name of names) {
+		const found = [...plain.matchAll(new RegExp(`${name}\\s*:\\s*([^;}!]+)`, 'gi'))].map((m) => m[1]!.trim()).filter((v) => HEX.test(v))
+		if (found.length) {
+			const v = found.at(-1)!.toLowerCase()
+			return v.length === 4 ? '#' + [...v.slice(1)].map((c) => c + c).join('') : v
+		}
+	}
+	return ''
+}
+
+/**
+ * Colours of an own design for its picture: what its CSS sets itself, else those of its base,
+ * else Nextcloud's own. Never those of the design that is active right now.
+ *
+ * @param design the own design
+ * @param templates bundled templates
+ * @param nextcloud Nextcloud's colours without any design
+ */
+export function ownColours(design: OwnDesign, templates: Template[], nextcloud: Colours): Colours {
+	const base = templates.find((x) => x.id === design.base) ?? nextcloud
+	return {
+		primary: lastColour(design.css, ['--color-primary-element', '--color-primary']) || base.primary,
+		background: lastColour(design.css, ['--color-background-plain']) || base.background,
+	}
+}
