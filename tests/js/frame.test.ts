@@ -61,6 +61,26 @@ describe('content frame', () => {
 		expect(margin?.value).toContain('var(--nxe-rail-w)')
 	})
 
+	it('apps cannot push the frame past its bottom edge with a minimum height', () => {
+		const frame = rules.filter((r) => FRAME.test(r.selector) && r.nodes.some((n) => n.type === 'decl' && n.prop === 'contain'))
+		const min = frame[0]!.nodes.find((n) => n.type === 'decl' && n.prop === 'min-height') as { value: string, important?: boolean } | undefined
+		expect(min).toMatchObject({ value: '0', important: true })
+	})
+
+	it('a fitted area is pinned to the frame, only inside the frame and only with the rail', () => {
+		const fit = rules.filter((r) => r.selector.includes('[data-nxe-fit]'))
+		expect(fit).toHaveLength(1)
+		for (const s of fit[0]!.selector.split(/,\s*(?![^()]*\))/)) {
+			expect(s).toMatch(/^html:has\(meta\[name=["']?nxenhancer-shell["']?\]\[content~=["']?rail["']?\]\)/)
+			expect(s).toMatch(/> :is\(#content, ?#content-vue\) \[data-nxe-fit\]$/)
+		}
+		const decl = Object.fromEntries(fit[0]!.nodes.filter((n) => n.type === 'decl').map((d) => {
+			const { prop, value, important } = d as { prop: string, value: string, important?: boolean }
+			return [prop, `${value}${important ? ' !important' : ''}`]
+		}))
+		expect(decl).toMatchObject({ inset: '0 !important', width: '100% !important', height: '100% !important', margin: '0 !important' })
+	})
+
 	it('what covers the whole window hangs on body, not in the frame', () => {
 		// stage frames and toasts are fixed to the window; inside the frame they would shrink to it
 		for (const id of ['#nxe-stage', '#nxe-stage-kept', '#nxe-toasts']) {

@@ -112,6 +112,18 @@
 		margin: var(--nxe-gap) var(--nxe-gap) var(--nxe-gap) var(--nxe-rail-w) !important;
 		width: calc(100% - var(--nxe-rail-w) - var(--nxe-gap)) !important;
 		height: calc(100% - 2 * var(--nxe-gap)) !important;
+		// Apps may ask for a minimum height derived from the window (ONLYOFFICE:
+		// calc(100% - --header-height)); it would push the frame past its bottom edge
+		min-height: 0 !important;
+	}
+	// A pinned main area sized from the window, fitted to the frame (features/frameFit.ts)
+	> :is(#content, #content-vue) [data-nxe-fit] {
+		inset: 0 !important;
+		width: 100% !important;
+		height: 100% !important;
+		min-height: 0 !important;
+		max-height: none !important;
+		margin: 0 !important;
 	}
 	// @nc-compat 34-35: Talk nests a fixed #content-vue inside #content; let it fill the frame
 	> :is(#content, #content-vue) :is(#content, #content-vue) {

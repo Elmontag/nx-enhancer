@@ -11,6 +11,7 @@ import { mountAnnouncements } from './features/announcements'
 import { mountAppTitle } from './features/appTitle'
 import { trackRecent } from './features/continuity/recent'
 import { mountDashboard } from './features/dashboard'
+import { mountFrameFit } from './features/frameFit'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
 import { watchLogout } from './features/logout'
@@ -131,6 +132,7 @@ async function boot() {
 	}
 
 	if (f.rail) {
+		mountFrameFit()
 		const start = await waitFor<HTMLElement>(NC.headerStart, 8000)
 		if (!start) {
 			off('header not found')

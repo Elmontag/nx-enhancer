@@ -4,6 +4,16 @@
 -->
 # Changelog
 
+## 1.4.3 – 2026-12-21
+
+### Fixed
+
+* Since 1.4.2 some apps left an empty band below their main area or ran under the app bar on
+  phones, e.g. the ONLYOFFICE editor, opened directly or from Files. Areas an app sizes from
+  the window instead of its frame are now fitted to the frame on every side, by one rule for
+  all apps, also inside pages an app embeds into the frame, and apps can no longer stretch
+  the frame past its edge.
+
 ## 1.4.2 – 2026-12-21
 
 ### Fixed
