@@ -5,6 +5,8 @@
  * Announcements, shortcuts, quick actions, display presets and continuity.
  */
 
+import type { Page } from '@playwright/test'
+
 import { Buffer } from 'node:buffer'
 import { startAudio } from './audio'
 import { occ, setLayout, USERS } from './env'
@@ -231,6 +233,102 @@ test('customize: widgets are added, removed and sorted in one dialog; others of 
 		setLayout(instance, USERS.user)
 	}
 })
+
+/** What the banner covers: visible controls and text of the page whose box meets it, and where the page begins. */
+function coveredByBanner(page: Page) {
+	return page.evaluate(() => {
+		const ann = document.querySelector('#nxe-announcements')!.getBoundingClientRect()
+		const covered: string[] = []
+		for (const e of document.querySelectorAll('body *')) {
+			if (e.closest('#nxe-announcements')) {
+				continue
+			}
+			const r = e.getBoundingClientRect()
+			const cs = getComputedStyle(e)
+			if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) {
+				continue
+			}
+			const leaf = e.children.length === 0 || e.matches('button, a, input, h1, h2')
+			if (leaf && r.bottom > ann.top + 1 && r.top < ann.bottom - 1 && r.right > ann.left + 1 && r.left < ann.right - 1) {
+				covered.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + [...e.classList].slice(0, 2).join('.'))
+			}
+		}
+		const f = document.querySelector('body > #content, body > #content-vue')!.getBoundingClientRect()
+		return { covered, bannerBottom: ann.bottom, frameTop: f.top, frameBottom: f.bottom, header: document.querySelector('#header')!.getBoundingClientRect().top }
+	})
+}
+
+for (const rail of [true, false]) {
+	test(`an announcement moves the page down instead of covering it (${rail ? 'rail' : 'Nextcloud header'}), dismissed it moves back`, async ({ adminPage: admin, as, instance }) => {
+		test.setTimeout(180_000)
+		// put back exactly what was there, also when the test times out and its pages are gone
+		const get = (key: string) => occ(instance, ['config:app:get', 'nxenhancer', key]).trim()
+		const before = { announcements: get('announcements') || '[]', rail: get('feature_rail') || 'true' }
+		await open(admin, '/apps/files/')
+		await api(admin, 'PUT', ADMIN, { values: { feature_rail: rail, announcements: [
+			{ id: 'e2elayout1', title: 'Coffee machine fixed', body: 'The one on the second floor works again, thanks to everybody who reported it.', level: 'info' },
+			{ id: 'e2elayout2', title: 'Maintenance tonight', body: 'The cloud will be unavailable from 22:00 to 23:00 for an update of the database server.', level: 'critical', end: Math.floor(Date.now() / 1000) + 3600 },
+		] } })
+		try {
+			const { page } = await as('user')
+			// without the rail open() would wait for it in vain
+			await page.goto('/index.php/apps/files/')
+			await page.waitForLoadState('domcontentloaded')
+			await api(page, 'PUT', USER, { values: { dismissed_announcements: [] } })
+			for (const size of [{ width: 1440, height: 900 }, { width: 400, height: 840 }]) {
+				await page.setViewportSize(size)
+				// the dashboard as well: its frame has no margin of its own at the top
+				for (const app of ['files', 'dashboard']) {
+					await page.goto(`/index.php/apps/${app}/`)
+					await page.locator('#nxe-announcements .nxe-ann').waitFor()
+					await page.waitForTimeout(1500)
+					const m = await coveredByBanner(page)
+					expect(m.covered, `${app} ${size.width}px`).toEqual([])
+					expect(m.frameTop, `${app} ${size.width}px: page starts below the banner`).toBeGreaterThanOrEqual(m.bannerBottom)
+					expect(m.frameBottom, `${app} ${size.width}px: and still ends inside the window`).toBeLessThanOrEqual(size.height)
+					if (!rail) {
+						expect(m.header).toBeGreaterThanOrEqual(m.bannerBottom)
+					}
+				}
+			}
+			// the plain announcement can be dismissed, the critical one stays and keeps its band
+			await page.setViewportSize({ width: 1440, height: 900 })
+			await page.goto('/index.php/apps/files/')
+			const banner = page.locator('#nxe-announcements .nxe-ann')
+			await expect(banner).toContainText('Coffee machine fixed')
+			await banner.getByRole('button', { name: 'Dismiss' }).click()
+			await expect(banner).toContainText('Maintenance tonight')
+			expect((await coveredByBanner(page)).covered).toEqual([])
+			// only a plain one: dismissed, the page moves back at once, without reloading
+			await api(admin, 'PUT', ADMIN, { values: { announcements: [
+				{ id: 'e2elayout3', title: 'Coffee machine fixed again', level: 'info' },
+			] } })
+			await page.goto('/index.php/apps/files/')
+			await expect(banner).toContainText('Coffee machine fixed again')
+			const frameTop = () => page.evaluate(() => document.querySelector('body > #content, body > #content-vue')!.getBoundingClientRect().top)
+			expect(await frameTop()).toBeGreaterThan(40)
+			await banner.getByRole('button', { name: 'Dismiss' }).click()
+			await expect(banner).toHaveCount(0)
+			await expect.poll(frameTop).toBeLessThan(rail ? 20 : 60)
+		} finally {
+			const rail = !(before.rail === '0' || before.rail === 'false')
+			// through the API, which reaches pages at once; occ only when the pages are gone (timeout)
+			const r = await api(admin, 'PUT', ADMIN, { values: { feature_rail: rail, announcements: JSON.parse(before.announcements) } }).catch(() => null)
+			if (r?.status !== 200) {
+				occ(instance, ['config:app:set', 'nxenhancer', 'announcements', '--value=' + before.announcements, '--type=array'])
+				occ(instance, ['config:app:set', 'nxenhancer', 'feature_rail', '--value=' + rail, '--type=boolean'])
+			}
+		}
+		// without announcements the page is back in its place
+		if (before.announcements === '[]') {
+			const { page } = await as('user')
+			await open(page, '/apps/files/')
+			const top = await page.evaluate(() => document.querySelector('body > #content, body > #content-vue')!.getBoundingClientRect().top)
+			expect(top).toBeLessThan(20)
+			await expect(page.locator('#header')).toHaveCSS('top', '0px')
+		}
+	})
+}
 
 test('a shared shortcut has a picture of its own, only its audience gets it, and it is deleted with it', async ({ adminPage: admin, as }) => {
 	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#e30613"/></svg>'

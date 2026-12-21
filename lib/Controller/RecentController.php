@@ -24,7 +24,8 @@ use OCP\IUserSession;
 /**
  * Recently opened pages of the signed-in person, across their devices. Entries are
  * merged here on the server, so two devices never overwrite each other's history.
- * Nothing is stored while the person has switched the feature off.
+ * Nothing is stored or shown while the feature is off, for the instance or for the person
+ * (`SettingsService::keepsRecent()`).
  */
 class RecentController extends OCSController {
 	public const MAX = 20;
@@ -57,10 +58,10 @@ class RecentController extends OCSController {
 		if ($uid === null) {
 			return new DataResponse([], Http::STATUS_UNAUTHORIZED);
 		}
-		$values = $this->settings->userValues($uid);
-		if (!$values['recent_sync']) {
+		if (!$this->settings->keepsRecent($uid)) {
 			return new DataResponse(['pages' => []]);
 		}
+		$values = $this->settings->userValues($uid);
 		$entry = ['path' => $path, 'title' => mb_substr(trim($title), 0, 120) ?: '…', 'app' => $app, 't' => $this->time->getTime(), 'device' => $device];
 		$list = array_values(array_filter((array)$values['recent_pages'], static fn (array $p): bool => ($p['path'] ?? '') !== $path));
 		array_unshift($list, $entry);
@@ -86,7 +87,6 @@ class RecentController extends OCSController {
 
 	/** @return list<array<string, mixed>> */
 	private function pages(string $uid): array {
-		$values = $this->settings->userValues($uid);
-		return $values['recent_sync'] ? array_values((array)$values['recent_pages']) : [];
+		return $this->settings->keepsRecent($uid) ? array_values((array)$this->settings->userValues($uid)['recent_pages']) : [];
 	}
 }

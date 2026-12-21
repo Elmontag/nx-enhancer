@@ -11,6 +11,7 @@ import { mountAnnouncements } from './features/announcements'
 import { mountAppTitle } from './features/appTitle'
 import { trackRecent } from './features/continuity/recent'
 import { mountDashboard } from './features/dashboard'
+import { emergencySwitch, localStore } from './features/emergency'
 import { mountFrameFit } from './features/frameFit'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
@@ -26,7 +27,6 @@ import { isEditable, waitFor } from '@/shared/dom'
 
 import './styles/index.scss'
 
-const OFF_KEY = 'nxenhancer.off'
 const root = document.documentElement
 
 /**
@@ -46,27 +46,9 @@ function off(reason?: unknown) {
 /**
  *
  */
-function emergencySwitch(): boolean {
-	// ?nxe=off switches the interface off in this browser, ?nxe=on back on
-	const p = new URLSearchParams(window.location.search).get('nxe')
-	try {
-		if (p === 'off') {
-			localStorage.setItem(OFF_KEY, '1')
-		} else if (p === 'on') {
-			localStorage.removeItem(OFF_KEY)
-		}
-		return localStorage.getItem(OFF_KEY) === '1'
-	} catch {
-		return false
-	}
-}
-
-/**
- *
- */
 async function boot() {
 	const state = readShellState()
-	if (!state || emergencySwitch() || !/^body-(user|settings)$/.test(document.body?.id ?? '')) {
+	if (!state || emergencySwitch(window.location.search, localStore(), state.canOptOut || state.user.isAdmin) || !/^body-(user|settings)$/.test(document.body?.id ?? '')) {
 		off()
 		return
 	}

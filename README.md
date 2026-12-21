@@ -43,7 +43,9 @@ administration decides which preferences people may change (“lock”).
 * Uploaded icons (administration only) are rebuilt from a list of allowed SVG elements
   (`lib/Service/SvgGuard.php`) or drawn anew as PNG, served with a policy that forbids
   everything, only to the people the shortcut is shared with, and deleted with it.
-* Emergency switch: append `?nxe=off` to any address (`?nxe=on` to undo).
+* Emergency switch: append `?nxe=off` to any address (`?nxe=on` to undo). It lasts in the
+  browser where people may switch the interface off for themselves, and for administrators;
+  otherwise it applies to that one page view.
 
 ## Compatibility
 

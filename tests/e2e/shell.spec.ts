@@ -91,16 +91,3 @@ test.describe('command palette', () => {
 		await expect(adminPage.locator('.nxe-pal__foot a[href*="/settings/apps"]')).toHaveCount(1)
 	})
 })
-
-test('emergency switch turns the interface off and on in this browser', async ({ userPage: page }) => {
-	await page.goto('/index.php/apps/files/?nxe=off')
-	await page.locator('#content, #content-vue').first().waitFor()
-	await page.waitForTimeout(1000)
-	await expect(page.locator('#nxe-rail')).toHaveCount(0)
-	await expect(page.locator('meta[name="nxenhancer-shell"]')).toHaveCount(0)
-	await page.goto('/index.php/apps/files/')
-	await page.waitForTimeout(1000)
-	await expect(page.locator('#nxe-rail')).toHaveCount(0)
-	await page.goto('/index.php/apps/files/?nxe=on')
-	await expect(page.locator('#nxe-rail')).toBeVisible()
-})

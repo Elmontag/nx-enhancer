@@ -4,6 +4,7 @@
  */
 
 import type { Page } from '@playwright/test'
+import type { Instance } from './env'
 
 import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
@@ -88,7 +89,10 @@ test('one page for everything: tiles, settings of the chosen one, addresses, the
 
 	// a module that is off hides its settings and says so on its tile
 	try {
+		// wait for the save of the click: arriving after the reset below, it would leave the module off
+		const saved = page.waitForResponse((r) => r.url().includes('/admin/config') && r.request().method() === 'PUT')
 		await page.locator('.nxe-detail').locator('input[type="checkbox"]').first().click({ force: true })
+		await saved
 		await expect(page.locator('.nxe-module', { hasText: 'Announcements' })).toContainText('Off')
 		await expect(page.getByRole('button', { name: 'New announcement' })).toHaveCount(0)
 	} finally {
@@ -152,11 +156,80 @@ test('"Also on the login page" decides whether visitors see the theme', async ({
 	}
 })
 
-test('a person can switch the interface off for themselves', async ({ userPage: page }) => {
-	await page.goto('/index.php/settings/user/theming')
-	const sw = page.locator('.nxe-setting', { hasText: 'Use the enhanced interface' }).locator('input[type="checkbox"]').first()
-	await expect(sw).toBeChecked()
+/** Whether people may switch the interface off for themselves on this instance (default: yes). */
+function allowsOptOut(instance: Instance): boolean {
 	try {
+		return !['0', 'false'].includes(occ(instance, ['config:app:get', 'nxenhancer', 'allow_optout']).trim())
+	} catch {
+		return true
+	}
+}
+function setOptOut(instance: Instance, on: boolean) {
+	occ(instance, ['config:app:set', 'nxenhancer', 'allow_optout', '--value=' + on, '--type=boolean'])
+}
+/** Sets the choice and waits until pages see it: Nextcloud caches app settings briefly. */
+async function useOptOut(instance: Instance, page: Page, on: boolean) {
+	setOptOut(instance, on)
+	await expect.poll(async () => {
+		// without ?nxe=on: a switch stored earlier stays until the shell itself decides
+		await page.goto('/index.php/apps/files/')
+		return page.evaluate(() => (window as unknown as { OCP: { InitialState: { loadState: (a: string, k: string) => { canOptOut: boolean } } } }).OCP.InitialState.loadState('nxenhancer', 'shell').canOptOut)
+	}, { timeout: 30_000 }).toBe(on)
+}
+
+test('emergency switch: lasting where people may switch off, one page view where they may not, lasting for administrators', async ({ instance, userPage: page, adminPage: admin }) => {
+	test.setTimeout(180_000)
+	// the instance's own choice is restored afterwards (a development cloud may have it off)
+	const before = allowsOptOut(instance)
+	const allow = (on: boolean) => useOptOut(instance, page, on)
+	const rail = (p: Page) => p.locator('#nxe-rail')
+	const plain = async (p: Page, path: string) => {
+		await p.goto('/index.php' + path)
+		await p.locator('#content, #content-vue').first().waitFor()
+		await p.waitForTimeout(1000)
+	}
+	try {
+		await allow(true)
+		await plain(page, '/apps/files/?nxe=off')
+		await expect(rail(page)).toHaveCount(0)
+		await expect(page.locator('meta[name="nxenhancer-shell"]')).toHaveCount(0)
+		await plain(page, '/apps/files/')
+		await expect(rail(page)).toHaveCount(0)
+
+		// forbidden now: the stored switch no longer counts, ?nxe=off only for this page view
+		await allow(false)
+		await plain(page, '/apps/files/')
+		await expect(rail(page)).toBeVisible()
+		await plain(page, '/apps/files/?nxe=off')
+		await expect(rail(page)).toHaveCount(0)
+		await plain(page, '/apps/files/')
+		await expect(rail(page)).toBeVisible()
+		expect(await page.evaluate(() => localStorage.getItem('nxenhancer.off'))).toBeNull()
+
+		// administrators keep a lasting way out
+		await plain(admin, '/apps/files/?nxe=off')
+		await expect(rail(admin)).toHaveCount(0)
+		await plain(admin, '/apps/files/')
+		await expect(rail(admin)).toHaveCount(0)
+		await plain(admin, '/apps/files/?nxe=on')
+		await expect(rail(admin)).toBeVisible()
+	} finally {
+		setOptOut(instance, before)
+		for (const p of [page, admin]) {
+			await p.goto('/index.php/apps/files/?nxe=on')
+		}
+	}
+	await open(page, '/apps/files/')
+})
+
+test('a person can switch the interface off for themselves', async ({ instance, userPage: page }) => {
+	test.setTimeout(120_000)
+	const before = allowsOptOut(instance)
+	try {
+		await useOptOut(instance, page, true)
+		await page.goto('/index.php/settings/user/theming')
+		const sw = page.locator('.nxe-setting', { hasText: 'Use the enhanced interface' }).locator('input[type="checkbox"]').first()
+		await expect(sw).toBeChecked()
 		await sw.click({ force: true })
 		await expect(page.locator('.nxe-save')).toContainText('Saved')
 		await page.goto('/index.php/apps/files/')
@@ -165,6 +238,7 @@ test('a person can switch the interface off for themselves', async ({ userPage: 
 		await expect(page.locator('meta[name="nxenhancer-shell"]')).toHaveCount(0)
 	} finally {
 		await api(page, 'PUT', 'apps/nxenhancer/api/v1/user/config', { values: { optout: false } })
+		setOptOut(instance, before)
 	}
 	await open(page, '/apps/files/')
 })
@@ -410,3 +484,59 @@ async function openSupplement(page: Page) {
 		await details.locator('summary').click()
 	}
 }
+
+test('locks hold against every way in: own API, reset, mixed requests, Nextcloud\'s preferences API, recent pages', async ({ adminPage: admin, userPage: user }) => {
+	test.setTimeout(240_000)
+	const ADMIN = 'apps/nxenhancer/api/v1/admin/config'
+	const USER = 'apps/nxenhancer/api/v1/user/config'
+	const PREFS = 'apps/provisioning_api/api/v1/config/users/nxenhancer/'
+	// for every default people inherit: the administrator's value and another one
+	const pairs: Record<string, [unknown, unknown]> = {
+		line_icons: [true, false],
+		media_continue: [true, false],
+		dashboard_hero: [true, false],
+		toasts_bottom: [true, false],
+		ui_density: ['comfortable', 'large'],
+		rail_names: ['hover', 'always'],
+		hero_edge: ['theme', 'hard'],
+		rail_shortcuts: [true, false],
+		recent_sync: [true, false],
+	}
+	await open(admin, '/apps/files/')
+	await open(user, '/apps/files/')
+	const before = (await api(admin, 'GET', ADMIN)).json.ocs.data.values as Record<string, unknown>
+	const restore = Object.fromEntries(['locked_keys', 'allow_optout', 'feature_continuity', ...Object.keys(pairs)].map((k) => [k, before[k]]))
+	const page = [{ path: '/apps/files/', title: 'Files', app: 'files', t: 1, device: 'desktop' }]
+	const effective = async (k: string) => (await api(user, 'GET', USER)).json.ocs.data.values[k]
+	try {
+		for (const [k, [mine, other]] of Object.entries(pairs)) {
+			expect((await api(user, 'PUT', USER, { values: { [k]: other } })).status, k + ' own choice first').toBe(200)
+			await api(admin, 'PUT', ADMIN, { values: { [k]: mine, locked_keys: [k] } })
+			expect((await api(user, 'PUT', USER, { values: { [k]: other } })).status, k).toBe(400)
+			expect((await api(user, 'PUT', USER, { values: { [k]: null } })).status, k + ' reset').toBe(400)
+			expect((await api(user, 'PUT', USER, { values: { rail_pinned: ['files'], [k]: other } })).status, k + ' mixed').toBe(400)
+			expect((await api(user, 'POST', PREFS + k, { configValue: String(other) })).status, k + ' preferences API').toBe(400)
+			expect(await effective(k), k + ' the administrator wins').toEqual(mine)
+			await api(admin, 'PUT', ADMIN, { values: { locked_keys: [] } })
+			await api(user, 'PUT', USER, { values: { [k]: null } })
+		}
+
+		await api(admin, 'PUT', ADMIN, { values: { allow_optout: false } })
+		expect((await api(user, 'PUT', USER, { values: { optout: true } })).status).toBe(400)
+		expect((await api(user, 'POST', PREFS + 'optout', { configValue: '1' })).status).toBe(400)
+
+		// recent pages: nothing is kept while remembering is locked off or the feature is off
+		await api(user, 'PUT', USER, { values: { recent_pages: [] } })
+		await api(admin, 'PUT', ADMIN, { values: { recent_sync: false, locked_keys: ['recent_sync'] } })
+		expect((await api(user, 'PUT', USER, { values: { recent_pages: page } })).status).toBe(400)
+		await api(admin, 'PUT', ADMIN, { values: { recent_sync: true, locked_keys: [], feature_continuity: false } })
+		expect((await api(user, 'PUT', USER, { values: { recent_pages: page } })).status).toBe(400)
+		const posted = await api(user, 'POST', 'apps/nxenhancer/api/v1/user/recent', { path: '/apps/files/', title: 'Files', app: 'files' })
+		expect(posted.json.ocs.data.pages).toEqual([])
+		expect(await effective('recent_pages')).toEqual([])
+	} finally {
+		await api(admin, 'PUT', ADMIN, { values: restore })
+		await api(user, 'PUT', USER, { values: { recent_pages: [] } })
+		await api(user, 'DELETE', USER)
+	}
+})

@@ -140,6 +140,11 @@ class SettingsService {
 			}
 			$clean[$s->key] = $value === null ? null : $this->validator->validate($s, $value);
 		}
+		// recent pages are only kept while remembering is on, for the instance and for the person;
+		// clearing them is always allowed
+		if (($clean['recent_pages'] ?? []) !== [] && !$this->keepsRecent($uid, $clean)) {
+			throw new InvalidSettingException('recent_pages', 'not writable');
+		}
 		foreach ($clean as $key => $value) {
 			if ($value === null) {
 				$this->userConfig->deleteUserConfig($uid, Application::APP_ID, $key);
@@ -148,6 +153,22 @@ class SettingsService {
 			$this->writeUser($uid, Schema::get($key), $value);
 		}
 		return $this->userValues($uid);
+	}
+
+	/**
+	 * Whether recently opened pages may be kept for this person.
+	 *
+	 * @param array<string, mixed> $patch values written in the same request, which count already
+	 */
+	public function keepsRecent(string $uid, array $patch = []): bool {
+		if (!$this->adminValue('feature_continuity')) {
+			return false;
+		}
+		if (!array_key_exists('recent_sync', $patch)) {
+			return $this->userValues($uid)['recent_sync'] === true;
+		}
+		// null resets the person's choice to the administrator's default
+		return ($patch['recent_sync'] ?? $this->readApp(Schema::get('recent_sync'))) === true;
 	}
 
 	public function resetUser(string $uid): void {

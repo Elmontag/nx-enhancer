@@ -81,7 +81,8 @@ class ServicesTest extends TestCase {
 		$gid = 'nxe-test-group-' . bin2hex(random_bytes(3));
 		$g = $groups->createGroup($gid);
 		try {
-			$s->setAdmin(['enabled_groups' => [$gid]], ['enabled_groups']);
+			// the instance may forbid opting out already; the snapshot restores its own choice
+			$s->setAdmin(['enabled_groups' => [$gid], 'allow_optout' => true], ['enabled_groups', 'allow_optout']);
 			self::assertTrue(!$access->isEnabledFor($u), 'not in group');
 			$g->addUser($u);
 			self::assertTrue($access->isEnabledFor($u), 'in group');

@@ -69,9 +69,34 @@ class SettingsServiceTest extends TestCase {
 
 	public function testOptOutOnlyWhenAllowed(): void {
 		$u = $this->tempUser()->getUID();
+		// the instance may forbid it already; the snapshot restores its own choice
+		$this->s->setAdmin(['allow_optout' => true], ['allow_optout']);
 		$this->s->setUser($u, ['optout' => true]);
 		$this->s->setAdmin(['allow_optout' => false], ['allow_optout']);
 		self::assertThrows(InvalidSettingException::class, fn () => $this->s->setUser($u, ['optout' => false]));
+	}
+
+	public function testRecentPagesOnlyWhileRemembering(): void {
+		$u = $this->tempUser()->getUID();
+		$page = [['path' => '/apps/files/', 'title' => 'Files', 'app' => 'files', 't' => 1, 'device' => 'desktop']];
+		$this->s->setAdmin(['feature_continuity' => true, 'recent_sync' => true, 'locked_keys' => []], ['feature_continuity', 'recent_sync', 'locked_keys']);
+		$this->s->setUser($u, ['recent_pages' => $page]);
+		self::assertSame($page, $this->s->userValues($u)['recent_pages']);
+		// switched off by the person, also within the same request
+		self::assertThrows(InvalidSettingException::class, fn () => $this->s->setUser($u, ['recent_sync' => false, 'recent_pages' => $page]));
+		$this->s->setUser($u, ['recent_sync' => false]);
+		self::assertThrows(InvalidSettingException::class, fn () => $this->s->setUser($u, ['recent_pages' => $page]));
+		$this->s->setUser($u, ['recent_sync' => true, 'recent_pages' => $page]);
+		// locked off by the administration: the person's own choice no longer counts
+		$this->s->setAdmin(['recent_sync' => false, 'locked_keys' => ['recent_sync']], ['recent_sync', 'locked_keys']);
+		self::assertTrue(!$this->s->keepsRecent($u));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->s->setUser($u, ['recent_pages' => $page]));
+		// the feature off for everyone
+		$this->s->setAdmin(['recent_sync' => true, 'locked_keys' => [], 'feature_continuity' => false], ['recent_sync', 'locked_keys', 'feature_continuity']);
+		self::assertThrows(InvalidSettingException::class, fn () => $this->s->setUser($u, ['recent_pages' => $page]));
+		// clearing always works
+		$this->s->setUser($u, ['recent_pages' => []]);
+		self::assertSame([], $this->s->userValues($u)['recent_pages']);
 	}
 
 	public function testResetRemovesOnlyOwnValues(): void {

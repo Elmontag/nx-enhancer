@@ -4,6 +4,21 @@
 -->
 # Changelog
 
+## 1.4.4 – 2026-12-21
+
+### Fixed
+
+* Announcements no longer cover parts of Nextcloud: the page moves down below the banner for
+  as long as it shows, and back once a dismissible one is closed. This applies with the app
+  bar (the start page lay partly under the banner) and without it (the banner lay over the
+  Nextcloud header).
+* Where people may not switch the enhanced interface off for themselves, the emergency
+  switch `?nxe=off` now only applies to the one page view instead of lasting in the browser.
+  Administrators keep the lasting way out.
+* Continuing on other devices keeps nothing while it is off: with the feature switched off or
+  remembering locked off by the administration, recently opened pages were still accepted
+  when sent to the server directly.
+
 ## 1.4.3 – 2026-12-21
 
 ### Fixed
