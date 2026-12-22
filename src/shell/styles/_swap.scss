@@ -16,7 +16,9 @@
 	@view-transition { navigation: auto; }
 
 	#{$on}::view-transition { pointer-events: none; }
-	#{$rail} #header { view-transition-name: nxe-rail; }
+	// The name makes the bar a picture of its own, in which backdrop-filter sees nothing of the page:
+	// while a menu of the bar is open it goes without, or the page would show through unblurred
+	#{$rail} #header:not(:has(.header-menu--opened, .nxe-menu)) { view-transition-name: nxe-rail; }
 
 	// The new page lies ready below, the old one goes: after 900 ms at the latest …
 	#{$on}::view-transition-new(root),
