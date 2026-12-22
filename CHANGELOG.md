@@ -4,6 +4,13 @@
 -->
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+* Files on phones: the "New" button lay behind the app bar and could not be reached. It now
+  floats above the bar (and above the mini player) at a size for a thumb.
+
 ## 1.5.0 – 2026-12-21
 
 ### Added

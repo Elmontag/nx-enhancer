@@ -127,3 +127,40 @@ test.describe('phone navigation', () => {
 		})
 	}
 })
+
+// Files pins "New" to the corner of the window on phones, where the app bar is
+test.describe('"New" in Files on a phone', () => {
+	for (const strip of [false, true]) {
+		test(`can be reached above the bar${strip ? ' and the mini player' : ''}`, async ({ userPage: page }) => {
+			await page.setViewportSize({ width: 390, height: 844 })
+			await page.goto('/apps/files/files')
+			await page.locator('#nxe-rail').waitFor()
+			await page.locator('.files-list__row').first().waitFor()
+			if (strip) {
+				await page.evaluate(() => document.documentElement.classList.add('nxe-has-strip'))
+			}
+			const button = page.locator('.files-list__header-upload-button--narrow .action-item__menutoggle')
+			await button.waitFor()
+			const box = (await button.boundingBox())!
+			const bar = (await page.locator('#header').boundingBox())!
+			expect(box.width).toBeGreaterThanOrEqual(48)
+			expect(box.height).toBeGreaterThanOrEqual(48)
+			expect(bar.y - (box.y + box.height)).toBeGreaterThanOrEqual(strip ? 76 : 12)
+
+			// the last row can be scrolled clear of it
+			await page.locator('.files-list').evaluate((e) => e.scrollTo(0, e.scrollHeight))
+			await expect.poll(async () => {
+				const rows = await page.locator('.files-list__row').all()
+				const last = await rows.at(-1)!.boundingBox()
+				return last ? last.y + last.height : Infinity
+			}).toBeLessThanOrEqual(box.y)
+
+			// a real click: fails when anything lies above the button
+			await button.click()
+			const entry = page.getByRole('menuitem', { name: /New folder|Neuer Ordner/ })
+			await expect(entry).toBeVisible()
+			const last = (await page.getByRole('menuitem').last().boundingBox())!
+			expect(last.y + last.height).toBeLessThanOrEqual(bar.y)
+		})
+	}
+})
