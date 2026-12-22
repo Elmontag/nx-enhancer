@@ -63,13 +63,15 @@ test.describe('app rail', () => {
 
 test.describe('command palette', () => {
 	test('opens with Ctrl+K, finds apps and closes with Escape', async ({ userPage: page }) => {
-		await open(page, '/apps/files/')
+		await open(page, '/apps/dashboard/')
 		await page.keyboard.press('Control+k')
 		const pal = page.locator('dialog#nxe-palette')
 		await expect(pal).toBeVisible()
 		await expect(page.locator('.nxe-pal__input')).toBeFocused()
 		await page.keyboard.type('dash')
 		await expect(pal.locator('.nxe-tile[data-app="dashboard"]')).toBeVisible()
+		const box = await pal.locator('.nxe-tile[data-app="dashboard"] .nxe-tile__box').boundingBox()
+		expect(box!.height, 'the box of an icon is square').toBe(box!.width)
 		await page.keyboard.press('Escape')
 		await expect(pal).toBeHidden()
 	})

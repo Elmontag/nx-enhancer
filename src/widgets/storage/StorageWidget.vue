@@ -38,7 +38,7 @@ const { data, loading, error, reload } = useLoader<Data>(async () => {
 	const used = Number(me?.quota?.used ?? 0)
 	const quota = Number(me?.quota?.quota ?? -3)
 	return { used, total: quota > 0 ? quota : 0, parts: parts.filter((p) => p.size > 0) }
-}, 10 * 60 * 1000)
+}, 10 * 60 * 1000, 'storage')
 
 const top = computed(() => (data.value?.parts ?? []).slice(0, 4))
 const others = computed(() => (data.value?.parts ?? []).slice(4).reduce((s, p) => s + p.size, 0))

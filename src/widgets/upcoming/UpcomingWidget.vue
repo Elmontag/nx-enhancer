@@ -32,7 +32,7 @@ const { data, loading, error, reload } = useLoader<CalEvent[]>(async () => {
 		}
 	}
 	return list.slice(0, LIMIT)
-}, 5 * 60 * 1000)
+}, 5 * 60 * 1000, 'upcoming')
 watch(hiddenCalendars, () => reload())
 
 /**

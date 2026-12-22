@@ -20,6 +20,9 @@ $soft: ':has(meta[name="theme-edge"][content="soft"])';
 #{$on} { --theme-rail-w: 0px; }
 #{$rail} { @media (min-width: 641px) { --theme-rail-w: var(--nxe-rail-w); } }
 #{$on} body {
+	// the scene lies at z-index -1. Some apps (Tasks) take away the fixed position Nextcloud gives
+	// the body; without a stacking context of its own its color would then cover the scene
+	isolation: isolate;
 	--nxe-edge: var(--theme-edge, 1);
 	--nxe-hard: calc(var(--nxe-edge) * 100%);
 	--nxe-head-ink: var(--theme-hero-text, var(--color-main-text));

@@ -62,6 +62,8 @@
 		background: var(--nxe-dot);
 	}
 	&:focus-visible { outline: 2px solid var(--nxe-ink) !important; outline-offset: 1px; }
+	// while the name is open it speaks for the item: no mark, badge or dot next to or below it
+	&.is-named::before, &.is-named > :is(.nxe-badge, .nxe-dot, .nxe-rail__shared) { opacity: 0 !important; }
 }
 .nxe-rail__sep {
 	flex: none;
@@ -163,6 +165,8 @@
 	cursor: pointer;
 	transition: max-width 200ms ease-out;
 	&.is-open { max-width: 280px; z-index: 11; }
+	// the active app keeps its mark, inside the name
+	&.is-active::before { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--nxe-dot); }
 	&__i { flex: none; display: grid; place-items: center; width: var(--nxe-pill); height: 100%; }
 	&__t { padding-inline-end: 17px; overflow: hidden; text-overflow: ellipsis; }
 	&__n { flex: none; min-width: 20px; margin-inline: -5px 12px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--color-primary-element); color: var(--color-primary-element-text); font-size: 12px; line-height: 20px; text-align: center; }

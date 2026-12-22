@@ -66,6 +66,7 @@ watch(bar, (b) => {
 	}
 })
 let stopTyping = () => {}
+let rest: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
 	if (root.value) {
 		sizer.observe(root.value)
@@ -79,6 +80,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
 	sizer.disconnect()
 	stopTyping()
+	clearTimeout(rest)
 })
 const menu = ref<{ label: string, items: MenuItem[], x: number, y: number, focus: string } | null>(null)
 
@@ -217,6 +219,29 @@ function onShortcut(e: MouseEvent, sc: Shortcut) {
 interface Pill { key: string, name: string, count: number, top: number, left: number, size: number, open: boolean, app?: RailApp, sc?: Shortcut, el: HTMLElement }
 const FOLD_MS = 220
 const pills = ref<Pill[]>([])
+// Designs may let the mark of the active app travel to the item in use (is-pointed) and must not
+// draw it below an open name (is-named). Between two items the last one counts, so nothing
+// jumps back while the pointer moves along the bar.
+const REST_MS = 220
+const pointed = ref('')
+const isNamed = (key: string) => pills.value.some((p) => p.key === key && p.open)
+/**
+ * The pointer reached an item.
+ *
+ * @param e pointer event
+ * @param key key of the item
+ */
+function point(e: PointerEvent, key: string) {
+	if (e.pointerType === 'mouse') {
+		clearTimeout(rest)
+		pointed.value = key
+	}
+}
+/** The pointer left the bar for good. */
+function unpoint() {
+	clearTimeout(rest)
+	rest = setTimeout(() => { pointed.value = '' }, REST_MS)
+}
 const tip = (name: string) => props.names === 'hover' ? undefined : name
 
 /**
@@ -319,20 +344,22 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 		ref="root"
 		class="nxe-rail"
 		:aria-label="t('Apps')"
+		@pointerenter="pointed && point($event, pointed)"
+		@pointerleave="unpoint"
 		@keydown="onKey">
 		<div class="nxe-rail__list">
 			<a
 				v-for="(app, i) in shownApps"
 				:key="app.id"
 				class="nxe-rail__item"
-				:class="{ 'is-active': app.id === store.state.active }"
+				:class="{ 'is-active': app.id === store.state.active, 'is-pointed': pointed === 'app:' + app.id, 'is-named': isNamed('app:' + app.id) }"
 				:href="app.href"
 				:data-index="i"
 				:data-focus="'app:' + app.id"
 				:aria-current="app.id === store.state.active ? 'page' : undefined"
 				:aria-label="label(app)"
 				:title="tip(app.name)"
-				@pointerenter="unfold($event, 'app:' + app.id, app.name, { app })"
+				@pointerenter="point($event, 'app:' + app.id), unfold($event, 'app:' + app.id, app.name, { app })"
 				@pointerleave="leave($event, 'app:' + app.id)"
 				@focus="unfold($event, 'app:' + app.id, app.name, { app })"
 				@blur="fold('app:' + app.id)"
@@ -350,13 +377,14 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 					v-for="sc in shortcuts!.all.value"
 					:key="sc.id"
 					class="nxe-rail__item nxe-rail__shortcut"
+					:class="{ 'is-pointed': pointed === 'sc:' + sc.id, 'is-named': isNamed('sc:' + sc.id) }"
 					:href="sc.url"
 					:data-focus="'sc:' + sc.id"
 					:target="shortcuts!.external(sc) ? '_blank' : undefined"
 					:rel="shortcuts!.external(sc) ? 'noopener noreferrer' : undefined"
 					:aria-label="sc.title + (sc.shared ? ' – ' + t('shared') : '')"
 					:title="tip(sc.title)"
-					@pointerenter="unfold($event, 'sc:' + sc.id, sc.title, { sc })"
+					@pointerenter="point($event, 'sc:' + sc.id), unfold($event, 'sc:' + sc.id, sc.title, { sc })"
 					@pointerleave="leave($event, 'sc:' + sc.id)"
 					@focus="unfold($event, 'sc:' + sc.id, sc.title, { sc })"
 					@blur="fold('sc:' + sc.id)"
@@ -393,6 +421,7 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 			v-else
 			type="button"
 			class="nxe-rail__item nxe-rail__all"
+			:class="{ 'is-named': isNamed('all') }"
 			:aria-label="t('All apps and search ({shortcut})', { shortcut })"
 			:title="tip(t('All apps and search ({shortcut})', { shortcut }))"
 			aria-haspopup="dialog"
@@ -414,7 +443,7 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 			v-for="p in pills"
 			:key="p.key"
 			class="nxe-pill"
-			:class="{ 'is-open': p.open }"
+			:class="{ 'is-open': p.open, 'is-active': !!p.app && p.app.id === store.state.active }"
 			:type="p.app || p.sc ? undefined : 'button'"
 			:href="p.app?.href ?? p.sc?.url"
 			:target="p.sc && shortcuts!.external(p.sc) ? '_blank' : undefined"

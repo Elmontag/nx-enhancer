@@ -15,7 +15,7 @@ import { useLoader } from '../common/useLoader'
 import { n, t } from '@/shared/l10n'
 
 /** The latest notes, from the Notes app's own dashboard items. */
-const { data, loading, error, reload } = useLoader<WidgetItem[]>(() => widgetItems('notes', 4), 10 * 60 * 1000)
+const { data, loading, error, reload } = useLoader<WidgetItem[]>(() => widgetItems('notes', 4), 10 * 60 * 1000, 'notes')
 </script>
 
 <template>

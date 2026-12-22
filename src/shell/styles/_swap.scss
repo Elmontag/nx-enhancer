@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Changing apps loads a new page, and the bar and the app are only built by scripts after that.
+// Browsers with cross-document view transitions keep the old picture until the new one has
+// something to show; the others change pages as before. Only opacity moves, and clicks reach the
+// new page all the time.
+@use 'base' as *;
+
+// Two ways out that must not restart each other: the time limit fades opacity, arriving content
+// fades by filter. With one property the old page would flash up again when content comes late.
+@keyframes nxe-swap-limit { to { opacity: 0; } }
+@keyframes nxe-swap-leave { to { filter: opacity(0); } }
+
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition { navigation: auto; }
+
+	#{$on}::view-transition { pointer-events: none; }
+	#{$rail} #header { view-transition-name: nxe-rail; }
+
+	// The new page lies ready below, the old one goes: after 900 ms at the latest …
+	#{$on}::view-transition-new(root),
+	#{$on}::view-transition-new(nxe-rail),
+	#{$on}::view-transition-group(nxe-rail) { animation: none; }
+	#{$on}::view-transition-new(root),
+	#{$on}::view-transition-new(nxe-rail),
+	#{$on}::view-transition-old(root),
+	#{$on}::view-transition-old(nxe-rail) { mix-blend-mode: normal; }
+	#{$on}::view-transition-old(root) { z-index: 1; animation: nxe-swap-limit 120ms linear 900ms both; }
+	// The bar is the last to be built and looks the same on every page
+	#{$on}::view-transition-old(nxe-rail) { z-index: 1; animation: nxe-swap-limit 120ms linear 4s both; }
+
+	// … or as soon as its content is there (the first animation keeps running unchanged)
+	// @nc-compat 34-35: #app-content-vue does not count, the server already sends it empty
+	#{$on}:has(.app-content, #app-content, #app-dashboard .panels[data-nxe-cols], #body-public)::view-transition-old(root) {
+		animation: nxe-swap-limit 120ms linear 900ms both, nxe-swap-leave 160ms ease-out both;
+	}
+	#{$on}:has(#nxe-rail)::view-transition-old(nxe-rail) { animation: nxe-swap-limit 120ms linear 4s both, nxe-swap-leave 120ms ease-out both; }
+}

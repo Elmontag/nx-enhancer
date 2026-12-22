@@ -7,7 +7,7 @@ import type { Component } from 'vue'
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import { CalendarPlus, ListTodo, NotebookPen, SquareKanban } from 'lucide-vue-next'
+import { CalendarPlus, CornerDownLeft, ListTodo, NotebookPen, SquareKanban } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -42,6 +42,9 @@ const current = computed(() => kinds.value.find((k) => k.id === kind.value) ?? k
 const text = ref('')
 const busy = ref(false)
 const field = ref<HTMLInputElement | null>(null)
+// The frame belongs to the whole entry. Designs give every text field one of its own; a style on
+// the element is the only thing that wins over all of them, own designs included
+const BARE = { background: 'transparent !important', boxShadow: 'none !important', border: '0 !important', outline: '0 !important' }
 const status = ref<{ ok: boolean, text: string, href?: string } | null>(null)
 const parsed = computed(() => parseCapture(text.value))
 const when = computed(() => {
@@ -147,12 +150,21 @@ async function submit() {
 				ref="field"
 				v-model="text"
 				class="nxe-cap__in"
+				:style="BARE"
 				maxlength="500"
 				autocomplete="off"
 				:disabled="busy"
 				:placeholder="current.placeholder"
 				aria-describedby="nxe-capture-hint">
-			<kbd aria-hidden="true">{{ t('Enter') }}</kbd>
+			<button
+				v-if="text.trim()"
+				type="submit"
+				class="nxe-cap__go"
+				:disabled="busy"
+				:aria-label="t('Save')"
+				:title="t('Save') + ' (' + t('Enter') + ')'">
+				<CornerDownLeft :size="16" aria-hidden="true" />
+			</button>
 		</div>
 		<p id="nxe-capture-hint" class="nxe-cap__hint" aria-live="polite">
 			<template v-if="status">

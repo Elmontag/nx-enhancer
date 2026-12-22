@@ -13,6 +13,7 @@ import { trackRecent } from './features/continuity/recent'
 import { mountDashboard } from './features/dashboard'
 import { emergencySwitch, localStore } from './features/emergency'
 import { mountFrameFit } from './features/frameFit'
+import { mountGlide } from './features/glide'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
 import { watchLogout } from './features/logout'
@@ -64,6 +65,7 @@ async function boot() {
 		useOwnManifest()
 	}
 
+	mountGlide()
 	watchLogout(() => {
 		if (f.media) {
 			stopAllMedia()

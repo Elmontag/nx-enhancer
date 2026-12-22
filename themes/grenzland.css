@@ -44,217 +44,8 @@
   --theme-logo-mono: 0;
 }
 
-/* ---------- Rückfall für Seiten ohne data-theme-Attribute (NC 34: Login, Freigaben) ---------- */
-:root:root {
-  /* Hintergrund je Modus; was davon gilt, entscheidet background_rules() */
-  --theme-scene: var(--theme-scene-day);
-  --theme-ground-soft: #f9f8f3;
-  --theme-ground-hard: #eae7de;
-  --theme-ground-plain: #efede5;
-  --theme-ink: #1c1e18;
-  --theme-hero-ink: #1c1e18;
-  --theme-hero-plain: #e3dfd4;
-  --theme-accent: #6e5c30;
-  --theme-invert: invert(100%);
-
-  /* Flächen: Inhalt hell, Rahmen und Seitenleiste eine Stufe zurück, deckend statt Milchglas */
-  --color-main-background: #f9f8f3;
-  --color-main-background-rgb: 249, 248, 243;
-  --color-main-background-translucent: rgba(var(--color-main-background-rgb), .97);
-  --color-main-background-blur: #efeee5;
-  --filter-background-blur: none;
-  --color-background-hover: #e6e6da;
-  --color-background-dark: #dfdfd2;
-  --color-background-darker: #d3d4c4;
-  --theme-chrome: #efeee5;
-  --theme-hairline: rgba(28, 30, 24, .08);
-
-  /* Text */
-  --color-main-text: #1c1e18;
-  --color-text-maxcontrast: #5d6152;
-  --color-text-maxcontrast-default: #5d6152;
-  --color-text-maxcontrast-background-blur: #5d6152;
-
-  /* Linien */
-  --color-border: #e1e1d5;
-  --color-border-dark: #c6c8b7;
-  --color-border-maxcontrast: #82877a;
-  --color-scrollbar: #c6c8b7 transparent;
-
-  /* Primärfarbe: alle Ableitungen, die Nextcloud sonst selbst berechnet */
-  --color-primary: #6e5c30;
-  --color-primary-hover: #5e4e28;
-  --color-primary-text: #ffffff;
-  /* Primär-hell neutral: Zweitknöpfe, Segmente, Formularzeilen; getönt als --theme-accent-soft */
-  --theme-accent-soft: #f0ecdc;
-  --theme-accent-soft-text: #4f421f;
-  --color-primary-light: #e6e6da;
-  --color-primary-light-hover: #dfdfd2;
-  --color-primary-light-text: #1c1e18;
-  --color-primary-element: #6e5c30;
-  --color-primary-element-hover: #5e4e28;
-  --color-primary-element-text: #ffffff;
-  --color-primary-element-text-dark: #ffffff;
-  --color-primary-element-light: #e6e6da;
-  --color-primary-element-light-hover: #dfdfd2;
-  --color-primary-element-light-text: #1c1e18;
-  --gradient-primary-background: linear-gradient(40deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
-  --primary-invert-if-bright: no;
-  --primary-invert-if-dark: invert(100%);
-
-  /* Sekundär und Status */
-  --theme-secondary: #4a6640;
-  --theme-icon: #5d6152;
-  --theme-check: #c6c8b7;
-  --theme-tile: #e6e6da;
-  --theme-appicon-filter: invert(100%) brightness(.35);
-  --color-favorite: #8a6d2a;
-  --color-element-error: #a5493a;
-  --color-error: #ede0d9;
-  --color-error-hover: #e7d2ca;
-  --color-error-rgb: 237, 224, 217;
-  --color-error-text: #a5493a;
-  --color-border-error: #a5493a;
-  --color-element-warning: #86671b;
-  --color-warning: #e9e4d5;
-  --color-warning-hover: #e0d8c3;
-  --color-warning-rgb: 233, 228, 213;
-  --color-warning-text: #7e611b;
-  --color-border-warning: #86671b;
-  --color-element-success: #46713f;
-  --color-success: #e0e5da;
-  --color-success-hover: #d2dacb;
-  --color-success-rgb: 224, 229, 218;
-  --color-success-text: #446e3d;
-  --color-border-success: #46713f;
-  --color-text-error: #a5493a;
-  --color-text-success: #46713f;
-
-  /* Logo ohne Oberflächen-Schicht: einfarbig (logo_mono) oder, im hellen Modus, mit feiner Kontur für helle Logos */
-  --theme-logo-filter: drop-shadow(0 0 .5px rgba(0, 0, 0, .7)) drop-shadow(0 0 1px rgba(0, 0, 0, .45));
-
-  /* Formularfelder: gefüllte Fläche, ruhiger Ring, Fokus in der Primärfarbe */
-  --theme-field-bg: color-mix(in srgb, var(--color-main-text) 4%, var(--color-main-background));
-  --theme-field-ring: color-mix(in srgb, var(--color-border-maxcontrast) 55%, transparent);
-  --theme-field-ring-hover: var(--color-border-maxcontrast);
-  --theme-field-focus: var(--color-primary-element);
-  --border-width-input: 1px;
-  --border-width-input-focused: 1px;
-
-  /* Form: etwas weichere Ecken, eigene Schrift */
-  --border-radius-element: 10px;
-  --border-radius-container: 14px;
-  --border-radius-container-large: 18px;
-  --body-container-radius: 18px;
-  --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:root {
-    /* Hintergrund je Modus; was davon gilt, entscheidet background_rules() */
-    --theme-scene: var(--theme-scene-night);
-    --theme-ground-soft: #191b16;
-    --theme-ground-hard: #2b2a1f;
-    --theme-ground-plain: #25251c;
-    --theme-ink: #e6e2cf;
-    --theme-hero-ink: #e6e2cf;
-    --theme-hero-plain: #343123;
-    --theme-accent: #c0a767;
-    --theme-invert: no;
-
-    /* Flächen: Inhalt hell, Rahmen und Seitenleiste eine Stufe zurück, deckend statt Milchglas */
-    --color-main-background: #191b16;
-    --color-main-background-rgb: 25, 27, 22;
-    --color-main-background-translucent: rgba(var(--color-main-background-rgb), .97);
-    --color-main-background-blur: #121410;
-    --filter-background-blur: none;
-    --color-background-hover: #24271f;
-    --color-background-dark: #2a2d24;
-    --color-background-darker: #33362c;
-    --theme-chrome: #121410;
-    --theme-hairline: rgba(230, 226, 207, .07);
-
-    /* Text */
-    --color-main-text: #e6e2cf;
-    --color-text-maxcontrast: #a5a790;
-    --color-text-maxcontrast-default: #a5a790;
-    --color-text-maxcontrast-background-blur: #a5a790;
-
-    /* Linien */
-    --color-border: #2a2d24;
-    --color-border-dark: #3a3e33;
-    --color-border-maxcontrast: #6f7364;
-    --color-scrollbar: #3a3e33 transparent;
-
-    /* Primärfarbe: alle Ableitungen, die Nextcloud sonst selbst berechnet */
-    --color-primary: #806c3a;
-    --color-primary-hover: #8d7843;
-    --color-primary-text: #ffffff;
-    /* Primär-hell neutral: Zweitknöpfe, Segmente, Formularzeilen; getönt als --theme-accent-soft */
-    --theme-accent-soft: #2c2f20;
-    --theme-accent-soft-text: #cdb47a;
-    --color-primary-light: #24271f;
-    --color-primary-light-hover: #2a2d24;
-    --color-primary-light-text: #e6e2cf;
-    --color-primary-element: #806c3a;
-    --color-primary-element-hover: #8d7843;
-    --color-primary-element-text: #ffffff;
-    --color-primary-element-text-dark: #ffffff;
-    --color-primary-element-light: #24271f;
-    --color-primary-element-light-hover: #2a2d24;
-    --color-primary-element-light-text: #e6e2cf;
-    --gradient-primary-background: linear-gradient(40deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
-    --primary-invert-if-bright: no;
-    --primary-invert-if-dark: invert(100%);
-
-    /* Sekundär und Status */
-    --theme-secondary: #a3b88f;
-    --theme-icon: #b9b99c;
-    --theme-check: #3a3e33;
-    --theme-tile: #24271f;
-    --theme-appicon-filter: none;
-    --color-favorite: #cdb47a;
-    --color-element-error: #cf7d65;
-    --color-error: #3a2d24;
-    --color-error-hover: #4c362c;
-    --color-error-rgb: 58, 45, 36;
-    --color-error-text: #d1856d;
-    --color-border-error: #cf7d65;
-    --color-element-warning: #c9a24a;
-    --color-warning: #39331f;
-    --color-warning-hover: #4a4125;
-    --color-warning-rgb: 57, 51, 31;
-    --color-warning-text: #c9a24a;
-    --color-border-warning: #c9a24a;
-    --color-element-success: #8aa673;
-    --color-success: #2d3427;
-    --color-success-hover: #394230;
-    --color-success-rgb: 45, 52, 39;
-    --color-success-text: #8aa673;
-    --color-border-success: #8aa673;
-    --color-text-error: #cf7d65;
-    --color-text-success: #8aa673;
-
-    /* Logo ohne Oberflächen-Schicht: einfarbig (logo_mono) oder, im hellen Modus, mit feiner Kontur für helle Logos */
-    --theme-logo-filter: none;
-
-    /* Formularfelder: gefüllte Fläche, ruhiger Ring, Fokus in der Primärfarbe */
-    --theme-field-bg: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background));
-    --theme-field-ring: color-mix(in srgb, var(--color-border-maxcontrast) 55%, transparent);
-    --theme-field-ring-hover: var(--color-border-maxcontrast);
-    --theme-field-focus: var(--color-primary-element);
-    --border-width-input: 1px;
-    --border-width-input-focused: 1px;
-
-    /* Form: etwas weichere Ecken, eigene Schrift */
-    --border-radius-element: 10px;
-    --border-radius-container: 14px;
-    --border-radius-container-large: 18px;
-    --body-container-radius: 18px;
-    --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  }
-}
-
-/* ---------- Hell (Theme "Standard" und "Hell") ---------- */
+/* ---------- Hell. :root gilt für Seiten ohne data-theme-Attribute (NC 34: Login, Freigaben) ---------- */
+:root:root,
 [data-theme-default][data-theme-default],
 [data-theme-light][data-theme-light] {
   /* Hintergrund je Modus; was davon gilt, entscheidet background_rules() */
@@ -358,6 +149,114 @@
   --border-radius-container-large: 18px;
   --body-container-radius: 18px;
   --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ---------- Dunkel über "Systemeinstellung" bei dunklem OS ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:root,
+  [data-theme-default][data-theme-default] {
+    /* Hintergrund je Modus; was davon gilt, entscheidet background_rules() */
+    --theme-scene: var(--theme-scene-night);
+    --theme-ground-soft: #191b16;
+    --theme-ground-hard: #2b2a1f;
+    --theme-ground-plain: #25251c;
+    --theme-ink: #e6e2cf;
+    --theme-hero-ink: #e6e2cf;
+    --theme-hero-plain: #343123;
+    --theme-accent: #c0a767;
+    --theme-invert: no;
+
+    /* Flächen: Inhalt hell, Rahmen und Seitenleiste eine Stufe zurück, deckend statt Milchglas */
+    --color-main-background: #191b16;
+    --color-main-background-rgb: 25, 27, 22;
+    --color-main-background-translucent: rgba(var(--color-main-background-rgb), .97);
+    --color-main-background-blur: #121410;
+    --filter-background-blur: none;
+    --color-background-hover: #24271f;
+    --color-background-dark: #2a2d24;
+    --color-background-darker: #33362c;
+    --theme-chrome: #121410;
+    --theme-hairline: rgba(230, 226, 207, .07);
+
+    /* Text */
+    --color-main-text: #e6e2cf;
+    --color-text-maxcontrast: #a5a790;
+    --color-text-maxcontrast-default: #a5a790;
+    --color-text-maxcontrast-background-blur: #a5a790;
+
+    /* Linien */
+    --color-border: #2a2d24;
+    --color-border-dark: #3a3e33;
+    --color-border-maxcontrast: #6f7364;
+    --color-scrollbar: #3a3e33 transparent;
+
+    /* Primärfarbe: alle Ableitungen, die Nextcloud sonst selbst berechnet */
+    --color-primary: #806c3a;
+    --color-primary-hover: #8d7843;
+    --color-primary-text: #ffffff;
+    /* Primär-hell neutral: Zweitknöpfe, Segmente, Formularzeilen; getönt als --theme-accent-soft */
+    --theme-accent-soft: #2c2f20;
+    --theme-accent-soft-text: #cdb47a;
+    --color-primary-light: #24271f;
+    --color-primary-light-hover: #2a2d24;
+    --color-primary-light-text: #e6e2cf;
+    --color-primary-element: #806c3a;
+    --color-primary-element-hover: #8d7843;
+    --color-primary-element-text: #ffffff;
+    --color-primary-element-text-dark: #ffffff;
+    --color-primary-element-light: #24271f;
+    --color-primary-element-light-hover: #2a2d24;
+    --color-primary-element-light-text: #e6e2cf;
+    --gradient-primary-background: linear-gradient(40deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+    --primary-invert-if-bright: no;
+    --primary-invert-if-dark: invert(100%);
+
+    /* Sekundär und Status */
+    --theme-secondary: #a3b88f;
+    --theme-icon: #b9b99c;
+    --theme-check: #3a3e33;
+    --theme-tile: #24271f;
+    --theme-appicon-filter: none;
+    --color-favorite: #cdb47a;
+    --color-element-error: #cf7d65;
+    --color-error: #3a2d24;
+    --color-error-hover: #4c362c;
+    --color-error-rgb: 58, 45, 36;
+    --color-error-text: #d1856d;
+    --color-border-error: #cf7d65;
+    --color-element-warning: #c9a24a;
+    --color-warning: #39331f;
+    --color-warning-hover: #4a4125;
+    --color-warning-rgb: 57, 51, 31;
+    --color-warning-text: #c9a24a;
+    --color-border-warning: #c9a24a;
+    --color-element-success: #8aa673;
+    --color-success: #2d3427;
+    --color-success-hover: #394230;
+    --color-success-rgb: 45, 52, 39;
+    --color-success-text: #8aa673;
+    --color-border-success: #8aa673;
+    --color-text-error: #cf7d65;
+    --color-text-success: #8aa673;
+
+    /* Logo ohne Oberflächen-Schicht: einfarbig (logo_mono) oder, im hellen Modus, mit feiner Kontur für helle Logos */
+    --theme-logo-filter: none;
+
+    /* Formularfelder: gefüllte Fläche, ruhiger Ring, Fokus in der Primärfarbe */
+    --theme-field-bg: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background));
+    --theme-field-ring: color-mix(in srgb, var(--color-border-maxcontrast) 55%, transparent);
+    --theme-field-ring-hover: var(--color-border-maxcontrast);
+    --theme-field-focus: var(--color-primary-element);
+    --border-width-input: 1px;
+    --border-width-input-focused: 1px;
+
+    /* Form: etwas weichere Ecken, eigene Schrift */
+    --border-radius-element: 10px;
+    --border-radius-container: 14px;
+    --border-radius-container-large: 18px;
+    --body-container-radius: 18px;
+    --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
 }
 
 /* ---------- Dunkel, ausdrücklich gewählt ---------- */
@@ -465,113 +364,6 @@
   --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* ---------- Dunkel über "Systemeinstellung" bei dunklem OS ---------- */
-@media (prefers-color-scheme: dark) {
-  [data-theme-default][data-theme-default] {
-    /* Hintergrund je Modus; was davon gilt, entscheidet background_rules() */
-    --theme-scene: var(--theme-scene-night);
-    --theme-ground-soft: #191b16;
-    --theme-ground-hard: #2b2a1f;
-    --theme-ground-plain: #25251c;
-    --theme-ink: #e6e2cf;
-    --theme-hero-ink: #e6e2cf;
-    --theme-hero-plain: #343123;
-    --theme-accent: #c0a767;
-    --theme-invert: no;
-
-    /* Flächen: Inhalt hell, Rahmen und Seitenleiste eine Stufe zurück, deckend statt Milchglas */
-    --color-main-background: #191b16;
-    --color-main-background-rgb: 25, 27, 22;
-    --color-main-background-translucent: rgba(var(--color-main-background-rgb), .97);
-    --color-main-background-blur: #121410;
-    --filter-background-blur: none;
-    --color-background-hover: #24271f;
-    --color-background-dark: #2a2d24;
-    --color-background-darker: #33362c;
-    --theme-chrome: #121410;
-    --theme-hairline: rgba(230, 226, 207, .07);
-
-    /* Text */
-    --color-main-text: #e6e2cf;
-    --color-text-maxcontrast: #a5a790;
-    --color-text-maxcontrast-default: #a5a790;
-    --color-text-maxcontrast-background-blur: #a5a790;
-
-    /* Linien */
-    --color-border: #2a2d24;
-    --color-border-dark: #3a3e33;
-    --color-border-maxcontrast: #6f7364;
-    --color-scrollbar: #3a3e33 transparent;
-
-    /* Primärfarbe: alle Ableitungen, die Nextcloud sonst selbst berechnet */
-    --color-primary: #806c3a;
-    --color-primary-hover: #8d7843;
-    --color-primary-text: #ffffff;
-    /* Primär-hell neutral: Zweitknöpfe, Segmente, Formularzeilen; getönt als --theme-accent-soft */
-    --theme-accent-soft: #2c2f20;
-    --theme-accent-soft-text: #cdb47a;
-    --color-primary-light: #24271f;
-    --color-primary-light-hover: #2a2d24;
-    --color-primary-light-text: #e6e2cf;
-    --color-primary-element: #806c3a;
-    --color-primary-element-hover: #8d7843;
-    --color-primary-element-text: #ffffff;
-    --color-primary-element-text-dark: #ffffff;
-    --color-primary-element-light: #24271f;
-    --color-primary-element-light-hover: #2a2d24;
-    --color-primary-element-light-text: #e6e2cf;
-    --gradient-primary-background: linear-gradient(40deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
-    --primary-invert-if-bright: no;
-    --primary-invert-if-dark: invert(100%);
-
-    /* Sekundär und Status */
-    --theme-secondary: #a3b88f;
-    --theme-icon: #b9b99c;
-    --theme-check: #3a3e33;
-    --theme-tile: #24271f;
-    --theme-appicon-filter: none;
-    --color-favorite: #cdb47a;
-    --color-element-error: #cf7d65;
-    --color-error: #3a2d24;
-    --color-error-hover: #4c362c;
-    --color-error-rgb: 58, 45, 36;
-    --color-error-text: #d1856d;
-    --color-border-error: #cf7d65;
-    --color-element-warning: #c9a24a;
-    --color-warning: #39331f;
-    --color-warning-hover: #4a4125;
-    --color-warning-rgb: 57, 51, 31;
-    --color-warning-text: #c9a24a;
-    --color-border-warning: #c9a24a;
-    --color-element-success: #8aa673;
-    --color-success: #2d3427;
-    --color-success-hover: #394230;
-    --color-success-rgb: 45, 52, 39;
-    --color-success-text: #8aa673;
-    --color-border-success: #8aa673;
-    --color-text-error: #cf7d65;
-    --color-text-success: #8aa673;
-
-    /* Logo ohne Oberflächen-Schicht: einfarbig (logo_mono) oder, im hellen Modus, mit feiner Kontur für helle Logos */
-    --theme-logo-filter: none;
-
-    /* Formularfelder: gefüllte Fläche, ruhiger Ring, Fokus in der Primärfarbe */
-    --theme-field-bg: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background));
-    --theme-field-ring: color-mix(in srgb, var(--color-border-maxcontrast) 55%, transparent);
-    --theme-field-ring-hover: var(--color-border-maxcontrast);
-    --theme-field-focus: var(--color-primary-element);
-    --border-width-input: 1px;
-    --border-width-input-focused: 1px;
-
-    /* Form: etwas weichere Ecken, eigene Schrift */
-    --border-radius-element: 10px;
-    --border-radius-container: 14px;
-    --border-radius-container-large: 18px;
-    --body-container-radius: 18px;
-    --font-face: 'Grenzland Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  }
-}
-
 /* ---------- Hintergrund: genau eine Ebene für die ganze Seite ---------- */
 html:has(> head > meta[name="theme-edge"][content="soft"]) { --theme-edge: 0; }
 html:has(> head > meta[name="theme-edge"][content="hard"]) { --theme-edge: 1; }
@@ -667,47 +459,25 @@ html:has(> head > meta[name="theme-bg"][content="none"]) body#body-login {
   font-weight: 500;
 }
 
-/* ---------- App-Menü: flache Kreise, aktive App mit Ring ---------- */
-.app-item__circle {
-  background-image: none !important;
-  box-shadow: none !important;
-  transition: background-color 120ms ease, box-shadow 120ms ease;
-}
-.app-item:hover .app-item__circle {
-  background-color: var(--color-primary-element-hover);
-}
-.app-item--active .app-item__circle {
-  box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--color-primary-element) !important;
-}
-.app-item--active .app-item__label {
-  font-weight: 600;
-}
-.app-item {
-  border-radius: var(--border-radius-container);
-}
-.app-menu__popover {
-  border: 1px solid var(--theme-hairline);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, .35) !important;
-}
-
-/* ---------- App-Menü wie im Mock: abgerundete Quadrate, ruhige Kacheln,
-   nur die aktive App in der Primärfarbe ---------- */
+/* ---------- App-Menü (nur ohne App-Leiste sichtbar): ruhige Kacheln, die aktive App in der Primärfarbe ---------- */
+.app-item { border-radius: var(--border-radius-container); }
 .app-item__circle {
   border-radius: 12px !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  transition: background-color 120ms ease;
 }
+.app-item--active:hover .app-item__circle { background-color: var(--color-primary-element-hover); }
+.app-item--active .app-item__label { font-weight: 600; }
 .app-item:not(.app-item--active) .app-item__circle {
   background-color: var(--theme-tile) !important;
   box-shadow: inset 0 0 0 1px var(--theme-hairline) !important;
 }
-.app-item:not(.app-item--active) .app-item__icon {
-  filter: var(--theme-appicon-filter) !important;
-  opacity: .85;
-}
-.app-item:not(.app-item--active):hover .app-item__circle {
-  background-color: var(--color-background-dark) !important;
-}
-.app-item--active .app-item__circle {
-  box-shadow: none !important;
+.app-item:not(.app-item--active):hover .app-item__circle { background-color: var(--color-background-dark) !important; }
+.app-item:not(.app-item--active) .app-item__icon { filter: var(--theme-appicon-filter) !important; opacity: .85; }
+.app-menu__popover {
+  border: 1px solid var(--theme-hairline);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, .35) !important;
 }
 
 /* ---------- Dateien: Ordner als Linien-Icon in der Icon-Farbe statt gefülltem Primär-Ordner.
@@ -767,6 +537,45 @@ html:has(> head > meta[name="theme-bg"][content="none"]) body#body-login {
 .fc .fc-daygrid-day.fc-day-today,
 .fc .fc-timegrid-col.fc-day-today {
   background-color: color-mix(in srgb, var(--color-primary-element) 10%, transparent) !important;
+}
+
+/* Tage des Nachbarmonats: Hauch in der Textfarbe statt farbiger Felder */
+.fc .fc-day-other {
+  background: color-mix(in srgb, var(--color-main-text) 4%, transparent) !important;
+}
+/* Zurück, Zeitraum und Weiter: ein Bedienelement statt dreier aneinanderstoßender Kästen */
+.datepicker-button-section {
+  align-items: center;
+  padding: 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-main-text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--theme-hairline);
+}
+.datepicker-button-section .button-vue {
+  flex: none;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.datepicker-button-section__datepicker {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.datepicker-button-section__datepicker input {
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--color-main-text) !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+.datepicker-button-section :is(.button-vue, input):hover {
+  background: color-mix(in srgb, var(--color-main-text) 9%, transparent) !important;
+}
+.datepicker-button-section input:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--theme-field-focus) !important;
 }
 
 /* ---------- Kontrollkästchen ruhiger: leere Kästchen in Linienfarbe ---------- */
@@ -1019,7 +828,7 @@ textarea {
   border-radius: 20px !important;
   box-shadow: 0 0 0 1px var(--theme-hairline), 0 32px 80px rgba(0, 0, 0, .45) !important;
 }
-.modal-mask { background-color: rgba(0, 0, 0, .5) !important; }
+.modal-mask:not(.modal-mask--opaque) { background-color: rgba(0, 0, 0, .5) !important; }
 .app-settings__navigation, .app-settings .navigation-list { background: var(--theme-chrome) !important; }
 .app-settings .navigation-list__link { border-radius: 8px !important; }
 .app-settings .navigation-list__link--active,

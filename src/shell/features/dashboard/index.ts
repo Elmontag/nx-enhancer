@@ -8,9 +8,10 @@ import type { ShellState, Size } from '@/shared/types'
 import { createApp, h, reactive } from 'vue'
 import Hero from './Hero.vue'
 import LayoutDialog from './LayoutDialog.vue'
+import { mountCut } from './cut'
 import { columnsFor, packRows, place } from './grid'
 import { ADMIN_WIDGETS, markPanels, panels, sizeOf } from './panels'
-import { autoRefresh, markRefresh } from './refresh'
+import { autoRefresh, markRefresh, rememberItems } from './refresh'
 import { NC } from '@/shared/compat'
 import { onDomChange } from '@/shared/dom'
 
@@ -35,6 +36,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 	const sizes = reactive<Record<string, Size>>({ ...(state.dashboardSizes ?? {}) })
 	const ui = reactive({ adminCount: 0, hints: {} as Record<string, number> })
 	let frame = 0
+	const checkCut = mountCut(dash)
 
 	/** Places the visible cards in the row grid. */
 	const layout = () => {
@@ -62,6 +64,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		if (box.style.gridTemplateRows !== tpl) {
 			box.style.gridTemplateRows = tpl
 		}
+		checkCut()
 	}
 	const schedule = () => { frame ||= requestAnimationFrame(layout) }
 
@@ -139,6 +142,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		new ResizeObserver(measure).observe(host)
 		measure()
 	}
+	rememberItems()
 	apply()
 	autoRefresh()
 	// container width changes: rail, sidebar, window

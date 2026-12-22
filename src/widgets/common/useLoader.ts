@@ -7,6 +7,7 @@ import type { InjectionKey, Ref } from 'vue'
 
 import { onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
 import { forgetAll } from './sources'
+import { freeze, recall, remember } from '@/shared/remember'
 
 /** What the card head needs for its refresh button (WidgetHead.vue). */
 export interface Refresh { busy: Ref<boolean>, run: () => Promise<void> }
@@ -22,10 +23,14 @@ const FRESH_MS = 15_000
  *
  * @param fn loads the data; `fresh` when the person asked for it, `show` displays a first part early
  * @param refreshMs 0 = load once
+ * @param keep name under which the answer is remembered: the next visit shows it at once and
+ * loads the current state unseen behind it; plain data only
  */
-export function useLoader<T>(fn: (fresh: boolean, show: (part: T) => void) => Promise<T>, refreshMs = 0): { data: Ref<T | null>, loading: Ref<boolean>, error: Ref<boolean>, reload: () => Promise<void> } {
-	const data = shallowRef<T | null>(null)
-	const loading = ref(true)
+export function useLoader<T>(fn: (fresh: boolean, show: (part: T) => void) => Promise<T>, refreshMs = 0, keep = ''): { data: Ref<T | null>, loading: Ref<boolean>, error: Ref<boolean>, reload: () => Promise<void> } {
+	const known = keep ? recall<T>(keep) : null
+	let shown = known === null ? '' : freeze(known)
+	const data = shallowRef<T | null>(known)
+	const loading = ref(known === null)
 	const error = ref(false)
 	const busy = ref(false)
 	let seq = 0
@@ -47,7 +52,15 @@ export function useLoader<T>(fn: (fresh: boolean, show: (part: T) => void) => Pr
 		try {
 			const d = await fn(fresh, show)
 			if (my === seq) {
-				data.value = d
+				const now = keep ? freeze(d) : ''
+				// the same answer again changes nothing on the page
+				if (!keep || now !== shown) {
+					data.value = d
+					shown = now
+				}
+				if (keep) {
+					remember(keep, d)
+				}
 				error.value = false
 				at = Date.now()
 			}

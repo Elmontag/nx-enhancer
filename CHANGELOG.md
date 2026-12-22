@@ -6,7 +6,37 @@
 
 ## Unreleased
 
+### Changed
+
+* The start page is there at once when you come back to it: widgets, also those of other apps,
+  and the header show their last content and are brought up to date in the background. The
+  content is kept in the browser tab only, for at most twelve hours, and is gone after logging
+  out. The widgets for administrators (logs, security) are not kept.
+* Quick capture: one frame instead of two around the field, and a small round button that
+  appears once there is text instead of the wide "Enter" key.
+* Cards that reach below the window fade out softly instead of ending exactly at its edge.
+* App names that unfold in the rail replace the marks of the app (dot, number, active mark)
+  instead of lying on top of them. For your own CSS: `.is-named` and `.is-pointed` on the
+  entry, `.is-active` on the name.
+* For your own CSS: the entry last used in the navigation of an app carries `data-nxe-at` for
+  0.7 seconds, its list `data-nxe-held`. A design can let its mark glide there without the
+  mark jumping back on headings or free space.
+* Changing pages is calmer in every design: the page you leave stays in the picture for
+  up to a second and the app bar until its successor is ready, instead of an empty frame. Browsers without
+  page transitions and people who asked for less motion see the change as before.
+* Each of the six designs is about 7 KB smaller: rules that were written twice or cancelled
+  each other out are gone. Colours, pictures and fonts are the same.
+
 ### Fixed
+
+* Tasks and other apps that move the page themselves: the background picture was missing
+  behind the rail.
+* All apps, opened from the personal start page: the app tiles were squashed, their icons lay
+  in flat ovals. Two parts of the app used the same class name.
+* Opening a text file in the six designs: the file list no longer shines through the header
+  of the viewer.
+* Calendar in the six designs: back, period and forward are one control instead of three
+  boxes, and days of the months before and after are only hinted at.
 
 * Files on phones: the "New" button lay behind the app bar and could not be reached. It now
   floats above the bar (and above the mini player) at a size for a thumb.

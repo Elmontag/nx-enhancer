@@ -196,6 +196,11 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	:is(.empty-content__name, .empty-content__description) { margin: 0 !important; font-size: 14px !important; }
 	.empty-content__description { color: var(--color-text-maxcontrast) !important; }
 }
+// cards at the lower edge of the window run out softly (features/dashboard/cut.ts)
+#{$on}.nxe-dash #app-dashboard .panel[data-nxe-cut] {
+	mask-image: linear-gradient(#000 calc(var(--nxe-cut) - 48px), transparent var(--nxe-cut));
+	mask-clip: no-clip;
+}
 // our own widgets size to their content; flat cards have no scroll area
 #{$on}.nxe-dash #app-dashboard .panel:has(.nxe-widget) .panel--content { display: flex; flex-direction: column; max-height: none; overflow: visible !important; }
 #{$on}.nxe-dash #app-dashboard .panel[data-nxe-size="h"] { justify-content: flex-start; }

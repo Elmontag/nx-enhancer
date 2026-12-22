@@ -6,7 +6,7 @@
 		"primary": "#00679E",
 		"background": "#0B6AA8",
 		"file": "wolkenblau.css",
-		"hash": "9b0251e465e7"
+		"hash": "efa543245ef7"
 	},
 	{
 		"id": "schmiede",
@@ -14,7 +14,7 @@
 		"description": "Oxblood and patina on warm slate, ember dusk over mountain ridges",
 		"primary": "#7A3B3B",
 		"background": "#1B1917",
-		"hash": "78460ba1cda3",
+		"hash": "00f5eff5e22e",
 		"file": "schmiede.css"
 	},
 	{
@@ -23,7 +23,7 @@
 		"description": "Bronze and oxblood on warm slate, golden hills",
 		"primary": "#8A6A3F",
 		"background": "#1B1916",
-		"hash": "0d151154f04e",
+		"hash": "135ffb9ab24d",
 		"file": "bronze.css"
 	},
 	{
@@ -32,7 +32,7 @@
 		"description": "Fir green and heather, moonlit forest at night",
 		"primary": "#3F6656",
 		"background": "#0D1211",
-		"hash": "dafbe9a9cf1c",
+		"hash": "a732bf384c53",
 		"file": "nachtwald.css"
 	},
 	{
@@ -41,7 +41,7 @@
 		"description": "Antique gold and parchment under a starry night sky",
 		"primary": "#8A6414",
 		"background": "#120F09",
-		"hash": "49456ea3f6f3",
+		"hash": "02ee7d3bcda1",
 		"file": "sternwarte.css"
 	},
 	{
@@ -50,7 +50,7 @@
 		"description": "Brass, moss and parchment, a quiet mountain valley",
 		"primary": "#6E5C30",
 		"background": "#161913",
-		"hash": "7e146a28f8ec",
+		"hash": "75b0c85e8361",
 		"file": "grenzland.css"
 	}
 ]

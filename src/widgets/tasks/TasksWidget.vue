@@ -26,16 +26,23 @@ const LIMIT = 6
 const ALL = generateUrl(hasApp('tasks') ? '/apps/tasks/' : '/apps/deck/')
 interface Todo { key: string, title: string, list: string, due: Date | null, href: string, done: () => Promise<void> }
 
-const { data, loading, error, reload } = useLoader<Todo[]>(async () => {
+const { data: found, loading, error, reload } = useLoader<{ tasks: CalTask[], cards: DeckCard[] }>(async () => {
 	const [tasks, cards] = await Promise.all([
 		hasApp('tasks') ? openTasks(isShown) : Promise.resolve([] as CalTask[]),
 		hasApp('deck') ? dueCards().catch(() => []) : Promise.resolve([] as DeckCard[]),
 	])
+	return { tasks, cards }
+}, 5 * 60 * 1000, 'tasks')
+const data = computed(() => {
+	if (!found.value) {
+		return null
+	}
+	const { tasks, cards } = found.value
 	return byUrgency<Todo>([
 		...tasks.map((x: CalTask) => ({ key: x.href, title: x.title, list: x.calendar.name, due: x.due, href: generateUrl('/apps/tasks/'), done: () => completeTask(x) })),
 		...cards.map((c) => ({ key: 'deck' + c.id, title: c.title, list: c.board || t('Deck'), due: c.due, href: c.href, done: () => markDone(c.id) })),
 	])
-}, 5 * 60 * 1000)
+})
 watch(hiddenCalendars, () => reload())
 
 const busy = ref(new Set<string>())

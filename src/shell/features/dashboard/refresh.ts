@@ -5,6 +5,7 @@
 
 import { panels } from './panels'
 import { t } from '@/shared/l10n'
+import { recall, remember } from '@/shared/remember'
 
 /**
  * Keeps the widgets of other apps (Mail, Calendar, Talk, …) up to date. Nextcloud loads
@@ -15,6 +16,8 @@ import { t } from '@/shared/l10n'
 interface ApiWidget { id: string, item_api_versions?: number[], reload_interval?: number }
 interface DashboardApp {
 	apiWidgets?: Record<string, ApiWidget>
+	apiWidgetItems?: Record<string, unknown>
+	loadingItems?: boolean
 	fetchApiWidgetItems: (ids: string[], merge: boolean) => Promise<void>
 }
 
@@ -106,6 +109,32 @@ export function markRefresh(): void {
 			head.appendChild(button(id))
 		}
 	}
+}
+
+/**
+ * Shows the last known items of those cards until Nextcloud has the current ones; it loads them
+ * on every visit anyway and simply replaces ours. If a future version calls its data differently,
+ * nothing happens here.
+ */
+export function rememberItems(): void {
+	const app = dashboardApp()
+	if (!app || typeof app.loadingItems !== 'boolean') {
+		return
+	}
+	const known = recall<{ widgets: Record<string, ApiWidget>, items: Record<string, unknown> }>('others')
+	if (app.loadingItems && known?.widgets && known.items) {
+		if (!Object.keys(app.apiWidgets ?? {}).length) {
+			app.apiWidgets = known.widgets
+		}
+		app.apiWidgetItems = known.items
+		app.loadingItems = false
+	}
+	window.addEventListener('pagehide', () => {
+		const items = app.apiWidgetItems ?? {}
+		if (Object.keys(items).length) {
+			remember('others', { widgets: app.apiWidgets, items })
+		}
+	})
 }
 
 /** Refreshes shown cards regularly while the page is visible, and when the person comes back to it. */

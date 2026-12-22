@@ -10,12 +10,13 @@ import type { FocusState } from './tools'
 
 import { generateUrl } from '@nextcloud/router'
 import { BellOff, CalendarDays, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Ellipsis, Image, MapPin, Moon, Search, Settings, SlidersHorizontal, Smile, Sun, Timer, Upload } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HeroMenu from './HeroMenu.vue'
 import PlaceDialog from './PlaceDialog.vue'
 import { nextEvent, weather } from './facts'
 import { focusState, openStatusDialog, setDnd, setFocus, upload } from './tools'
 import { locale, n, t } from '@/shared/l10n'
+import { recall, remember } from '@/shared/remember'
 import { isExternal } from '@/shared/url'
 
 const props = defineProps<{
@@ -43,19 +44,19 @@ const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : t('Ctrl K
 
 // Weather and the next event; a source that fails keeps what was shown before
 const SKY: Record<Sky, Component> = { sun: Sun, moon: Moon, 'cloud-sun': CloudSun, cloud: Cloud, fog: CloudFog, rain: CloudRain, snow: CloudSnow, storm: CloudLightning }
-const sky = ref<Weather | null>(null)
-const next = ref<NextEvent | null>(null)
+const sky = ref(props.apps.weather_status ? recall<Weather>('weather') : null)
+const next = ref(props.apps.calendar ? recall<NextEvent>('next') : null)
 const place = ref<InstanceType<typeof PlaceDialog> | null>(null)
 /** Loads the weather if the app is there. */
 function loadWeather() {
 	if (props.apps.weather_status) {
-		weather().then((w) => { sky.value = w }).catch(() => undefined)
+		weather().then((w) => { remember('weather', sky.value = w) }).catch(() => undefined)
 	}
 }
 /** Loads the next event if the Calendar app is there. */
 function loadNext() {
 	if (props.apps.calendar) {
-		nextEvent().then((e) => { next.value = e }).catch(() => undefined)
+		nextEvent().then((e) => { remember('next', next.value = e) }).catch(() => undefined)
 	}
 }
 const nextText = computed(() => {
@@ -170,7 +171,8 @@ function drop(e: DragEvent) {
 }
 
 // Status: what others see, an hour of focus that ends by itself, do not disturb
-const focus = ref<FocusState | null>(null)
+const focus = ref(props.apps.user_status ? recall<FocusState>('status') : null)
+watch(focus, (s) => remember('status', s))
 const busy = ref(false)
 /** Reads the status; without an answer the button stays away. */
 function loadStatus() {
