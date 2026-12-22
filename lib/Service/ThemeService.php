@@ -112,7 +112,7 @@ class ThemeService {
 			if ($own['base'] !== '') {
 				$parts[] = $this->templateCss($own['base']);
 			}
-			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise($own['css']);
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise(DesignRules::fill($own['css'], $this->dir() . '/rules'));
 		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}
@@ -140,7 +140,7 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$base = $own['base'] ?? $id;
 		return substr(hash('sha256', implode('|', [
-			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(),
+			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', DesignRules::hash($own['css'] ?? '', $this->dir() . '/rules'), $this->customCss(),
 		])), 0, 16);
 	}
 

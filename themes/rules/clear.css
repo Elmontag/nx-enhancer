@@ -1,0 +1,65 @@
+/* Rules shared by designs made with the CSS assistant; driven by the --nxs-* values of the design.
+ * Generated from css/fluessig2.css of nxenhancer-css-assistant (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { background: var(--nxs-rail); }
+html body #header::after { inset: 8px 6px; border-radius: 99px; box-shadow: var(--nxs-bulge), 0 6px 22px var(--nxs-fall); }
+@media (min-width: 641px) {
+  html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) body #header::before {
+    content: ''; display: block; position: absolute; z-index: -1; inset: 8px 6px; margin: 0; width: auto; height: auto; box-sizing: border-box; padding: 5px; border-radius: 99px; pointer-events: none; opacity: .85;
+    background: var(--theme-scene) calc(50% - 16px) calc(50% - 16px) / cover no-repeat fixed;
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+}
+.nxe-rail__item { border-radius: 99px !important; }
+.nxe-rail__item.is-active { color: var(--theme-accent) !important; }
+.nxe-rail__list::before { border-radius: 99px !important; background: var(--nxs-lens-bg) !important; box-shadow: var(--nxs-lens-3d) !important; }
+.nxe-pill { border-radius: 99px !important; background: var(--nxs-lens-bg) !important; box-shadow: var(--nxs-lens-3d) !important; }
+:is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { isolation: isolate; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *)::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: var(--nxs-r-frame) 0 0 var(--nxs-r-frame); pointer-events: none;
+  background: linear-gradient(var(--nxs-side) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed;
+  box-shadow: inset -1px 0 0 var(--nxs-line);
+}
+.app-navigation-entry:not(:hover) :is(.app-navigation-entry-icon, .app-navigation-entry__icon), .navigation-list__link svg { color: var(--theme-accent); }
+:is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { border-radius: var(--nxs-r-sel) !important; background: var(--nxs-lens-bg) !important; box-shadow: var(--nxs-lens-3d) !important; }
+:is(ul.app-navigation-list, .navigation-list)::before { margin: 0; }
+:is(ul.app-navigation-list, .navigation-list):is([data-nxe-held], html:not(.nxe-glide) :hover)::before { margin: -2px -3px; }
+.app-navigation-entry, .list-item, .navigation-list__link, .action > :is(button, a) { border-radius: var(--nxs-r-sel) !important; }
+:is(.list-item__wrapper--active > .list-item, .list-item__wrapper.active > .list-item, .list-item--active, .left-sidebar-button--active, .checkbox-radio-switch--button-variant.checkbox-radio-switch--checked .checkbox-content) { background: var(--nxs-rest) !important; box-shadow: none !important; }
+.button-vue, .nxe-btn, .nxe-btn2, .nxe-chip { border-radius: 99px !important; }
+.button-vue--vue-primary, .button-vue--primary, .nxe-btn {
+  background: linear-gradient(105deg, transparent 40%, var(--nxs-glow) 50%, transparent 60%) 130% 0 / 300% 100% no-repeat, linear-gradient(rgba(255, 255, 255, .13), transparent 60%), var(--color-primary-element) !important;
+  box-shadow: var(--nxs-rim-tint), 0 3px 10px color-mix(in srgb, var(--color-primary-element) 26%, transparent) !important;
+}
+:is(.button-vue--vue-secondary, .button-vue--secondary:not([style*="background"]), .nxe-btn2, .nxe-chip) { background: var(--nxs-btn2) !important; border-color: transparent !important; box-shadow: var(--nxs-rim), 0 2px 8px var(--nxs-fall) !important; }
+.modal-container :is(.button-vue--vue-secondary, .button-vue--secondary), .v-popper__inner .button-vue--secondary { background: var(--nxs-rest) !important; box-shadow: none !important; }
+html body :is(.input-field .input-field__input.input-field__input:not(.vs__search *), .app-navigation input:is([type=text], [type=search]), .vs__dropdown-toggle, .datepicker-button-section, .native-datetime-picker--input, .native-datetime-picker input, .nxe-cap, .nxe-newbar):not(:focus, :focus-within) { background: var(--nxs-well) !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--nxs-well-edge) !important; }
+.datepicker-button-section { border-radius: 99px !important; }
+html.nxe-dash #app-dashboard .panel { background: linear-gradient(var(--nxs-card) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important; box-shadow: var(--nxs-bulge), 0 0 0 .5px var(--nxs-line), 0 8px 28px var(--nxs-fall) !important; }
+html.nxe-dash #app-dashboard .panel { translate: none !important; transition: box-shadow 360ms var(--nxs-ease); }
+@media (hover: hover) {
+  html.nxe-dash #app-dashboard .panel:hover { box-shadow: var(--nxs-bulge-up), 0 0 0 .5px var(--nxs-line), 0 14px 40px var(--nxs-fall-up) !important; }
+}
+.nxe-pill { scale: none !important; }
+body > :is(#content, #content-vue):not(.app-dashboard) { box-shadow: 0 0 0 .5px var(--nxs-line), 0 12px 40px var(--nxs-fall) !important; }
+body > :is(#content, #content-vue):not(.app-dashboard)::after { content: ''; position: absolute; z-index: 5; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-bulge); }
+.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, #header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pal, .modal-container, .vs__dropdown-menu {
+  box-shadow: var(--nxs-rim), 0 0 0 .5px var(--nxs-line), 0 4px 12px var(--nxs-fall), 0 24px 64px var(--nxs-fall) !important;
+}
+.modal-container { border-radius: 30px !important; background: var(--nxs-sheet) !important; }
+[class*="_radioGroupButton_active"] { background: var(--nxs-lift-glass) !important; box-shadow: 0 1px 4px var(--nxs-fall) !important; }
+.v-popper__inner, .nxe-menu { --nxs-r-card: 18px; }
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"]) { box-shadow: none !important; }
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
+:is(.checkbox-radio-switch:active .checkbox-content-switch .checkbox-content__icon, [class*="_ncFormBox__item"]:active [class*="_iconToggleSwitch"]) { --l: 14px !important; }
+:is(.checkbox-radio-switch:active .checkbox-content-switch .checkbox-content__icon, [class*="_ncFormBox__item"]:active [class*="_iconToggleSwitch"])::before { background: rgba(255, 255, 255, .42) !important; box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .95), inset -1px -1px 1px rgba(255, 255, 255, .6), 0 3px 10px rgba(0, 0, 0, .28); scale: 1.2 1.38; }
+@media (prefers-reduced-motion: no-preference) {
+  html.nxe-dash #app-dashboard .panels[data-nxe-cols] > .panel { animation-name: nxs-in; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { transition: top 340ms var(--nxs-spring), bottom 250ms var(--nxs-ease), left 340ms var(--nxs-spring), right 250ms var(--nxs-ease), margin 300ms var(--nxs-spring); }
+  :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { transition: inset-inline-start 380ms var(--nxs-spring), width 260ms var(--nxs-ease), scale 300ms var(--nxs-spring), background-color 160ms ease, box-shadow 160ms ease; }
+  @keyframes nxs-pop { from { opacity: 0; scale: .82 .7; filter: blur(6px) brightness(1.15); } 55% { opacity: 1; } to { filter: none; } }
+}
+@media (prefers-contrast: more) {
+  :is(.input-field__input, .vs__dropdown-toggle, .button-vue--vue-secondary, .button-vue--secondary) { box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast) !important; }
+}

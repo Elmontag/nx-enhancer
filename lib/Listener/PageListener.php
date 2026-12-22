@@ -106,6 +106,8 @@ class PageListener implements IEventListener {
 			// before the scripts of all apps, see src/shell/early.ts
 			Util::addInitScript(Application::APP_ID, 'nxenhancer-early');
 		}
-		Util::addScript(Application::APP_ID, 'nxenhancer-shell');
+		// The first of all scripts, not one after those of the app: the header and our state are in
+		// the page by then, so the app bar stands in the first picture (see boot() in src/shell/main.ts)
+		Util::addInitScript(Application::APP_ID, 'nxenhancer-shell');
 	}
 }

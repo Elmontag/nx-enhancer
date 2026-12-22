@@ -1,0 +1,262 @@
+/* Rules shared by designs made with the CSS assistant; driven by the --nxs-* values of the design.
+ * Generated from css/bausteine.css of nxenhancer-css-assistant (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+body:is(#body-user, #body-settings, #body-public)::before {
+  inset: 0; height: var(--nxs-scene-h, auto); -webkit-mask-image: var(--nxs-scene-mask, none); mask-image: var(--nxs-scene-mask, none);
+}
+html:not(:has(> head > meta[name="theme-bg"])) body:is(#body-user, #body-settings)::after {
+  content: ''; position: fixed; z-index: -1; inset: -12%; pointer-events: none;
+  background:
+    radial-gradient(closest-side, var(--nxs-light-1), transparent) 12% 22% / 36% 44% no-repeat,
+    radial-gradient(closest-side, var(--nxs-light-2), transparent) 88% 78% / 46% 54% no-repeat,
+    radial-gradient(closest-side, var(--nxs-light-3, transparent), transparent) 70% 6% / 30% 38% no-repeat;
+  opacity: var(--nxs-light, 0);
+}
+body > :is(#content, #content-vue):not(.app-dashboard) {
+  background: linear-gradient(var(--nxs-frame) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-radius: var(--nxs-r-frame) !important;
+  box-shadow: var(--nxs-edge), var(--nxs-shadow-up) !important;
+}
+:is(#content, #content-vue) :is(#content, #content-vue) { background: transparent !important; box-shadow: none !important; }
+#app-navigation, .app-navigation { background-color: transparent !important; }
+#app-content, #app-content-vue, .app-content { background-color: var(--nxs-panel) !important; }
+.app-dashboard :is(#app-content, #app-content-vue, .app-content), .app-content :is(#app-content, #app-content-vue, .app-content) { background-color: transparent !important; }
+.app-sidebar { background-color: var(--nxs-float) !important; }
+@media (max-width: 1024px) {
+  :is(#app-navigation, .app-navigation):not(.app-navigation--close, .app-navigation--closed) { background-color: var(--color-main-background-blur) !important; }
+}
+html body { --nxe-gap: var(--nxs-gap, 8px); }
+body:has(> :is(#content, #content-vue):is(.app-onlyoffice, .app-eurooffice, .app-richdocuments, .app-drawio), > :is(#content, #content-vue) > iframe, #onlyofficeFrame, .office-viewer iframe) { --nxe-gap: 0px; --nxs-r-frame: 0px; }
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) { html body { --nxe-gap: 0px; --nxs-r-frame: 0px; } }
+html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { background: transparent; }
+html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after {
+  content: ''; position: absolute; z-index: -1; inset: 8px 6px; border-radius: var(--nxs-r-card); pointer-events: none;
+  background: var(--nxs-rail); box-shadow: var(--nxs-rail-edge);
+}
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { box-shadow: none; }
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { inset: 0; border-radius: var(--nxs-r-card) var(--nxs-r-card) 0 0; background: var(--color-main-background-blur); }
+}
+html body { --nxe-ink-muted: color-mix(in srgb, var(--nxe-ink) 80%, transparent); }
+.nxe-rail__item { border-radius: var(--nxs-r-btn) !important; transition: background-color var(--nxs-fast) ease, color var(--nxs-fast) ease; }
+.nxe-rail__item:hover { background: var(--nxs-btn2) !important; }
+.nxe-rail__item.is-active { background: var(--nxs-active-rail) !important; box-shadow: var(--nxs-edge); }
+.nxe-rail__item.is-named { background: transparent !important; box-shadow: none !important; }
+.nxe-pill.is-active { background: linear-gradient(var(--nxs-active) 0 0), var(--nxs-float) !important; }
+html.nxe-dash #app-dashboard .panel {
+  --color-background-hover: var(--nxs-hover);
+  background: var(--nxs-card-tint, linear-gradient(transparent, transparent)), var(--nxs-card) !important;
+  -webkit-backdrop-filter: var(--nxs-blur-card) !important; backdrop-filter: var(--nxs-blur-card) !important;
+  border-radius: var(--nxs-r-card) !important;
+  box-shadow: var(--nxs-edge), var(--nxs-shadow) !important;
+  transition: translate 220ms var(--nxs-ease);
+}
+html.nxe-dash #app-dashboard .panel:nth-child(4n + 1) { --nxs-card-tint: var(--nxs-tint-1); }
+html.nxe-dash #app-dashboard .panel:nth-child(4n + 2) { --nxs-card-tint: var(--nxs-tint-2); }
+html.nxe-dash #app-dashboard .panel:nth-child(4n + 3) { --nxs-card-tint: var(--nxs-tint-3); }
+.nxe-rb__ev:not(.is-past) { background: var(--color-primary-element-light); }
+.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner,
+#header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pill, .nxe-pal, .nxe-sizes, .nxe-cust, .nxe-sheet,
+.vs__dropdown-menu, .modal-container, .toastify.dialogs {
+  background: var(--nxs-float) !important; color: var(--color-main-text) !important;
+  -webkit-backdrop-filter: var(--nxs-blur) !important; backdrop-filter: var(--nxs-blur) !important;
+  border-radius: var(--nxs-r-card) !important;
+  box-shadow: var(--nxs-edge), var(--nxs-shadow-float) !important;
+}
+#header .header-menu__content { background: transparent !important; }
+.modal-container :is(.app-settings__navigation, .app-settings__content, .navigation-list) { background: transparent !important; }
+.modal-mask:not(.modal-mask--opaque) { background-color: var(--nxs-scrim) !important; }
+.modal-mask--opaque.modal-mask--light { background-color: var(--color-main-background) !important; }
+:is(.nxe-pal, .nxe-sizes, .nxe-cust)::backdrop, .nxe-sheet-scrim { background: var(--nxs-scrim); }
+html:not(:has(> head > meta[name="theme-bg"])) body#body-login { background: var(--nxs-login) var(--theme-scene-login) center / cover no-repeat fixed !important; }
+#body-login .guest-box.login-box { border: 0; border-radius: var(--nxs-r-card); background-color: var(--nxs-float); box-shadow: var(--nxs-edge), var(--nxs-shadow-float); }
+.button-vue { border-width: 0 !important; }
+.button-vue, .nxe-btn, .nxe-btn2, .nxe-chip {
+  border-radius: var(--nxs-r-btn) !important;
+  transition: background-color var(--nxs-fast) ease, translate 200ms var(--nxs-ease), scale 200ms var(--nxs-ease);
+}
+.button-vue--vue-primary, .button-vue--primary, .nxe-btn {
+  background: var(--nxs-btn) !important; color: var(--color-primary-element-text) !important; font-weight: 600; box-shadow: var(--nxs-btn-edge) !important;
+}
+.button-vue--vue-secondary, .button-vue--secondary:not([style*="background"]), .nxe-btn2 {
+  background: var(--nxs-btn2) !important; color: var(--color-main-text) !important; box-shadow: var(--nxs-btn2-edge) !important;
+}
+.nxe-chip { border-color: var(--nxs-line) !important; background: var(--nxs-btn2) !important; }
+.nxe-hero .nxe-chip { background: var(--nxs-chip) !important; }
+.nxe-hero .nxe-chip:hover { background: var(--nxs-chip-hover) !important; }
+#app-dashboard .panel--header h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app-dashboard .panel--header h2 > span[class*="icon-"] { background-color: var(--theme-icon) !important; }
+.nxe-rb__now { border-color: var(--theme-dot) !important; } .nxe-rb__now::before { background: var(--theme-dot) !important; }
+#body-login :is(.button-vue--vue-primary, .button-vue--primary) { min-height: 44px; }
+@media (hover: hover) {
+  :is(.button-vue--vue-primary, .button-vue--primary, .nxe-btn):not(:disabled):hover { background: var(--nxs-btn-hover) !important; translate: 0 var(--nxs-lift-btn); }
+  :is(.button-vue--vue-secondary, .button-vue--secondary:not([style*="background"]), .nxe-btn2, .nxe-chip):not(:disabled):hover { background: var(--nxs-btn2-hover) !important; translate: 0 var(--nxs-lift-btn); }
+  html.nxe-dash #app-dashboard .panel:hover { translate: 0 var(--nxs-lift); }
+}
+.button-vue.quick-action.icon-talk.icon-talk.icon-talk { background-image: var(--icon-talk-dark) !important; background-repeat: no-repeat !important; background-position: center !important; }
+:is(.button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item):not(:disabled):active { translate: 0 0; scale: .97; }
+:is(.button-vue, .nxe-btn, .nxe-btn2):focus-visible { outline: 2px solid var(--theme-field-focus) !important; outline-offset: 2px; }
+.app-navigation-entry { border-radius: var(--nxs-r-btn) !important; transition: background-color var(--nxs-fast) ease; }
+.app-navigation-entry:hover, .files-list__row:hover, .files-list__row--hover { background-color: var(--nxs-hover) !important; }
+.files-list__row--active { background-color: var(--nxs-active) !important; }
+.app-navigation-entry:is(.active, .app-navigation-entry--active),
+.list-item__wrapper--active > .list-item,
+.list-item__wrapper.active > .list-item,
+.list-item--active,
+:is(.app-navigation, [id=app-navigation]) :is(a, button).button-vue.active,
+[id=app-navigation] li.active:not(.app-navigation-entry-wrapper, :has(ul)),
+.app-sidebar [role=tab][aria-selected=true] {
+  background: var(--nxs-sel) !important; box-shadow: var(--nxs-sel-edge) !important; color: var(--color-main-text) !important; border-radius: var(--nxs-r-btn) !important;
+}
+:is(.app-navigation-entry:is(.active, .app-navigation-entry--active), .list-item__wrapper--active > .list-item, .list-item__wrapper.active > .list-item, .list-item--active)::before { display: none !important; }
+:is(.list-item__wrapper--active > .list-item, .list-item__wrapper.active > .list-item, .list-item--active) { --color-primary-element-text: var(--color-main-text); --color-primary-text: var(--color-main-text); }
+:is(.list-item__wrapper--active, .list-item__wrapper.active, .list-item--active) .counter-bubble__container { background-color: var(--nxs-active) !important; color: var(--color-main-text) !important; }
+#mail-thread-header-fields, .search-messages { background: transparent !important; }
+#mail-thread-header::before { background: var(--nxs-head) !important; -webkit-backdrop-filter: var(--nxs-head-blur, none); backdrop-filter: var(--nxs-head-blur, none); }
+:is(.app-navigation, [id=app-navigation]) :is(.app-navigation-entry__name, .app-navigation-entry-link, .app-navigation-entry-button, li > a, .button-vue--wide .button-vue__text) { font-weight: var(--nxs-w-nav, 500) !important; }
+:is(.app-navigation, [id=app-navigation]) :is(.app-navigation-entry:is(.active, .app-navigation-entry--active) > * > .app-navigation-entry__name, .app-navigation-entry:is(.active, .app-navigation-entry--active) > .app-navigation-entry-link .app-navigation-entry__name, .button-vue.active .button-vue__text, li.active:not(.app-navigation-entry-wrapper) > a) { font-weight: var(--nxs-w-active, 600) !important; }
+.app-navigation-caption__name { font-weight: var(--nxs-w-active, 600) !important; letter-spacing: normal !important; }
+.left-sidebar-button :is(.left-sidebar-button__text, .button-vue__text) { font-weight: var(--nxs-w-nav, 500) !important; }
+.left-sidebar-button--active :is(.left-sidebar-button__text, .button-vue__text) { font-weight: var(--nxs-w-active, 600) !important; }
+.app-navigation .list-item-content__name :is(.text, span) { font-weight: inherit; }
+:is(.input-field__input, .app-navigation input:is([type=text], [type=search]), .app-content-list input:is([type=text], [type=search]), .vs__dropdown-toggle, .native-datetime-picker--input, .native-datetime-picker input) { border-radius: var(--nxs-r-field) !important; padding-inline-start: max(10px, calc(var(--nxs-r-field) * .75)); }
+.input-field--leading-icon .input-field__input { padding-inline-start: 38px !important; }
+.nxe-cap, .nxe-newbar { border-radius: calc(var(--nxs-r-field) + 4px) !important; }
+.nxe-cap :is(.nxe-cap__sel .button-vue, .nxe-cap__go) { border-radius: var(--nxs-r-field) !important; }
+.files-list__thead, .photos-navigation { background-color: var(--nxs-head) !important; -webkit-backdrop-filter: var(--nxs-head-blur, none); backdrop-filter: var(--nxs-head-blur, none); }
+.text-editor__content a, .settings-hint a, .app-content p a { color: var(--theme-accent); }
+:is(.checkbox-content__icon, [class*="_iconToggleSwitch"], .checkbox-radio-switch__icon, .nxe-toggle, .nxe-switch, .app-sidebar-tabs__nav),
+input:is([type=checkbox], [type=radio], [type=range]), progress { --color-primary-element: var(--theme-accent); accent-color: var(--theme-accent); }
+.checkbox-content__icon:not(:has(.loading-icon)) > :is(.icon-vue, .material-design-icon) { display: none !important; }
+.checkbox-content__icon:has(.loading-icon)::before, .checkbox-content__icon:has(.loading-icon)::after { display: none !important; }
+.checkbox-content__icon { position: relative; margin-block: 0 !important; }
+[class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"] { position: relative; display: block !important; }
+[class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"] > span { display: none !important; }
+[class*="_ncFormBox__item"] { background-color: var(--nxs-hover) !important; }
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"]) {
+  --s: var(--nxs-sw-s-off); --l: var(--nxs-sw-l-off, 0px);
+  flex: none; box-sizing: border-box; width: var(--nxs-sw-w) !important; min-width: var(--nxs-sw-w); height: var(--nxs-sw-h) !important; min-height: 0 !important; align-self: center;
+  border: var(--nxs-sw-line) solid var(--nxs-sw-off-edge); border-radius: var(--nxs-r-sw); background: var(--nxs-sw-off);
+}
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before {
+  content: ''; position: absolute; box-sizing: border-box; height: var(--s); width: calc(var(--s) + var(--l)); border-radius: calc(var(--nxs-r-sw) - 2px); background: var(--nxs-sw-dot-off);
+  top: calc(50% - var(--s) / 2); inset-inline-start: calc((var(--nxs-sw-h) - var(--s)) / 2 - var(--nxs-sw-line));
+}
+:is(.checkbox-radio-switch__input:checked ~ .checkbox-content-switch .checkbox-content__icon, input[role=switch]:checked ~ [class*="_iconToggleSwitch"]) { --s: var(--nxs-sw-s-on); --l: var(--nxs-sw-l); background: var(--nxs-sw-on); border-color: var(--nxs-sw-on); box-shadow: var(--nxs-sw-edge); }
+:is(.checkbox-radio-switch__input:checked ~ .checkbox-content-switch .checkbox-content__icon, input[role=switch]:checked ~ [class*="_iconToggleSwitch"])::before { background: var(--nxs-sw-dot-on); inset-inline-start: calc(100% - var(--s) - var(--l) - (var(--nxs-sw-h) - var(--s)) / 2 + var(--nxs-sw-line)); }
+:is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon { width: 24px; min-width: 24px; height: 24px; }
+:is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon::before {
+  content: ''; position: absolute; box-sizing: border-box; inset: calc(50% - 9px); border: 1.5px solid var(--nxs-sw-off-edge); border-radius: var(--nxs-r-check); background: var(--nxs-check-off, var(--nxs-sw-off));
+}
+.checkbox-content-radio .checkbox-content__icon::before { border-radius: 50%; }
+:is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon::after { content: ''; position: absolute; inset: calc(50% - 7px); background: var(--nxs-sw-dot-on); opacity: 0; scale: .4; }
+.checkbox-content-checkbox .checkbox-content__icon::after {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.6 7.4 3 3 5.8-6.4'/%3E%3C/svg%3E");
+  -webkit-mask: var(--mark) center / 100% no-repeat; mask: var(--mark) center / 100% no-repeat;
+}
+.checkbox-content-checkbox .checkbox-content__icon:has(.minus-box-icon)::after { --mark: linear-gradient(#000 0 0); -webkit-mask-size: 8px 2px; mask-size: 8px 2px; }
+.checkbox-content-radio .checkbox-content__icon::after { inset: calc(50% - 4px); border-radius: 50%; }
+:is(.checkbox-radio-switch__input:checked ~ :is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon, .checkbox-content-checkbox .checkbox-content__icon:has(.minus-box-icon))::before { background: var(--nxs-sw-on); border-color: var(--nxs-sw-on); }
+:is(.checkbox-radio-switch__input:checked ~ :is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon, .checkbox-content-checkbox .checkbox-content__icon:has(.minus-box-icon))::after { opacity: 1; scale: 1; }
+@media (hover: hover) { .checkbox-radio-switch:hover .checkbox-radio-switch__input:not(:checked, :disabled) ~ .checkbox-content .checkbox-content__icon { --nxs-sw-off-edge: var(--color-main-text); --nxs-sw-dot-off: var(--color-main-text); } }
+@media (forced-colors: active) { :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before, .checkbox-radio-switch__input:checked ~ .checkbox-content .checkbox-content__icon::after { forced-color-adjust: none; background: CanvasText; } }
+.vs__search .input-field__input { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+.checkbox-radio-switch--button-variant.checkbox-radio-switch--checked .checkbox-content, .navigation-list__link--active, .action.active > :is(button, a), .vs__dropdown-option--selected {
+  background: var(--nxs-sel) !important; box-shadow: var(--nxs-sel-edge) !important; color: var(--color-main-text) !important;
+}
+:is(.navigation-list__link, .action > :is(button, a), .vs__dropdown-option) { border-radius: var(--nxs-r-btn) !important; transition: background-color var(--nxs-fast) ease; }
+.navigation-list__link { font-weight: var(--nxs-w-nav, 500) !important; } .navigation-list__link--active { font-weight: var(--nxs-w-active, 600) !important; }
+:is(.navigation-list__link, .action > :is(button, a)):is(:hover, :focus-visible), .vs__dropdown-option--highlight { background: var(--nxs-hover) !important; color: var(--color-main-text) !important; }
+:is(progress, .progress-bar) { --color-background-dark: var(--nxs-active); border-radius: 99px !important; }
+.files-list__row-action-sharing-status .button-vue__text, .app-sidebar .button-vue--tertiary { color: var(--theme-accent) !important; }
+:is(.nxe-modules__list, .nxe-detail) { background: var(--nxs-panel) !important; border-color: transparent !important; box-shadow: var(--nxs-edge), var(--nxs-shadow) !important; }
+.app-content-list, .app-content-details { background-color: transparent !important; }
+.dashboard-column__header, .task-item__body, .app-tasks .app-content .header, .splitpanes__splitter, .contact-header-avatar__photo { background-color: transparent !important; }
+.contact-header-avatar__photo { border-radius: 50%; }
+#content.app-office > #office { flex: 1 1 auto; width: 100% !important; min-width: 0; }
+.app-office .template-section { background: var(--nxs-active) !important; border-radius: var(--nxs-r-card) !important; }
+.nxe-icon:not(.nxe-icon--mask, .nxe-icon--img), svg.lucide { stroke-width: var(--nxs-stroke, 2) !important; }
+html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu-icon-mask: none; }
+#header :is(.notifications-button__icon, .contactsmenu__trigger-icon) { position: relative; display: block; flex: none; width: 20px !important; height: 20px !important; min-width: 0 !important; min-height: 0 !important; color: var(--nxe-ink-muted); -webkit-mask-image: none; mask-image: none; }
+#header .header-end .button-vue__icon :is(svg, img, .icon-vue) { -webkit-mask-image: none; mask-image: none; }
+#header :is(.notifications-button__icon, .contactsmenu__trigger-icon)::before { content: ''; position: absolute; inset: 0; background: currentColor; -webkit-mask: var(--nxs-symbol) center / 100% no-repeat; mask: var(--nxs-symbol) center / 100% no-repeat; }
+#header .notifications-button__icon { --nxs-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3C/svg%3E"); }
+#header .contactsmenu__trigger-icon { --nxs-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2.5'/%3E%3Ccircle cx='12' cy='10' r='2.6'/%3E%3Cpath d='M8 17.5a4 4 0 0 1 8 0'/%3E%3C/svg%3E"); }
+#header .notifications-button__icon svg { position: relative; }
+#header .notifications-button__icon path:not(.notification__dot), #header .contactsmenu__trigger-icon svg { opacity: 0; }
+#header .notifications-button__icon .notification__dot { fill: var(--theme-dot) !important; opacity: 1; }
+#rich-workspace :is([class*="editor"], [class*="wrapper"], [class*="readonly"], .ProseMirror) { background-color: transparent !important; }
+#rich-workspace::after { display: none !important; }
+.notecard { border-radius: var(--nxs-r-btn) !important; }
+.fc { --fc-page-bg-color: transparent; --color-border: var(--nxs-line); --fc-now-indicator-color: var(--theme-dot); }
+.fc .fc-day-other { background: color-mix(in srgb, var(--color-main-text) 4%, transparent) !important; }
+.fc .fc-daygrid-day.fc-day-today, .fc .fc-timegrid-col.fc-day-today { background-color: var(--nxs-active) !important; }
+.fc .fc-event { border-radius: min(8px, var(--nxs-r-btn)); }
+.fc .fc-daygrid-event { overflow: hidden; }
+.fc .fc-day-today .fc-daygrid-day-number { border-radius: var(--nxs-r-btn) !important; }
+.datepicker-button-section { align-items: center; padding: 3px; border-radius: calc(var(--nxs-r-btn) + 3px); background: var(--nxs-btn2); box-shadow: inset 0 0 0 1px var(--nxs-line); }
+.datepicker-button-section .button-vue { flex: none; background: transparent !important; box-shadow: none !important; translate: none !important; }
+.datepicker-button-section__datepicker { flex: 1 1 auto; min-width: 0; }
+.datepicker-button-section__datepicker input { width: 100% !important; border: 0 !important; border-radius: var(--nxs-r-btn) !important; background: transparent !important; box-shadow: none !important; color: var(--color-main-text) !important; font-weight: 600 !important; cursor: pointer; }
+.datepicker-button-section :is(.button-vue, input):hover { background: var(--nxs-hover) !important; }
+.datepicker-button-section input:focus-visible { box-shadow: inset 0 0 0 2px var(--theme-field-focus) !important; }
+.new-event-today-view-section { align-items: center; margin-top: 8px !important; gap: 6px !important; }
+.app-navigation-header .button-vue:focus-visible { outline-offset: -2px !important; }
+.dp__menu .dp__cell_inner { border-radius: 50% !important; }
+.board .stack .card { border-radius: var(--nxs-r-btn) !important; background-color: var(--nxs-float) !important; border-color: transparent !important; box-shadow: var(--nxs-edge), 0 0 0 1px var(--nxs-line), var(--nxs-shadow) !important; }
+@keyframes nxs-light { to { transform: translate3d(5%, 4%, 0); } }
+@keyframes nxs-flow { 25% { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.08, .96); } 50% { transform: translate3d(-1%, 6%, 0) rotate(-2deg) scale(.96, 1.08); } 75% { transform: translate3d(-5%, 1%, 0) rotate(-6deg) scale(1.05); } }
+@keyframes nxs-drift { from { transform: scale(1.06) translate3d(-1.2%, 0, 0); } to { transform: scale(1.06) translate3d(1.2%, 0, 0); } }
+@keyframes nxs-in { from { opacity: 0; } }
+@keyframes nxs-rise { from { opacity: 0; translate: 0 var(--nxs-rise, 10px); } }
+@keyframes nxs-out { to { opacity: 0; } }
+@keyframes nxs-hold { to { opacity: 1; } }
+@media (min-width: 1025px) {
+  body > :is(#content, #content-vue):not(.app-dashboard, :has(.app-content, #app-content, .app-navigation, #app-navigation, #app-dashboard))::before {
+    content: ''; position: absolute; inset: 0 0 0 300px; background: var(--nxs-panel); border-radius: 0 var(--nxs-r-frame) var(--nxs-r-frame) 0;
+  }
+}
+@media (min-width: 641px) {
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) body#body-user > #content.app-dashboard {
+    margin: 0 0 0 var(--nxe-rail-w) !important; width: calc(100% - var(--nxe-rail-w)) !important; height: 100% !important; background: transparent !important; box-shadow: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:is(#body-user, #body-settings)::after { animation: var(--nxs-light-move, none); }
+  body:is(#body-user, #body-settings)::before { animation: var(--nxs-drift, none); }
+  html.nxe-dash #app-dashboard:has(.panels[data-nxe-cols]) { animation: none; }
+  html.nxe-dash #app-dashboard .panels[data-nxe-cols] > .panel { animation: nxs-rise var(--nxs-enter) var(--nxs-ease) backwards; }
+  html.nxe-dash #app-dashboard .panels > .panel:nth-child(2) { animation-delay: 25ms; }
+  html.nxe-dash #app-dashboard .panels > .panel:nth-child(3) { animation-delay: 50ms; }
+  html.nxe-dash #app-dashboard .panels > .panel:nth-child(n + 4) { animation-delay: 75ms; }
+  .nxe-pal[open], .nxe-sizes[open], .nxe-cust[open], .modal-container, .nxe-hmenu__box, .nxe-menu, .toastify.dialogs { animation: nxs-rise 200ms var(--nxs-ease); }
+  :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"]) { transition: background-color 160ms ease, border-color 160ms ease; }
+  :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { transition: inset-inline-start 200ms var(--nxs-ease), width 200ms var(--nxs-ease), height 200ms var(--nxs-ease), top 200ms var(--nxs-ease), background-color 160ms ease; }
+  :is(.checkbox-content-checkbox, .checkbox-content-radio) .checkbox-content__icon::after { transition: opacity 120ms ease, scale 200ms var(--nxs-ease); }
+  @view-transition { navigation: auto; }
+  html { view-transition-name: none !important; }
+  html::view-transition { pointer-events: none; }
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header:not(:has(.header-menu--opened, .nxe-menu)) { view-transition-name: nxe-rail; }
+  body > :is(#content, #content-vue):not(.app-dashboard):has(.app-content, #app-content, .app-navigation) { view-transition-name: nxe-page; }
+  #app-dashboard .panels > .panel { view-transition-class: nxe-card; }
+  #app-dashboard .panels > .panel:nth-child(1) { view-transition-name: nxe-card-1; }
+  #app-dashboard .panels > .panel:nth-child(2) { view-transition-name: nxe-card-2; }
+  #app-dashboard .panels > .panel:nth-child(3) { view-transition-name: nxe-card-3; }
+  #app-dashboard .panels > .panel:nth-child(4) { view-transition-name: nxe-card-4; }
+  #app-dashboard .panels > .panel:nth-child(5) { view-transition-name: nxe-card-5; }
+  #app-dashboard .panels > .panel:nth-child(6) { view-transition-name: nxe-card-6; }
+  #app-dashboard .panels > .panel:nth-child(7) { view-transition-name: nxe-card-7; }
+  #app-dashboard .panels > .panel:nth-child(8) { view-transition-name: nxe-card-8; }
+  html::view-transition-group(nxe-page), html::view-transition-group(nxe-rail), html::view-transition-group(*.nxe-card) { animation: none; }
+  html::view-transition-old(nxe-page), html::view-transition-old(*.nxe-card) { animation: nxs-out var(--nxs-swap) ease-out both; }
+  html::view-transition-old(nxe-rail) { animation: nxs-hold 4s both; }
+  html:has(.nxe-rail)::view-transition-old(nxe-rail) { animation: nxs-out 120ms ease-out both; }
+  html::view-transition-new(nxe-rail) { animation: none; }
+  .app-navigation > *, #app-navigation > *, .app-content > *, #app-content > * { animation: nxs-in var(--nxs-swap) ease-out backwards; }
+}
+@media (prefers-reduced-motion: reduce) { :is(.panel, .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item) { transition: none !important; translate: none !important; scale: none !important; } }
+.v-popper__inner ul[role=menu]:hover .action > :is(button, a):focus:not(:hover, .active) { background: transparent !important; box-shadow: none !important; }
+[data-themes*="highcontrast"] { --nxs-blur: none !important; --nxs-blur-card: none !important; --nxs-frost: none !important; --nxs-frame: var(--color-main-background) !important; --nxs-panel: var(--color-main-background) !important; --nxs-card: var(--color-main-background) !important; --nxs-float: var(--color-main-background) !important; }
+@media (prefers-reduced-transparency: reduce) { :root, body { --nxs-blur: none !important; --nxs-blur-card: none !important; --nxs-frost: none !important; --nxs-frame: var(--color-main-background-blur) !important; --nxs-panel: var(--color-main-background) !important; --nxs-card: var(--color-main-background) !important; --nxs-float: var(--color-main-background) !important; } }

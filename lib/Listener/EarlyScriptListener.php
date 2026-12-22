@@ -37,6 +37,8 @@ class EarlyScriptListener implements IEventListener {
 		$user = $this->session->getUser();
 		if ($user !== null && $this->access->isEnabledFor($user)) {
 			Util::addInitScript(Application::APP_ID, 'nxenhancer-early');
+			// the app bar too, or it waits for the start scripts of a dozen apps (see PageListener::addShell)
+			Util::addInitScript(Application::APP_ID, 'nxenhancer-shell');
 		}
 	}
 }

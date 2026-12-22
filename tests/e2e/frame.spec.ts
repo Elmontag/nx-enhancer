@@ -40,6 +40,11 @@ function frameRect(page: Page) {
 	})
 }
 
+/** Designs may let the frame reach to the edges of the window: an area as high as the window fits there as it is. */
+async function hasGap(page: Page) {
+	return (await frameRect(page)).h < page.viewportSize()!.height - 1
+}
+
 /** Puts an element pinned to the window (inset 0) into the frame or on body and measures it. */
 function pinned(page: Page, where: 'frame' | 'body', z = 1) {
 	return page.evaluate(({ where, z }) => {
@@ -188,7 +193,7 @@ for (const d of DEVICES) {
 				const page = await user(as)
 				await open(page, '/apps/files/')
 				const box = await sized(page, css)
-				expect(box.fitted).toBe(true)
+				expect(box.fitted).toBe(how.startsWith('100dvh minus') || await hasGap(page))
 				expect(edges(box, await frameRect(page))).toEqual(FLUSH)
 				expect(await underRail(page)).toEqual([])
 			})
@@ -208,7 +213,7 @@ for (const d of DEVICES) {
 				const r = el.getBoundingClientRect()
 				return { x: r.x, y: r.y, w: r.width, h: r.height, fitted: el.hasAttribute('data-nxe-fit') }
 			})
-			expect(box.fitted).toBe(true)
+			expect(box.fitted).toBe(await hasGap(page))
 			expect(edges(box, await frameRect(page))).toEqual(FLUSH)
 		})
 

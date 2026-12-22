@@ -16,7 +16,7 @@ import CssEditor from './CssEditor.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { newDesign, OWN_MAX, ownColours, ownDesigns } from './design'
+import { newDesign, OWN_MAX, ownDesigns, ownLook } from './design'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -58,7 +58,8 @@ const currentName = computed(() => currentOwn.value?.name ?? templates.value.fin
 watch(currentName, (name) => emit('template', name), { immediate: true })
 watch(() => cfg.value?.state, (s) => s && emit('state', s))
 const theming = generateUrl('/settings/admin/theming')
-const colours = (d: OwnDesign) => ownColours(d, templates.value, nextcloud.value)
+/** Read once per change, the CSS of a design can be large. */
+const looks = computed(() => new Map(own.value.map((d) => [d.id, ownLook(d, templates.value, nextcloud.value)])))
 
 /**
  * @param id template or own design, '' for none
@@ -174,7 +175,13 @@ async function saveSupplement() {
 					role="radio"
 					:aria-checked="current === d.id"
 					@click="choose(d.id)">
-					<ThemeThumb :primary="colours(d).primary" :background="colours(d).background" :plain="!d.base" />
+					<ThemeThumb
+						:primary="looks.get(d.id)!.primary"
+						:background="looks.get(d.id)!.background"
+						:rail="looks.get(d.id)!.rail"
+						:card="looks.get(d.id)!.card"
+						:scene="looks.get(d.id)!.scene"
+						:plain="!d.base" />
 					<span class="nxe-theme__name">{{ d.name }}</span>
 					<Check
 						v-if="current === d.id"

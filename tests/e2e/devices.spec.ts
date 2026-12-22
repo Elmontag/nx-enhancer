@@ -148,8 +148,9 @@ test.describe('"New" in Files on a phone', () => {
 			expect(bar.y - (box.y + box.height)).toBeGreaterThanOrEqual(strip ? 76 : 12)
 
 			// the last row can be scrolled clear of it
-			await page.locator('.files-list').evaluate((e) => e.scrollTo(0, e.scrollHeight))
 			await expect.poll(async () => {
+				// again each time: Files rebuilds its list after the frame got smaller
+				await page.locator('.files-list').evaluate((e) => e.scrollTo(0, e.scrollHeight))
 				const rows = await page.locator('.files-list__row').all()
 				const last = await rows.at(-1)!.boundingBox()
 				return last ? last.y + last.height : Infinity

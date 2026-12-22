@@ -8,8 +8,9 @@ import { computed } from 'vue'
 /**
  * A small picture of the interface in the colours of a design: rail, header, cards.
  * plain: Nextcloud's own look, light rail and cards on the background colour.
+ * rail, card, scene: as the design says itself, instead of derived from the background.
  */
-const props = defineProps<{ primary: string, background: string, plain?: boolean }>()
+const props = defineProps<{ primary: string, background: string, rail?: string, card?: string, scene?: string, plain?: boolean }>()
 
 const hex = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '')
 /**
@@ -31,8 +32,13 @@ const style = computed(() => {
 		// no colours known: drawn from the page, which may already wear a design
 		return {}
 	}
+	const own = {
+		...(props.rail && { '--thumb-rail': props.rail }),
+		...(props.card && { '--thumb-card': props.card }),
+		...(props.scene && { '--thumb-scene': props.scene }),
+	}
 	if (props.plain) {
-		return { '--thumb-bg': bg, '--thumb-rail': '#fff', '--thumb-primary': primary, '--thumb-card': 'rgba(255, 255, 255, .92)' }
+		return { '--thumb-bg': bg, '--thumb-rail': '#fff', '--thumb-primary': primary, '--thumb-card': 'rgba(255, 255, 255, .92)', ...own }
 	}
 	const dark = luminance(bg) < 0.18
 	return {
@@ -40,6 +46,7 @@ const style = computed(() => {
 		'--thumb-rail': `color-mix(in srgb, ${bg} 70%, black)`,
 		'--thumb-primary': primary,
 		'--thumb-card': dark ? `color-mix(in srgb, ${bg} 82%, white)` : 'rgba(255, 255, 255, .92)',
+		...own,
 	}
 })
 </script>

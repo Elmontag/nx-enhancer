@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { columnsFor, packRows, place } from '@/shell/features/dashboard/grid'
+import { guess, isLoading, recallRow, rememberRows, reserve, rowKey } from '@/shell/features/dashboard/heights'
 import { sizeOf, sizesFor } from '@/shell/features/dashboard/panels'
 import { candidate } from '@/shell/features/dashboard/tools'
 import { failedLogins, logKey } from '@/widgets/admin/server'
@@ -34,6 +35,46 @@ describe('row grid', () => {
 		expect(sizesFor('calendar')).not.toContain('h')
 		expect(sizeOf('calendar', { calendar: 'h' })).toBe('s')
 		expect(sizeOf('nxenhancer-today', {})).toBe('m')
+	})
+})
+
+describe('reserved heights', () => {
+	const id = (x: string) => x
+	it('a row has at least its last height and grows with its content', () => {
+		expect(reserve(['auto', 'min-content', '1fr'], [420, 0, 180])).toEqual(['minmax(420px, auto)', 'min-content', 'minmax(180px, 1fr)'])
+		expect(reserve(['auto'], [])).toEqual(['auto'])
+	})
+	it('remembers numbers only, by cards, sizes and window width', () => {
+		localStorage.clear()
+		const [row] = packRows(items('sss'), 3)
+		const key = rowKey(row!, id)
+		expect(rowKey(packRows(items('ssm'), 3)[0]!, id)).not.toBe(key)
+		rememberRows({ [key]: [426] })
+		expect(recallRow(key, 1)).toEqual([426])
+		expect(recallRow(key, 2)).toBeNull()
+		expect(localStorage.getItem('nxe-rows')).toMatch(/^\{"[a-z0-9]+":\[426\]\}$/)
+	})
+	it('survives broken storage and forgets the oldest rows', () => {
+		localStorage.setItem('nxe-rows', '{"a":["x"],"b":[-1]')
+		expect(recallRow('a', 1)).toBeNull()
+		localStorage.setItem('nxe-rows', '{"a":["x"],"b":[-1]}')
+		expect([recallRow('a', 1), recallRow('b', 1)]).toEqual([null, null])
+		rememberRows(Object.fromEntries(Array.from({ length: 100 }, (_, i) => ['k' + i, [i]])))
+		expect([recallRow('k0', 1), recallRow('k99', 1)]).toEqual([null, [99]])
+	})
+	it('guesses for rows never seen, two tracks for stacked cards', () => {
+		expect(guess(packRows(items('mhs'), 3)[0]!)).toHaveLength(2)
+		expect(guess(packRows(items('sss'), 3)[0]!)).toHaveLength(1)
+	})
+	it('a card loads as long as it says so or is empty', () => {
+		const card = document.createElement('div')
+		const body = card.appendChild(document.createElement('div'))
+		body.className = 'panel--content'
+		expect(isLoading(card)).toBe(true)
+		body.textContent = 'Milk'
+		expect(isLoading(card)).toBe(false)
+		body.appendChild(document.createElement('span')).className = 'loading-icon'
+		expect(isLoading(card)).toBe(true)
 	})
 })
 

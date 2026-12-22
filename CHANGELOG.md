@@ -6,12 +6,22 @@
 
 ## Unreleased
 
+### Added
+
+* Own designs can leave their rules to the app: a design made with the CSS assistant then holds
+  only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
+  `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
+  themselves work as before.
+
 ### Changed
 
 * The start page is there at once when you come back to it: widgets, also those of other apps,
   and the header show their last content and are brought up to date in the background. The
   content is kept in the browser tab only, for at most twelve hours, and is gone after logging
   out. The widgets for administrators (logs, security) are not kept.
+* Nothing moves any more while the start page loads: every row keeps the height it had last
+  time free for its cards, whatever widget they show. The browser remembers numbers only, until
+  you log out.
 * Quick capture: one frame instead of two around the field, and a small round button that
   appears once there is text instead of the wide "Enter" key.
 * Cards that reach below the window fade out softly instead of ending exactly at its edge.
@@ -21,6 +31,8 @@
 * For your own CSS: the entry last used in the navigation of an app carries `data-nxe-at` for
   0.7 seconds, its list `data-nxe-held`. A design can let its mark glide there without the
   mark jumping back on headings or free space.
+* The app bar stands in the page before the scripts of the app run, instead of after them, and
+  can be used right away. Our own scripts come in 5 files instead of 28.
 * Changing pages is calmer in every design: the page you leave stays in the picture for
   up to a second and the app bar until its successor is ready, instead of an empty frame. Browsers without
   page transitions and people who asked for less motion see the change as before.
@@ -29,6 +41,8 @@
 
 ### Fixed
 
+* The small pictures of own designs in the administration did not match their CSS: they took the
+  colours of the dark look and missed ground, bar, cards and background picture.
 * Tasks and other apps that move the page themselves: the background picture was missing
   behind the rail.
 * All apps, opened from the personal start page: the app tiles were squashed, their icons lay

@@ -1,0 +1,92 @@
+/* Rules shared by designs made with the CSS assistant; driven by the --nxs-* values of the design.
+ * Generated from css/fluessig.css of nxenhancer-css-assistant (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+:root {
+  --nxs-spring: linear(0, .32 8%, .72 17%, .98 27%, 1.08 37%, 1.09 44%, 1.03 58%, .995 72%, 1);
+  --nxs-lens-size: calc(max(100vw, 177.78vh) * 1.28) auto;
+}
+html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after {
+  background: linear-gradient(var(--nxs-rail) 0 0), var(--theme-scene) 46% 50% / var(--nxs-lens-size) no-repeat fixed;
+}
+html body #header::after { border-radius: 26px; box-shadow: var(--nxs-lens-edge), 0 8px 24px color-mix(in srgb, var(--theme-accent) 16%, transparent); }
+@supports (anchor-scope: --a) and (top: anchor(--a top, 0px)) {
+  .nxe-rail__list { position: relative; anchor-scope: --nxs-on, --nxs-at; }
+  .nxe-rail__list .nxe-rail__item:is(.is-active, .is-pointed, :hover) { background: transparent !important; box-shadow: none; }
+  .nxe-rail__list .nxe-rail__item::after { content: ''; position: absolute; inset: -3px 0; }
+  .nxe-rail__list .nxe-rail__item.is-active { anchor-name: --nxs-on; }
+  .nxe-rail__list .nxe-rail__item:hover, .nxe-rail__list:not(:hover) .nxe-rail__item.is-pointed { anchor-name: --nxs-at; }
+  .nxe-rail__list::before {
+    content: ''; position: absolute; position-visibility: anchors-valid; pointer-events: none;
+    top: anchor(--nxs-at top, anchor(--nxs-on top)); bottom: anchor(--nxs-at bottom, anchor(--nxs-on bottom)); left: anchor(--nxs-at left, anchor(--nxs-on left)); right: anchor(--nxs-at right, anchor(--nxs-on right));
+    border-radius: var(--nxs-r-btn);
+    background: linear-gradient(var(--nxs-lens-drop) 0 0);
+    box-shadow: var(--nxs-lens-edge), 0 4px 12px color-mix(in srgb, var(--theme-accent) 22%, transparent);
+  }
+}
+.nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before { opacity: 0; }
+.nxe-pill { border-radius: var(--nxs-r-btn) !important; box-shadow: var(--nxs-lens-edge), 0 6px 18px color-mix(in srgb, var(--theme-accent) 26%, transparent) !important; }
+.button-vue--vue-primary, .button-vue--primary, .nxe-btn {
+  background: linear-gradient(105deg, transparent 40%, var(--nxs-glow) 50%, transparent 60%) 130% 0 / 300% 100% no-repeat, var(--nxs-btn) !important;
+  box-shadow: var(--nxs-lens-edge), 0 4px 14px color-mix(in srgb, var(--color-primary-element) 34%, transparent) !important;
+}
+.button-vue--vue-secondary, .button-vue--secondary:not([style*="background"]), .nxe-btn2, .nxe-chip { box-shadow: var(--nxs-lens-edge) !important; }
+:is(.button-vue--vue-secondary, .button-vue--secondary, .nxe-btn2, .nxe-chip):not(:disabled):active {
+  background: radial-gradient(circle, var(--nxs-glow), transparent 75%), var(--nxs-btn2-hover) !important;
+}
+:is(.input-field:not(.vs__search) .input-field__input, .app-navigation input:is([type=text], [type=search]), .vs__dropdown-toggle, .datepicker-button-section, .nxe-cap, .nxe-newbar):not(:focus, :focus-within) { background: var(--nxs-btn2) !important; box-shadow: var(--nxs-lens-edge) !important; }
+@supports (anchor-scope: --a) and (top: anchor(--a top, 0px)) {
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) { isolation: isolate; anchor-scope: --nxs-on, --nxs-at; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list) { position: relative; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a), [role=menuitem]):is(.active, .app-navigation-entry--active, .navigation-list__link--active, .active > *) { background: transparent !important; box-shadow: none !important; anchor-name: --nxs-on; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a), .list-item, [role=menuitem]):is(:hover, :focus-visible) { background: transparent !important; box-shadow: none !important; }
+  html:not(.nxe-glide) :is(ul.app-navigation-list, .navigation-list) :is(.app-navigation-entry, .navigation-list__link):hover, :is(ul.app-navigation-list, .navigation-list) [data-nxe-at], :is(.v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .action > :is(button, a), .list-item, [role=menuitem]):is(:hover, :focus-visible) { anchor-name: --nxs-at; }
+  html:not(.nxe-glide) ul.app-navigation-list .app-navigation-entry:focus-visible { anchor-name: --nxs-at; }
+  ul.app-navigation-list .app-navigation-entry::after { content: ''; position: absolute; z-index: -1; inset: -2px 0; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before {
+    content: ''; position: absolute; z-index: -1; position-visibility: anchors-valid; pointer-events: none;
+    top: anchor(--nxs-at top, anchor(--nxs-on top)); bottom: anchor(--nxs-at bottom, anchor(--nxs-on bottom)); left: anchor(--nxs-at left, anchor(--nxs-on left)); right: anchor(--nxs-at right, anchor(--nxs-on right));
+    border-radius: var(--nxs-r-btn); background: var(--nxs-sel); box-shadow: var(--nxs-sel-edge);
+  }
+  :is(.v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { background: linear-gradient(var(--nxs-active) 0 0) !important; }
+}
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 4px rgba(0, 0, 0, .28); }
+.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, #header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pal, .modal-container {
+  box-shadow: var(--nxs-lens-edge), var(--nxs-shadow-float) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nxe-rail__list::before { transition: top 380ms var(--nxs-spring), bottom 270ms var(--nxs-ease), left 380ms var(--nxs-spring), right 270ms var(--nxs-ease), opacity 120ms linear 160ms; }
+  .nxe-rail__list:not(:hover)::before { transition-delay: 140ms; }
+  .nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before { transition-delay: 0s; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { transition: top 340ms var(--nxs-spring), bottom 250ms var(--nxs-ease), left 340ms var(--nxs-spring), right 250ms var(--nxs-ease); }
+  html:not(.nxe-glide) :is(ul.app-navigation-list, .navigation-list):not(:hover)::before { transition: top 460ms var(--nxs-ease) 700ms, bottom 400ms var(--nxs-ease) 700ms, left 460ms var(--nxs-ease) 700ms, right 400ms var(--nxs-ease) 700ms; }
+  html.nxe-glide :is(ul.app-navigation-list, .navigation-list):not([data-nxe-held])::before { transition: top 460ms var(--nxs-ease), bottom 400ms var(--nxs-ease), left 460ms var(--nxs-ease), right 400ms var(--nxs-ease), margin 300ms var(--nxs-ease); }
+  .app-navigation-entry .app-navigation-entry-icon { transition: scale 380ms var(--nxs-spring); }
+  .app-navigation-entry:hover .app-navigation-entry-icon { scale: 1.1; }
+  :is(.app-navigation-entry, .list-item, .navigation-list__link, .action > :is(button, a)) { transition: background-color var(--nxs-fast) ease, scale 420ms var(--nxs-spring); }
+  :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a)):active { scale: 1.02 .94; transition-duration: 90ms; }
+  :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { transition: inset-inline-start 380ms var(--nxs-spring), width 260ms var(--nxs-ease), height 260ms var(--nxs-ease), top 260ms var(--nxs-ease), background-color 160ms ease; }
+  :is(.checkbox-radio-switch:active .checkbox-content-switch .checkbox-content__icon, [class*="_ncFormBox__item"]:active [class*="_iconToggleSwitch"]) { --l: 11px !important; }
+  .nxe-rail__item svg { transition: scale 380ms var(--nxs-spring); }
+  .nxe-rail__item:hover svg { scale: 1.12; }
+  .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item {
+    transition: background-color var(--nxs-fast) ease, background-position 620ms var(--nxs-ease), translate 240ms var(--nxs-ease), scale 420ms var(--nxs-spring);
+  }
+  .nxe-pill { transition: max-width 420ms var(--nxs-spring), scale 420ms var(--nxs-spring) !important; }
+  :is(.button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item, .nxe-pill):not(:disabled):active { scale: 1.045 .92; transition-duration: 90ms; }
+  @media (hover: hover) {
+    :is(.button-vue--vue-primary, .button-vue--primary, .nxe-btn):not(:disabled):hover { background-position: -30% 0, 0 0 !important; }
+  }
+  @keyframes nxs-pop { from { opacity: 0; scale: .5 .3; } 45% { opacity: 1; } }
+  @keyframes nxs-swell { from { opacity: 0; scale: .9 .84; } 40% { opacity: 1; } }
+  .v-popper__popper--shown:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, .nxe-menu { animation: nxs-pop 400ms var(--nxs-spring); transform-origin: 50% 0; }
+  .v-popper__popper[data-popper-placement^="top"] .v-popper__inner { transform-origin: 50% 100%; }
+  .v-popper__popper[data-popper-placement$="end"] .v-popper__inner, .nxe-menu { transform-origin: 100% 0; }
+  .v-popper__popper[data-popper-placement$="start"] .v-popper__inner { transform-origin: 0 0; }
+  .v-popper__popper[data-popper-placement="top-end"] .v-popper__inner { transform-origin: 100% 100%; }
+  .v-popper__popper[data-popper-placement="top-start"] .v-popper__inner { transform-origin: 0 100%; }
+  #header :is(.header-menu__wrapper, .nxe-hmenu__box, .nxe-menu) { animation: nxs-pop 400ms var(--nxs-spring); transform-origin: 0 100%; }
+  .modal-container, .nxe-pal[open], .nxe-sizes[open], .nxe-cust[open] { animation: nxs-swell 440ms var(--nxs-spring); }
+}
+[data-themes*="highcontrast"] #header::after { background: var(--color-main-background) !important; }
+@media (prefers-reduced-transparency: reduce) { html body #header::after { background: var(--color-main-background-blur) !important; } }

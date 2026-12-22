@@ -41,3 +41,53 @@ test('people who asked for less motion get no transition', async ({ userPage: pa
 	await expect(page.locator('#nxe-rail')).toBeVisible()
 	expect((await page.evaluate(swap)).used).toBe(false)
 })
+
+test('the app bar stands before the scripts of the app are done, with its texts translated after', async ({ userPage: page }) => {
+	await page.addInitScript(() => {
+		const w = window as unknown as { nxeOrder: string[] }
+		w.nxeOrder = []
+		new MutationObserver(() => {
+			if (!w.nxeOrder.includes('bar') && document.querySelector('#nxe-rail a')) {
+				w.nxeOrder.push('bar')
+			}
+		}).observe(document, { childList: true, subtree: true })
+		document.addEventListener('DOMContentLoaded', () => w.nxeOrder.push('scripts done'))
+	})
+	for (const path of ['/apps/files/', '/apps/dashboard/']) {
+		await page.goto(path)
+		await expect.poll(() => page.evaluate(() => (window as unknown as { nxeOrder: string[] }).nxeOrder), path).toEqual(['bar', 'scripts done'])
+	}
+	// rendered before the translations were there, so it has to follow them
+	const same = await page.evaluate(() => {
+		const all = document.querySelector('.nxe-rail__all .nxe-rail__label')?.textContent
+		const table = (window as unknown as { _oc_l10n_registry_translations?: Record<string, Record<string, string>> })._oc_l10n_registry_translations?.nxenhancer
+		return all === (table?.['All apps'] ?? 'All apps')
+	})
+	expect(same).toBe(true)
+})
+
+for (const [name, width, height] of [['computer', 1440, 900], ['phone', 390, 844]] as const) {
+	test(`the cards of the start page keep their place while they load (${name})`, async ({ userPage: page }) => {
+		await page.setViewportSize({ width, height })
+		await page.addInitScript(() => {
+			const w = window as unknown as { nxeMoved: number }
+			w.nxeMoved = 0
+			new PerformanceObserver((list) => {
+				for (const e of list.getEntries() as unknown as Array<{ value: number, hadRecentInput: boolean }>) {
+					w.nxeMoved += e.hadRecentInput ? 0 : e.value
+				}
+			}).observe({ type: 'layout-shift', buffered: true })
+		})
+		const reserved = () => page.evaluate(() => (document.querySelector('#app-dashboard .panels') as HTMLElement).style.gridTemplateRows.includes('minmax('))
+		// the first visit remembers how high the rows are
+		await open(page, '/apps/dashboard/')
+		await expect(page.locator('#app-dashboard .panels[data-nxe-cols]')).toBeVisible()
+		await expect.poll(reserved, { timeout: 20_000 }).toBe(false)
+		expect(await page.evaluate(() => localStorage.getItem('nxe-rows'))).toMatch(/^\{("[a-z0-9]+":\[[\d,]+\],?)+\}$/)
+		// the second one has that place free from the start and gives it back once all is there
+		await page.reload()
+		await expect(page.locator('#app-dashboard .panels[data-nxe-cols]')).toBeVisible()
+		await expect.poll(reserved, { timeout: 20_000 }).toBe(false)
+		expect(await page.evaluate(() => (window as unknown as { nxeMoved: number }).nxeMoved)).toBeLessThan(0.05)
+	})
+}

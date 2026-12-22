@@ -5,6 +5,7 @@
 
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateRemoteUrl, generateUrl } from '@nextcloud/router'
+import { pageReady } from './dom'
 
 /**
  * All requests run in the browser with the signed-in user's own session, against
@@ -20,6 +21,7 @@ const OCS_HEADERS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
  * @param signal
  */
 export async function ocs<T = unknown>(method: string, path: string, data?: unknown, signal?: AbortSignal): Promise<T> {
+	await pageReady // the web root is known only then
 	const res = await axios.request({ method, url: generateOcsUrl(path), data, headers: OCS_HEADERS, signal })
 	return res.data?.ocs?.data as T
 }

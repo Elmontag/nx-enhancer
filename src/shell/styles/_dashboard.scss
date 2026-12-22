@@ -71,7 +71,6 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 		margin: 18px 0 0 !important;
 		padding: 0 var(--nxe-side) !important;
 	}
-	#app-dashboard .panels[data-nxe-cols="1"] { grid-template-rows: none !important; }
 	#app-dashboard .panels[data-nxe-cols="1"] > .panel { grid-column: 1 / -1 !important; grid-row: auto !important; }
 	#app-dashboard .panels > .panel:not([style*="grid-column"]) { grid-column: span 2; }
 	// tabs: everyday cards vs. administration
