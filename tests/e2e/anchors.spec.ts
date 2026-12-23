@@ -69,6 +69,11 @@ for (const [app, { anchors, rows }] of Object.entries(APPS)) {
 		await page.addStyleTag({ content: ':root { --nxs-panel: rgba(255, 255, 255, .5); --nxs-frame: rgba(255, 255, 255, .5); --nxs-line: rgba(0, 0, 0, .1); --nxs-hover: rgba(0, 0, 0, .04); --nxs-r-btn: 10px }\n' + CSS })
 		expect(await boxes(page, touched), 'the rules must not move anything').toEqual(before)
 		expect(await seams(page), 'a seam the rules do not know').toEqual([])
+		// one fine line stays between the navigation and the content; it is painted, so it takes no room
+		const nav = page.locator('#app-navigation, .app-navigation').first()
+		if (await nav.count()) {
+			expect(await nav.evaluate((e) => [getComputedStyle(e).backgroundSize, getComputedStyle(e).borderInlineEndWidth]), 'the fine line').toEqual(['1px 100%, auto', '0px'])
+		}
 
 		if (app === 'files') {
 			// the head turns into a toolbar: its box has to stand in line with those of the rows, clear of the rounding

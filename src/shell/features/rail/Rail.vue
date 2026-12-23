@@ -6,6 +6,7 @@
 import type { AppsStore } from '../../apps'
 import type { RailApp } from '../../state'
 import type { ShortcutStore } from '../shortcuts/store'
+import type { LensItem } from './RailLens.vue'
 import type { MenuItem } from './RailMenu.vue'
 import type { Shortcut } from '@/shared/types'
 
@@ -15,10 +16,12 @@ import AppIcon from '../../components/AppIcon.vue'
 import MiniPlayer from '../media/MiniPlayer.vue'
 import ShortcutIcon from '../shortcuts/ShortcutIcon.vue'
 import MoreSheet from './MoreSheet.vue'
+import RailLens from './RailLens.vue'
 import RailMenu from './RailMenu.vue'
 import { routeTo } from '../media/navigate'
 import { media } from '../media/store'
 import { fitApps, useBar, watchTyping } from './bar'
+import { useLens } from './lens'
 import { notifications, refreshNotifications } from './notifications'
 import { n, t } from '@/shared/l10n'
 
@@ -67,6 +70,7 @@ watch(bar, (b) => {
 })
 let stopTyping = () => {}
 let rest: ReturnType<typeof setTimeout> | undefined
+let waiting: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
 	if (root.value) {
 		sizer.observe(root.value)
@@ -81,6 +85,7 @@ onBeforeUnmount(() => {
 	sizer.disconnect()
 	stopTyping()
 	clearTimeout(rest)
+	clearTimeout(waiting)
 })
 const menu = ref<{ label: string, items: MenuItem[], x: number, y: number, focus: string } | null>(null)
 
@@ -213,17 +218,35 @@ function onShortcut(e: MouseEvent, sc: Shortcut) {
 		e.preventDefault()
 	}
 }
+// phones and tablets list the shortcuts in the "More" sheet
+const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcuts && props.shortcuts.all.value.length > 0)
+
+// The lens of the design (lens.ts): only where a mouse leads and the icons stand alone
+const lensWanted = useLens()
+const lens = computed(() => lensWanted.value && bar.value === 'desktop' && props.names !== 'always')
+const lensItems = computed<LensItem[]>(() => lens.value
+	? [
+			...shownApps.value.map((app) => ({ key: 'app:' + app.id, app, count: app.unread, dot: props.store.isFresh(app.id) })),
+			...(showShortcuts.value ? props.shortcuts!.all.value : []).map((sc) => ({ key: 'sc:' + sc.id, sc })),
+			{ key: 'all', dot: props.store.hasFreshUnpinned.value },
+		]
+	: [])
+
 // Names on hover: the icon unfolds into a pill with the name. The list of apps scrolls and would cut
 // the pill off, so it is an element of its own, placed over the icon. The last one stays while
 // it folds back, hence one per item instead of a single one that moves.
 interface Pill { key: string, name: string, count: number, top: number, left: number, size: number, open: boolean, app?: RailApp, sc?: Shortcut, el: HTMLElement }
 const FOLD_MS = 220
+// With a lens the name waits until the lens has arrived, so it can be seen gliding
+const LENS_MS = 160
 const pills = ref<Pill[]>([])
 // Designs may let the mark of the active app travel to the item in use (is-pointed) and must not
 // draw it below an open name (is-named). Between two items the last one counts, so nothing
 // jumps back while the pointer moves along the bar.
 const REST_MS = 220
 const pointed = ref('')
+// where the lens rests: the item in use, else the active app
+const lensTarget = computed(() => pointed.value || 'app:' + props.store.state.active)
 const isNamed = (key: string) => pills.value.some((p) => p.key === key && p.open)
 /**
  * The pointer reached an item.
@@ -235,6 +258,18 @@ function point(e: PointerEvent, key: string) {
 	if (e.pointerType === 'mouse') {
 		clearTimeout(rest)
 		pointed.value = key
+	}
+}
+/**
+ * The keyboard reached an item: the lens goes there as well.
+ *
+ * @param e focus event
+ */
+function focused(e: FocusEvent) {
+	const el = e.target as HTMLElement
+	if (el.dataset.focus && el.matches(':focus-visible')) {
+		clearTimeout(rest)
+		pointed.value = el.dataset.focus
 	}
 }
 /** The pointer left the bar for good. */
@@ -271,7 +306,24 @@ function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: {
 		Object.assign(known, { top: r.top, left: r.left, open: true })
 		return
 	}
-	pills.value.push({ key, name, count: more.app?.unread ?? 0, top: r.top, left: r.left, size: r.width, open: false, el, ...more })
+	const add = () => pills.value.push({ key, name, count: more.app?.unread ?? 0, top: r.top, left: r.left, size: r.width, open: false, el, ...more })
+	if (lens.value) {
+		clearTimeout(waiting)
+		waiting = setTimeout(() => {
+			add()
+			grow(key)
+		}, LENS_MS)
+		return
+	}
+	add()
+	grow(key)
+}
+/**
+ * Lets a name that has just been added unfold.
+ *
+ * @param key key of the item
+ */
+function grow(key: string) {
 	// two frames: the folded state must be painted once before it can grow
 	requestAnimationFrame(() => requestAnimationFrame(() => {
 		const p = pills.value.find((x) => x.key === key)
@@ -286,6 +338,7 @@ function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: {
  * @param key key of the item
  */
 function fold(key: string) {
+	clearTimeout(waiting)
 	const p = pills.value.find((x) => x.key === key)
 	if (!p) {
 		return
@@ -333,9 +386,6 @@ function pillMenu(e: MouseEvent, p: Pill) {
 		p.el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
 	}
 }
-
-// phones and tablets list the shortcuts in the "More" sheet
-const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcuts && props.shortcuts.all.value.length > 0)
 </script>
 
 <template>
@@ -343,9 +393,12 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 		id="nxe-rail"
 		ref="root"
 		class="nxe-rail"
+		:class="{ 'has-lens': lens }"
 		:aria-label="t('Apps')"
 		@pointerenter="pointed && point($event, pointed)"
 		@pointerleave="unpoint"
+		@focusin="focused"
+		@focusout="unpoint"
 		@keydown="onKey">
 		<div class="nxe-rail__list">
 			<a
@@ -422,10 +475,11 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 			type="button"
 			class="nxe-rail__item nxe-rail__all"
 			:class="{ 'is-named': isNamed('all') }"
+			data-focus="all"
 			:aria-label="t('All apps and search ({shortcut})', { shortcut })"
 			:title="tip(t('All apps and search ({shortcut})', { shortcut }))"
 			aria-haspopup="dialog"
-			@pointerenter="unfold($event, 'all', t('All apps'))"
+			@pointerenter="point($event, 'all'), unfold($event, 'all', t('All apps'))"
 			@pointerleave="leave($event, 'all')"
 			@focus="unfold($event, 'all', t('All apps'))"
 			@blur="fold('all')"
@@ -438,6 +492,12 @@ const showShortcuts = computed(() => bar.value === 'desktop' && !!props.shortcut
 			<span class="nxe-rail__label" aria-hidden="true">{{ t('All apps') }}</span>
 			<span v-if="store.hasFreshUnpinned.value" class="nxe-dot" aria-hidden="true" />
 		</button>
+		<RailLens
+			v-if="lens"
+			:items="lensItems"
+			:target="lensTarget"
+			:lineIcons="lineIcons"
+			:rail="root" />
 		<component
 			:is="p.app || p.sc ? 'a' : 'button'"
 			v-for="p in pills"

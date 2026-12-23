@@ -37,7 +37,7 @@ describe('content frame', () => {
 		const { selector } = setting('contain')[0]!
 		// one selector per page body, each needs the rail flag of the server's meta element
 		for (const s of selector.split(/,\s*(?![^()]*\))/)) {
-			expect(s).toMatch(/^html:has\(meta\[name=["']?nxenhancer-shell["']?\]\[content~=["']?rail["']?\]\)/)
+			expect(s).toMatch(/^html:not\(meta\)\[data-nxe\]\[data-nxe~=["']?rail["']?\]/)
 			expect(s).toMatch(FRAME)
 		}
 		// not on public pages or the login page, where there is no rail
@@ -71,7 +71,7 @@ describe('content frame', () => {
 		const fit = rules.filter((r) => r.selector.includes('[data-nxe-fit]'))
 		expect(fit).toHaveLength(1)
 		for (const s of fit[0]!.selector.split(/,\s*(?![^()]*\))/)) {
-			expect(s).toMatch(/^html:has\(meta\[name=["']?nxenhancer-shell["']?\]\[content~=["']?rail["']?\]\)/)
+			expect(s).toMatch(/^html:not\(meta\)\[data-nxe\]\[data-nxe~=["']?rail["']?\]/)
 			expect(s).toMatch(/> :is\(#content, ?#content-vue\) \[data-nxe-fit\]$/)
 		}
 		const decl = Object.fromEntries(fit[0]!.nodes.filter((n) => n.type === 'decl').map((d) => {

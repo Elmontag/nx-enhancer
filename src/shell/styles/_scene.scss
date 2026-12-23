@@ -11,8 +11,8 @@
 // Without any theme ("bare") Nextcloud's own background stays, and the header is a quiet band.
 @use 'base' as *;
 
-$bare: 'html:has(meta[name="nxenhancer-shell"][content~="bare"])';
-$soft: ':has(meta[name="theme-edge"][content="soft"])';
+$bare: 'html:not(meta)[data-nxe][data-nxe~="bare"]';
+$soft: ':not(meta)[data-nxe-edge][data-nxe-edge="soft"]';
 
 #{$bare} { --theme-edge: 1; }
 #{$bare}#{$soft} { --theme-edge: 0; }

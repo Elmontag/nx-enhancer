@@ -119,7 +119,7 @@ class ThemeService {
 		if (($custom = $this->customCss()) !== '') {
 			$parts[] = "/* Supplement for every design */\n" . CssPrecedence::raise($custom);
 		}
-		return implode("\n", $parts);
+		return PageMarks::fast(implode("\n", $parts));
 	}
 
 	/**
@@ -140,7 +140,7 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$base = $own['base'] ?? $id;
 		return substr(hash('sha256', implode('|', [
-			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', DesignRules::hash($own['css'] ?? '', $this->dir() . '/rules'), $this->customCss(),
+			$this->appManager->getAppVersion(Application::APP_ID), 'marks', $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', DesignRules::hash($own['css'] ?? '', $this->dir() . '/rules'), $this->customCss(),
 		])), 0, 16);
 	}
 

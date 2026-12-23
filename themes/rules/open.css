@@ -5,9 +5,8 @@
 body > :is(#content, #content-vue):not(.app-dashboard) { background: linear-gradient(var(--nxs-panel) 0 0), linear-gradient(var(--nxs-frame) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important; }
 :is(#app-content, #app-content-vue, .app-content) { background-color: transparent !important; border-color: transparent !important; }
 @media (min-width: 1025px) {
-  :is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { background: linear-gradient(to right, var(--nxs-hover), transparent) !important; }
-  [dir="rtl"] :is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { background: linear-gradient(to left, var(--nxs-hover), transparent) !important; }
-  :is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *)::before { display: none !important; }
+  :is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { background: linear-gradient(transparent, var(--nxs-divider, var(--nxs-line)) 10% 90%, transparent) right / 1px 100% no-repeat, linear-gradient(to right, var(--nxs-hover), transparent) !important; }
+  [dir="rtl"] :is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { background: linear-gradient(transparent, var(--nxs-divider, var(--nxs-line)) 10% 90%, transparent) left / 1px 100% no-repeat, linear-gradient(to left, var(--nxs-hover), transparent) !important; }
 }
 .files-list__row, .files-list__row-head, .files-list__tfoot tr, .task-item__body, .app-content-list, .search-messages, #mail-thread-header::before { border-color: transparent !important; }
 :is(.files-list__row:is(:hover, .files-list__row--active), .files-list__thead) { clip-path: inset(0 8px round var(--nxs-r-btn)); }

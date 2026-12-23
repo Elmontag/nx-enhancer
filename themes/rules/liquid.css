@@ -9,84 +9,90 @@
 html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after {
   background: linear-gradient(var(--nxs-rail) 0 0), var(--theme-scene) 46% 50% / var(--nxs-lens-size) no-repeat fixed;
 }
-html body #header::after { border-radius: 26px; box-shadow: var(--nxs-lens-edge), 0 8px 24px color-mix(in srgb, var(--theme-accent) 16%, transparent); }
+html body #header::after { inset: 8px var(--nxs-rail-in, 6px); border-radius: 26px; box-shadow: var(--nxs-lens-edge), 0 8px 24px color-mix(in srgb, var(--theme-accent) 16%, transparent); }
+html:has(> head > meta[name="theme-bg"]) #header { --nxs-lens-bg: linear-gradient(var(--color-main-background) 0 0); }
+.nxe-rail.has-lens {
+  --lens-w: calc(var(--nxe-size, 44px) + 2 * var(--nxe-lens-over, 8px)); --lens-h: calc(var(--nxe-size, 44px) - 2px + 1.5 * var(--nxe-lens-over, 8px));
+}
+.nxe-lens {
+  display: block; position: fixed; z-index: 9; box-sizing: border-box; overflow: hidden; pointer-events: none;
+  left: calc(var(--nxe-x) - var(--lens-w) / 2); top: calc(var(--nxe-y) - var(--lens-h) / 2); width: var(--lens-w); height: var(--lens-h);
+  border-radius: var(--nxs-r-lens); background: var(--nxs-lens-bg); color: var(--theme-accent);
+}
+.nxe-lens::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--nxs-lens-3d); }
+.nxe-lens, .nxe-rail.has-lens .nxe-pill { box-shadow: var(--nxs-lens-fall) !important; }
+.nxe-lens__in { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; transform: translate(calc(var(--lens-w) / 2 - var(--nxe-x) * var(--nxe-lens-zoom, 1.4)), calc(var(--lens-h) / 2 - var(--nxe-y) * var(--nxe-lens-zoom, 1.4))) scale(var(--nxe-lens-zoom, 1.4)); }
+.nxe-lens__i { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.nxe-rail.has-lens .nxe-rail__item:is(.is-active, .is-pointed, :hover) { background: transparent !important; box-shadow: none !important; }
+.nxe-rail.has-lens .nxe-rail__item.is-active::before { left: 3px; }
+.nxe-rail.has-lens .nxe-rail__item:focus-visible { outline: 0 !important; }
+.nxe-rail.has-lens:has(.nxe-rail__item:focus-visible) :is(.nxe-lens, .nxe-pill.is-open) { outline: 2px solid var(--theme-field-focus); outline-offset: 1px; }
 @supports (anchor-scope: --a) and (top: anchor(--a top, 0px)) {
-  .nxe-rail__list { position: relative; anchor-scope: --nxs-on, --nxs-at; }
-  .nxe-rail__list .nxe-rail__item:is(.is-active, .is-pointed, :hover) { background: transparent !important; box-shadow: none; }
+  .nxe-rail:not(.has-lens) .nxe-rail__list { position: relative; anchor-scope: --nxs-on, --nxs-at; }
+  .nxe-rail:not(.has-lens) .nxe-rail__item:is(.is-active, .is-pointed, :hover) { background: transparent !important; box-shadow: none; }
   .nxe-rail__list .nxe-rail__item::after { content: ''; position: absolute; inset: -3px 0; }
-  .nxe-rail__list .nxe-rail__item.is-active { anchor-name: --nxs-on; }
-  .nxe-rail__list .nxe-rail__item:hover, .nxe-rail__list:not(:hover) .nxe-rail__item.is-pointed { anchor-name: --nxs-at; }
-  .nxe-rail__list::before {
+  .nxe-rail:not(.has-lens) .nxe-rail__item.is-active { anchor-name: --nxs-on; }
+  .nxe-rail:not(.has-lens) .nxe-rail__item:hover, .nxe-rail:not(.has-lens) .nxe-rail__list:not(:hover) .nxe-rail__item.is-pointed { anchor-name: --nxs-at; }
+  .nxe-rail:not(.has-lens) .nxe-rail__list::before {
     content: ''; position: absolute; position-visibility: anchors-valid; pointer-events: none;
     top: anchor(--nxs-at top, anchor(--nxs-on top)); bottom: anchor(--nxs-at bottom, anchor(--nxs-on bottom)); left: anchor(--nxs-at left, anchor(--nxs-on left)); right: anchor(--nxs-at right, anchor(--nxs-on right));
-    border-radius: var(--nxs-r-btn);
-    background: linear-gradient(var(--nxs-lens-drop) 0 0);
-    box-shadow: var(--nxs-lens-edge), 0 4px 12px color-mix(in srgb, var(--theme-accent) 22%, transparent);
+    border-radius: var(--nxs-r-lens); background: var(--nxs-lens-bg); box-shadow: var(--nxs-lens-3d), var(--nxs-lens-fall);
   }
 }
-.nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before { opacity: 0; }
-.nxe-pill { border-radius: var(--nxs-r-btn) !important; box-shadow: var(--nxs-lens-edge), 0 6px 18px color-mix(in srgb, var(--theme-accent) 26%, transparent) !important; }
-.button-vue--vue-primary, .button-vue--primary, .nxe-btn {
-  background: linear-gradient(105deg, transparent 40%, var(--nxs-glow) 50%, transparent 60%) 130% 0 / 300% 100% no-repeat, var(--nxs-btn) !important;
-  box-shadow: var(--nxs-lens-edge), 0 4px 14px color-mix(in srgb, var(--color-primary-element) 34%, transparent) !important;
-}
-.button-vue--vue-secondary, .button-vue--secondary:not([style*="background"]), .nxe-btn2, .nxe-chip { box-shadow: var(--nxs-lens-edge) !important; }
-:is(.button-vue--vue-secondary, .button-vue--secondary, .nxe-btn2, .nxe-chip):not(:disabled):active {
-  background: radial-gradient(circle, var(--nxs-glow), transparent 75%), var(--nxs-btn2-hover) !important;
-}
-:is(.input-field:not(.vs__search) .input-field__input, .app-navigation input:is([type=text], [type=search]), .vs__dropdown-toggle, .datepicker-button-section, .nxe-cap, .nxe-newbar):not(:focus, :focus-within) { background: var(--nxs-btn2) !important; box-shadow: var(--nxs-lens-edge) !important; }
+.nxe-rail__item.is-active { color: var(--theme-accent) !important; }
+.nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before, .nxe-rail:has(.nxe-pill.is-open) .nxe-lens { opacity: 0; }
+.nxe-pill, .nxe-pill.is-active { border-radius: var(--nxs-r-lens) !important; background: var(--nxs-lens-bg) !important; scale: none !important; }
+.nxe-pill::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-lens-3d); }
+.nxe-rail.has-lens .nxe-pill { height: var(--lens-h) !important; margin: calc((var(--nxe-pill) - var(--lens-h)) / 2) 0 0 calc((var(--nxe-pill) - var(--lens-w)) / 2) !important; max-width: var(--lens-w); }
+.nxe-rail.has-lens .nxe-pill.is-open { max-width: 300px; }
+.nxe-rail.has-lens .nxe-pill__i { width: var(--lens-w); color: var(--theme-accent); }
+.nxe-rail.has-lens .nxe-pill__i > * { scale: var(--nxe-lens-zoom, 1.4); }
+.nxe-rail.has-lens .nxe-pill.is-active::before { display: none; }
 @supports (anchor-scope: --a) and (top: anchor(--a top, 0px)) {
-  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) { isolation: isolate; anchor-scope: --nxs-on, --nxs-at; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) { isolation: isolate; anchor-scope: --nxs-at; }
   :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list) { position: relative; }
-  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a), [role=menuitem]):is(.active, .app-navigation-entry--active, .navigation-list__link--active, .active > *) { background: transparent !important; box-shadow: none !important; anchor-name: --nxs-on; }
-  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a), .list-item, [role=menuitem]):is(:hover, :focus-visible) { background: transparent !important; box-shadow: none !important; }
+  :is(ul.app-navigation-list, .navigation-list) :is(.app-navigation-entry:not(.active, .app-navigation-entry--active), .navigation-list__link:not(.navigation-list__link--active)):hover,
+  :is(.v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .action > :is(button, a), .list-item, [role=menuitem]):is(:hover, :focus-visible) { background: transparent !important; box-shadow: none !important; }
   html:not(.nxe-glide) :is(ul.app-navigation-list, .navigation-list) :is(.app-navigation-entry, .navigation-list__link):hover, :is(ul.app-navigation-list, .navigation-list) [data-nxe-at], :is(.v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu) :is(.app-navigation-entry, .action > :is(button, a), .list-item, [role=menuitem]):is(:hover, :focus-visible) { anchor-name: --nxs-at; }
-  html:not(.nxe-glide) ul.app-navigation-list .app-navigation-entry:focus-visible { anchor-name: --nxs-at; }
   ul.app-navigation-list .app-navigation-entry::after { content: ''; position: absolute; z-index: -1; inset: -2px 0; }
   :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before {
-    content: ''; position: absolute; z-index: -1; position-visibility: anchors-valid; pointer-events: none;
-    top: anchor(--nxs-at top, anchor(--nxs-on top)); bottom: anchor(--nxs-at bottom, anchor(--nxs-on bottom)); left: anchor(--nxs-at left, anchor(--nxs-on left)); right: anchor(--nxs-at right, anchor(--nxs-on right));
-    border-radius: var(--nxs-r-btn); background: var(--nxs-sel); box-shadow: var(--nxs-sel-edge);
+    content: ''; position: absolute; z-index: -1; position-visibility: anchors-valid; pointer-events: none; opacity: 0;
+    top: anchor(--nxs-at top); bottom: anchor(--nxs-at bottom); left: anchor(--nxs-at left); right: anchor(--nxs-at right);
+    border-radius: var(--nxs-r-sel, var(--nxs-r-btn)); background: var(--nxs-hover);
   }
-  :is(.v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { background: linear-gradient(var(--nxs-active) 0 0) !important; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu):is(:hover, :focus-within)::before { opacity: 1; }
 }
-:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 4px rgba(0, 0, 0, .28); }
-.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, #header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pal, .modal-container {
-  box-shadow: var(--nxs-lens-edge), var(--nxs-shadow-float) !important;
+html body :is(.input-field .input-field__input.input-field__input:not(.vs__search *), .app-navigation input:is([type=text], [type=search]), .vs__dropdown-toggle, .datepicker-button-section, .native-datetime-picker--input, .native-datetime-picker input, .nxe-cap, .nxe-newbar):not(:focus, :focus-within) { background: var(--nxs-well) !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px var(--nxs-well-edge) !important; }
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"]) { box-shadow: none !important; }
+:is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
+.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, #header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pal, .modal-container, .vs__dropdown-menu {
+  background: var(--nxs-sheet) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 0 0 1px var(--nxs-line), var(--nxs-shadow-float) !important;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .nxe-lens { transition: --nxe-y 420ms var(--nxs-spring), opacity 90ms linear; }
+  .nxe-lens__in { transition: --nxe-y 420ms var(--nxs-spring); }
+  .nxe-lens.is-still, .is-still > .nxe-lens__in { transition: none; }
   .nxe-rail__list::before { transition: top 380ms var(--nxs-spring), bottom 270ms var(--nxs-ease), left 380ms var(--nxs-spring), right 270ms var(--nxs-ease), opacity 120ms linear 160ms; }
   .nxe-rail__list:not(:hover)::before { transition-delay: 140ms; }
   .nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before { transition-delay: 0s; }
-  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { transition: top 340ms var(--nxs-spring), bottom 250ms var(--nxs-ease), left 340ms var(--nxs-spring), right 250ms var(--nxs-ease); }
-  html:not(.nxe-glide) :is(ul.app-navigation-list, .navigation-list):not(:hover)::before { transition: top 460ms var(--nxs-ease) 700ms, bottom 400ms var(--nxs-ease) 700ms, left 460ms var(--nxs-ease) 700ms, right 400ms var(--nxs-ease) 700ms; }
-  html.nxe-glide :is(ul.app-navigation-list, .navigation-list):not([data-nxe-held])::before { transition: top 460ms var(--nxs-ease), bottom 400ms var(--nxs-ease), left 460ms var(--nxs-ease), right 400ms var(--nxs-ease), margin 300ms var(--nxs-ease); }
-  .app-navigation-entry .app-navigation-entry-icon { transition: scale 380ms var(--nxs-spring); }
-  .app-navigation-entry:hover .app-navigation-entry-icon { scale: 1.1; }
-  :is(.app-navigation-entry, .list-item, .navigation-list__link, .action > :is(button, a)) { transition: background-color var(--nxs-fast) ease, scale 420ms var(--nxs-spring); }
-  :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a)):active { scale: 1.02 .94; transition-duration: 90ms; }
+  .nxe-rail:not(.has-lens) .nxe-rail__item svg { transition: scale 380ms var(--nxs-spring); }
+  .nxe-pill { transition: max-width 420ms var(--nxs-spring) !important; }
+  :is(ul.app-navigation-list, .navigation-list, .v-popper__inner ul[role=menu], .account-menu__list, .nxe-menu)::before { transition: top 170ms var(--nxs-ease), bottom 170ms var(--nxs-ease), left 170ms var(--nxs-ease), right 170ms var(--nxs-ease), opacity 120ms ease; }
+  :is(.app-navigation-entry, .navigation-list__link, .action > :is(button, a)):active { scale: .985; transition-duration: 80ms; }
   :is(.checkbox-content-switch .checkbox-content__icon, [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"])::before { transition: inset-inline-start 380ms var(--nxs-spring), width 260ms var(--nxs-ease), height 260ms var(--nxs-ease), top 260ms var(--nxs-ease), background-color 160ms ease; }
   :is(.checkbox-radio-switch:active .checkbox-content-switch .checkbox-content__icon, [class*="_ncFormBox__item"]:active [class*="_iconToggleSwitch"]) { --l: 11px !important; }
-  .nxe-rail__item svg { transition: scale 380ms var(--nxs-spring); }
-  .nxe-rail__item:hover svg { scale: 1.12; }
-  .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item {
-    transition: background-color var(--nxs-fast) ease, background-position 620ms var(--nxs-ease), translate 240ms var(--nxs-ease), scale 420ms var(--nxs-spring);
-  }
-  .nxe-pill { transition: max-width 420ms var(--nxs-spring), scale 420ms var(--nxs-spring) !important; }
-  :is(.button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item, .nxe-pill):not(:disabled):active { scale: 1.045 .92; transition-duration: 90ms; }
-  @media (hover: hover) {
-    :is(.button-vue--vue-primary, .button-vue--primary, .nxe-btn):not(:disabled):hover { background-position: -30% 0, 0 0 !important; }
-  }
-  @keyframes nxs-pop { from { opacity: 0; scale: .5 .3; } 45% { opacity: 1; } }
-  @keyframes nxs-swell { from { opacity: 0; scale: .9 .84; } 40% { opacity: 1; } }
-  .v-popper__popper--shown:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, .nxe-menu { animation: nxs-pop 400ms var(--nxs-spring); transform-origin: 50% 0; }
+  @keyframes nxs-pop { from { opacity: 0; scale: .96; } }
+  .v-popper__popper--shown:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner, .nxe-menu { animation: nxs-pop 150ms var(--nxs-ease); transform-origin: 50% 0; }
   .v-popper__popper[data-popper-placement^="top"] .v-popper__inner { transform-origin: 50% 100%; }
   .v-popper__popper[data-popper-placement$="end"] .v-popper__inner, .nxe-menu { transform-origin: 100% 0; }
   .v-popper__popper[data-popper-placement$="start"] .v-popper__inner { transform-origin: 0 0; }
   .v-popper__popper[data-popper-placement="top-end"] .v-popper__inner { transform-origin: 100% 100%; }
   .v-popper__popper[data-popper-placement="top-start"] .v-popper__inner { transform-origin: 0 100%; }
-  #header :is(.header-menu__wrapper, .nxe-hmenu__box, .nxe-menu) { animation: nxs-pop 400ms var(--nxs-spring); transform-origin: 0 100%; }
-  .modal-container, .nxe-pal[open], .nxe-sizes[open], .nxe-cust[open] { animation: nxs-swell 440ms var(--nxs-spring); }
+  #header :is(.header-menu__wrapper, .nxe-hmenu__box, .nxe-menu) { animation: nxs-pop 150ms var(--nxs-ease); transform-origin: 0 100%; }
 }
+.nxe-rail:not(.has-lens) .nxe-rail__item:is(.is-active, :hover) svg { scale: min(1.25, var(--nxe-lens-zoom, 1.12)); }
+[data-themes*="highcontrast"] { --nxs-sheet: var(--color-main-background) !important; }
+[data-themes*="highcontrast"] #header { --nxs-lens-bg: var(--color-main-background); --nxs-lens-3d: inset 0 0 0 2px var(--color-main-text); }
 [data-themes*="highcontrast"] #header::after { background: var(--color-main-background) !important; }
-@media (prefers-reduced-transparency: reduce) { html body #header::after { background: var(--color-main-background-blur) !important; } }
+@media (prefers-reduced-transparency: reduce) { :root, body { --nxs-sheet: var(--color-main-background) !important; } html body #header::after { background: var(--color-main-background-blur) !important; } }

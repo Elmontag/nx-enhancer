@@ -138,6 +138,12 @@
 	}
 }
 
+// The lens over the rail exists only with designs that ask for it (features/rail/lens.ts) and is drawn by them.
+// Registered, so that its place can be animated. Not inherited: the lens and the layer in it each carry it,
+// otherwise every icon in the lens would be styled anew for every frame.
+@property --nxe-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.nxe-lens { display: none; }
+
 // Name on hover: grows out of the icon to the right, over the page, without moving anything.
 // The surface stays until the name is folded back, so the text never stands on the bare scene.
 .nxe-pill {

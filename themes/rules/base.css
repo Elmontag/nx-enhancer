@@ -21,7 +21,7 @@ body > :is(#content, #content-vue):not(.app-dashboard) {
 }
 :is(#content, #content-vue) :is(#content, #content-vue) { background: transparent !important; box-shadow: none !important; }
 #app-navigation, .app-navigation { background-color: transparent !important; }
-#app-content, #app-content-vue, .app-content { background-color: var(--nxs-panel) !important; }
+#app-content, #app-content-vue, .app-content { background-color: var(--nxs-panel) !important; border-color: var(--nxs-divider, var(--color-border)); }
 .app-dashboard :is(#app-content, #app-content-vue, .app-content), .app-content :is(#app-content, #app-content-vue, .app-content) { background-color: transparent !important; }
 .app-sidebar { background-color: var(--nxs-float) !important; }
 @media (max-width: 1024px) {
@@ -74,7 +74,7 @@ html:not(:has(> head > meta[name="theme-bg"])) body#body-login { background: var
 #body-login .guest-box.login-box { border: 0; border-radius: var(--nxs-r-card); background-color: var(--nxs-float); box-shadow: var(--nxs-edge), var(--nxs-shadow-float); }
 .button-vue { border-width: 0 !important; }
 .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip {
-  border-radius: var(--nxs-r-btn) !important;
+  border-radius: var(--nxs-r-b, var(--nxs-r-btn)) !important;
   transition: background-color var(--nxs-fast) ease, translate 200ms var(--nxs-ease), scale 200ms var(--nxs-ease);
 }
 .button-vue--vue-primary, .button-vue--primary, .nxe-btn {
@@ -129,7 +129,7 @@ html:not(:has(> head > meta[name="theme-bg"])) body#body-login { background: var
 .text-editor__content a, .settings-hint a, .app-content p a { color: var(--theme-accent); }
 :is(.checkbox-content__icon, [class*="_iconToggleSwitch"], .checkbox-radio-switch__icon, .nxe-toggle, .nxe-switch, .app-sidebar-tabs__nav),
 input:is([type=checkbox], [type=radio], [type=range]), progress { --color-primary-element: var(--theme-accent); accent-color: var(--theme-accent); }
-.checkbox-content__icon:not(:has(.loading-icon)) > :is(.icon-vue, .material-design-icon) { display: none !important; }
+.checkbox-content__icon > :is(.icon-vue, .material-design-icon):not(.loading-icon) { display: none !important; }
 .checkbox-content__icon:has(.loading-icon)::before, .checkbox-content__icon:has(.loading-icon)::after { display: none !important; }
 .checkbox-content__icon { position: relative; margin-block: 0 !important; }
 [class*="_formBoxItem__icon"] > [class*="_iconToggleSwitch"] { position: relative; display: block !important; }
@@ -196,10 +196,10 @@ html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu
 .fc .fc-event { border-radius: min(8px, var(--nxs-r-btn)); }
 .fc .fc-daygrid-event { overflow: hidden; }
 .fc .fc-day-today .fc-daygrid-day-number { border-radius: var(--nxs-r-btn) !important; }
-.datepicker-button-section { align-items: center; padding: 3px; border-radius: calc(var(--nxs-r-btn) + 3px); background: var(--nxs-btn2); box-shadow: inset 0 0 0 1px var(--nxs-line); }
+.datepicker-button-section { align-items: center; padding: 3px; border-radius: calc(var(--nxs-r-b, var(--nxs-r-btn)) + 3px); background: var(--nxs-btn2); box-shadow: inset 0 0 0 1px var(--nxs-line); }
 .datepicker-button-section .button-vue { flex: none; background: transparent !important; box-shadow: none !important; translate: none !important; }
 .datepicker-button-section__datepicker { flex: 1 1 auto; min-width: 0; }
-.datepicker-button-section__datepicker input { width: 100% !important; border: 0 !important; border-radius: var(--nxs-r-btn) !important; background: transparent !important; box-shadow: none !important; color: var(--color-main-text) !important; font-weight: 600 !important; cursor: pointer; }
+.datepicker-button-section__datepicker input { width: 100% !important; border: 0 !important; border-radius: var(--nxs-r-b, var(--nxs-r-btn)) !important; background: transparent !important; box-shadow: none !important; color: var(--color-main-text) !important; font-weight: 600 !important; cursor: pointer; }
 .datepicker-button-section :is(.button-vue, input):hover { background: var(--nxs-hover) !important; }
 .datepicker-button-section input:focus-visible { box-shadow: inset 0 0 0 2px var(--theme-field-focus) !important; }
 .new-event-today-view-section { align-items: center; margin-top: 8px !important; gap: 6px !important; }

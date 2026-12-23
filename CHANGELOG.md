@@ -12,6 +12,10 @@
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
   themselves work as before.
+* A lens over the app bar, for designs that ask for one: a round glass a little wider than the
+  bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
+  own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
+  included designs uses it.
 
 ### Changed
 
@@ -19,6 +23,10 @@
   and the header show their last content and are brought up to date in the background. The
   content is kept in the browser tab only, for at most twelve hours, and is gone after logging
   out. The widgets for administrators (logs, security) are not kept.
+* Pages load faster: two kinds of rules made the browser look through the whole page again on
+  every change. Files is there about a second earlier on a small computer; designs saved with
+  earlier versions profit as well. For your own CSS: ask `html[data-nxe~="rail"]` instead of
+  `html:has(meta[name="nxenhancer-shell"][content~="rail"])`; the old way still works.
 * Nothing moves any more while the start page loads: every row keeps the height it had last
   time free for its cards, whatever widget they show. The browser remembers numbers only, until
   you log out.

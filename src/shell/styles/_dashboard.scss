@@ -5,7 +5,7 @@
 
 // Nextcloud draws its own dashboard first (centered greeting, narrow columns); it stays unseen
 // until ours has placed the cards, then fades in. If the script cannot run, it shows after 3 s.
-html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
+html:not(meta)[data-nxe][data-nxe~="dashboard"] #app-dashboard {
 	&:not(:has(.panels[data-nxe-cols])) {
 		visibility: hidden;
 		animation: nxe-reveal 0s linear 3s forwards;

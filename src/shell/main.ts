@@ -27,6 +27,7 @@ import { mountToasts } from './features/toasts'
 import { readShellState } from './state'
 import { NC } from '@/shared/compat'
 import { isEditable, pageReady, waitFor } from '@/shared/dom'
+import { syncMarks } from '@/shared/marks'
 
 import './styles/index.scss'
 
@@ -39,6 +40,7 @@ const root = document.documentElement
  */
 function off(reason?: unknown) {
 	document.querySelector('meta[name="nxenhancer-shell"]')?.remove()
+	syncMarks()
 	root.classList.remove('nxe-shell')
 	if (reason) {
 		// eslint-disable-next-line no-console -- tells administrators why the interface stepped back
@@ -52,6 +54,7 @@ function off(reason?: unknown) {
  * needs the page of the app or Nextcloud's globals comes after `pageReady`.
  */
 async function boot() {
+	syncMarks()
 	const state = readShellState()
 	if (!state || emergencySwitch(window.location.search, localStore(), state.canOptOut || state.user.isAdmin) || !/^body-(user|settings)$/.test(document.body?.id ?? '')) {
 		off()

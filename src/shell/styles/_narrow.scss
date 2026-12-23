@@ -7,8 +7,8 @@
 // side: a rail with names and "More". Notifications, contacts and the account move into the
 // "More" sheet; their menus stay Nextcloud's own and open from there.
 
-$folded: 'html.nxe-folded:has(meta[name="nxenhancer-shell"][content~="rail"])';
-$typing: 'html.nxe-typing:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$folded: 'html.nxe-folded:not(meta)[data-nxe][data-nxe~="rail"]';
+$typing: 'html.nxe-typing:not(meta)[data-nxe][data-nxe~="rail"]';
 $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 
 // Both bars of phones and tablets
