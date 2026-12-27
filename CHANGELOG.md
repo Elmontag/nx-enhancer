@@ -40,7 +40,7 @@
   0.7 seconds, its list `data-nxe-held`. A design can let its mark glide there without the
   mark jumping back on headings or free space.
 * The app bar stands in the page before the scripts of the app run, instead of after them, and
-  can be used right away. Our own scripts come in 5 files instead of 28.
+  can be used right away. Our own scripts come in 8 files instead of 28.
 * Changing pages is calmer in every design: the page you leave stays in the picture for
   up to a second and the app bar until its successor is ready, instead of an empty frame. Browsers without
   page transitions and people who asked for less motion see the change as before.

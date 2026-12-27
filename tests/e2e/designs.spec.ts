@@ -1,0 +1,104 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// How designs are put together: one frame for all templates, fonts as files, and rules the app
+// fills in for own designs that hold only values.
+import type { Page } from '@playwright/test'
+
+import { readFileSync } from 'node:fs'
+import { api, expect, open, putThemeBack, test } from './fixtures'
+
+test.describe.configure({ mode: 'serial' })
+
+const THEME = 'apps/nxenhancer/api/v1/admin/theme'
+const TEMPLATES = JSON.parse(readFileSync(new URL('../../themes/manifest.json', import.meta.url), 'utf8')) as Array<{ id: string, name: string }>
+const OWN = 'own-e2e00000001'
+
+/** What the design settings hold now. */
+async function values(page: Page): Promise<Record<string, unknown>> {
+	const v = (await api(page, 'GET', THEME)).json!.ocs!.data!.values as Record<string, unknown>
+	expect(Array.isArray(v.theme_own), 'own designs are known, they are put back at the end').toBe(true)
+	return { theme_template: v.theme_template, theme_own: v.theme_own, theme_custom_css: v.theme_custom_css }
+}
+/** The stylesheet as served now; the server remembers settings for a few seconds. */
+const served = (page: Page) => page.evaluate(async () => (await fetch('/index.php/apps/nxenhancer/theme.css?v=' + Date.now())).text())
+
+test('every template comes with the shared frame and its fonts, and carries the page', async ({ adminPage: page }) => {
+	test.setTimeout(150_000)
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	const looks = new Set<string>()
+	try {
+		expect((await api(page, 'PUT', THEME, { values: { theme_custom_css: '' } })).status).toBe(200)
+		for (const { id, name } of TEMPLATES) {
+			expect((await api(page, 'PUT', THEME, { values: { theme_template: id } })).status, id).toBe(200)
+			await expect.poll(async () => (await served(page)).includes(`theme template "${name}"`), { message: id, timeout: 20_000 }).toBe(true)
+			const css = await served(page)
+			expect(css, id + ': no mark of the frame is left over').not.toMatch(/@(root|light|dark) \*\//)
+			// fonts are linked files, not part of the stylesheet
+			expect(css).not.toContain('data:font')
+			const fonts = [...new Set([...css.matchAll(/url\(["']?([^"')]+\.woff2[^"')]*)/g)].map((m) => m[1]!))]
+			for (const f of fonts) {
+				const r = await page.evaluate(async (u) => {
+					const x = await fetch(u)
+					return [x.status, (await x.arrayBuffer()).byteLength]
+				}, f)
+				expect(r[0], f).toBe(200)
+				expect(r[1], f).toBeGreaterThan(5000)
+			}
+			await open(page, '/apps/files/')
+			// frame: the bar at the left edge, the app beside it, nothing runs out of the window
+			const at = await page.evaluate(() => {
+				const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+				const s = getComputedStyle(document.body)
+				return { rail: box('#nxe-rail').right, content: box('#content, #content-vue').left, over: document.documentElement.scrollWidth - innerWidth, look: s.getPropertyValue('--color-primary-element') + s.getPropertyValue('--theme-plain') + s.fontFamily, fonts: [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family) }
+			})
+			expect(at.content, id).toBeGreaterThanOrEqual(at.rail - 1)
+			expect(at.over, id).toBeLessThanOrEqual(0)
+			expect(at.fonts, id).toEqual([])
+			looks.add(at.look)
+		}
+		expect(looks.size, 'each looks different').toBe(TEMPLATES.length)
+	} finally {
+		await putThemeBack(page, before)
+	}
+})
+
+test('an own design of values gets the rules from the app; unfolded names match the bar', async ({ adminPage: page }) => {
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	const css = `/* nxe-rules: base open */
+:root, body { --nxs-btn2: rgba(0, 90, 160, .2); --nxs-active-rail: rgba(200, 60, 0, .3); --nxs-r-btn: 17px; --nxs-r-card: 5px; --nxs-btn2-edge: inset 0 0 0 1px rgb(0, 90, 160); --nxs-edge: none; --nxs-float: rgb(1, 2, 3); --nxs-shadow-float: none; }`
+	try {
+		// first the design, then choosing it: an unknown one is refused
+		expect((await api(page, 'PUT', THEME, { values: { theme_own: [...before.theme_own as unknown[], { id: OWN, name: 'E2E rules', base: 'wolkenblau', css }] } })).status).toBe(200)
+		expect((await api(page, 'PUT', THEME, { values: { theme_template: OWN } })).status).toBe(200)
+		await expect.poll(async () => (await served(page)).includes('--nxs-r-btn: 17px'), { timeout: 20_000 }).toBe(true)
+		const all = await served(page)
+		expect(all).toContain('.nxe-pill.is-active')
+		await open(page, '/apps/files/')
+		const looks: string[] = []
+		for (const item of [page.locator('.nxe-rail__item.is-active').first(), page.locator('.nxe-rail__list .nxe-rail__item:not(.is-active)').first()]) {
+			await page.mouse.move(700, 500)
+			await expect(page.locator('.nxe-pill')).toHaveCount(0)
+			const box = (await item.boundingBox())!
+			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+			const pill = page.locator('.nxe-pill.is-open')
+			await expect(pill).toBeVisible()
+			const p = await pill.evaluate((e) => {
+				const s = getComputedStyle(e)
+				return { radius: s.borderTopLeftRadius, color: s.backgroundColor, image: s.backgroundImage }
+			})
+			expect(p.radius, 'shape of the entry').toBe(await item.evaluate((e) => getComputedStyle(e).borderTopLeftRadius))
+			expect(p.radius).toBe('17px')
+			expect(p.color, 'not the colour of menus').not.toBe('rgb(1, 2, 3)')
+			expect(p.color, 'opaque: it lies over other text').toMatch(/^rgb\(/)
+			looks.push(p.image)
+		}
+		expect(looks[0]).toContain('200, 60, 0')
+		expect(looks[1]).toContain('0, 90, 160')
+	} finally {
+		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
+		await putThemeBack(page, before)
+	}
+})

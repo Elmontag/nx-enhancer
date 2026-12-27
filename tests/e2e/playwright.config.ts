@@ -11,7 +11,7 @@ import { LAUNCH } from './launch'
 
 export interface Options { instance: Instance }
 
-const STATEFUL = [/settings\.spec\.ts/, /modules\.spec\.ts/]
+const STATEFUL = [/settings\.spec\.ts/, /modules\.spec\.ts/, /capture\.spec\.ts/, /designs\.spec\.ts/]
 
 export default defineConfig<Options>({
 	testDir: '.',
@@ -33,6 +33,7 @@ export default defineConfig<Options>({
 			{ name: instance, use, testIgnore: STATEFUL },
 			{ name: `${instance}-settings`, use, testMatch: /settings\.spec\.ts/, dependencies: [instance] },
 			{ name: `${instance}-modules`, use, testMatch: /modules\.spec\.ts/, dependencies: [`${instance}-settings`] },
+			{ name: `${instance}-late`, use, testMatch: /(capture|designs)\.spec\.ts/, dependencies: [`${instance}-modules`] },
 		]
 	}),
 })

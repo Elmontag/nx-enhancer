@@ -10,7 +10,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { occ, ROOT } from './env'
-import { api, expect, open, test } from './fixtures'
+import { api, expect, open, putThemeBack, test } from './fixtures'
 
 const MANIFEST = JSON.parse(readFileSync(resolve(ROOT, 'themes/manifest.json'), 'utf8')) as unknown[]
 
@@ -273,7 +273,7 @@ test('design: choosing a template serves it, custom CSS is validated', async ({ 
 		expect(r.nosniff).toBe('nosniff')
 		expect(r.body).toContain('--nxe-e2e: 1')
 	} finally {
-		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
+		await putThemeBack(page, before)
 	}
 })
 
@@ -331,7 +331,7 @@ test('own designs: switching between them and the templates works, the supplemen
 		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E design' })).toHaveCount(0)
 		await expect(page.locator('.nxe-theme', { hasText: 'Schmiede' })).toHaveAttribute('aria-checked', 'true')
 	} finally {
-		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
+		await putThemeBack(page, before)
 	}
 })
 
@@ -371,7 +371,7 @@ test('pictures of the designs show their own colours, not those of the active de
 		// which, now active, must not leak into the picture of Nextcloud itself
 		await expect.poll(() => colours(none)).toEqual(plain)
 	} finally {
-		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values: before })
+		await putThemeBack(page, before)
 	}
 })
 
@@ -390,7 +390,7 @@ test('own designs are checked like the CSS: unknown base, foreign addresses, too
 		expect((await put({ theme_own: [design({ base: 'bronze' })] })).status).toBe(200)
 		expect((await put({ theme_template: 'own-e2e000001' })).status).toBe(200)
 	} finally {
-		await put(before)
+		await putThemeBack(page, before)
 	}
 })
 

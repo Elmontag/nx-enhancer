@@ -24,7 +24,7 @@ export default async function globalSetup() {
 				occ(instance, ['group:adduser', 'admin', USERS.admin])
 			}
 			setLayout(instance, USERS[role])
-			for (const key of ['rail_pinned', 'rail_customized', 'dashboard_sizes', 'optout']) {
+			for (const key of ['rail_pinned', 'rail_customized', 'dashboard_sizes', 'optout', 'shortcuts', 'capture_kind', 'capture_board']) {
 				occ(instance, ['user:setting', '--delete', USERS[role], 'nxenhancer', key])
 			}
 			const ctx = await browser.newContext({ ignoreHTTPSErrors: false })
