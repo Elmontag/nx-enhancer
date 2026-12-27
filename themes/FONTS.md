@@ -11,6 +11,7 @@ under the SIL Open Font License, Version 1.1 (full text: `LICENSES/OFL-1.1.txt`)
 | Cinzel | Schmiede, Bronze, Nachtwald, Sternwarte | Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel) |
 | Alegreya Sans, subset renamed to "Grenzland Text" | Grenzland | Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans) |
 | Almendra, subset renamed to "Grenzland Titel" | Grenzland | Copyright (c) 2011-2012, Ana Sanfelippo, with Reserved Font Name "Almendra" |
+| Montserrat | Own designs | Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat) |
 
 Almendra carries a Reserved Font Name. The subset is a Modified Version in the sense of the OFL and is
 therefore distributed under a different name ("Grenzland Titel"), as the license requires. The same

@@ -23,5 +23,10 @@
 		"family": "Grenzland Titel",
 		"weight": "400",
 		"file": "grenzland-titel-400.woff2"
+	},
+	{
+		"family": "Montserrat",
+		"weight": "400 800",
+		"file": "montserrat-400-800.woff2"
 	}
 ]

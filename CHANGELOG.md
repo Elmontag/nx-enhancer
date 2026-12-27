@@ -12,7 +12,8 @@
   changes in their look; corrections reach all of them at once.
 * The fonts of the templates are files of the app instead of being embedded in the
   stylesheet: browsers keep them when the design changes, and the stylesheet of a template
-  with its own fonts is 37 to 55 % smaller. Own designs can use these fonts by name.
+  with its own fonts is 37 to 55 % smaller. Own designs can use these fonts by name,
+  and Montserrat as well.
 
 ## 1.5.0 – 2026-12-21
 
