@@ -25,7 +25,7 @@ function names(css: string, block: string): string[] {
 
 describe('theme templates', () => {
 	it('the frame has a place for each part of a template', () => {
-		expect(frame.match(/\/\* @\w+ \*\//g)).toEqual(['root', 'light', 'dark', 'light', 'dark', 'dark'].map((m) => `/* @${m} */`))
+		expect(frame.match(/\/\* @\w+ \*\//g)).toEqual(['root', 'light', 'dark', 'dark'].map((m) => `/* @${m} */`))
 	})
 
 	it.each(templates)('$id sets the same values as the first template, by day and night', ({ id }) => {

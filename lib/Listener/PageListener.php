@@ -13,6 +13,7 @@ use OCA\NxEnhancer\AppInfo\Application;
 use OCA\NxEnhancer\Config\SettingsService;
 use OCA\NxEnhancer\Service\AccessService;
 use OCA\NxEnhancer\Service\BackgroundChoice;
+use OCA\NxEnhancer\Service\PageMarks;
 use OCA\NxEnhancer\Service\ShellStateService;
 use OCA\NxEnhancer\Service\ThemeService;
 use OCP\AppFramework\Http\Events\BeforeLoginTemplateRenderedEvent;
@@ -70,7 +71,7 @@ class PageListener implements IEventListener {
 	private function addTheme(?IUser $user): void {
 		$edge = $user === null ? $this->settings->adminValue('hero_edge') : $this->settings->userValues($user->getUID(), false)['hero_edge'];
 		if ($edge !== 'theme') {
-			Util::addHeader('meta', ['name' => 'theme-edge', 'content' => $edge]);
+			PageMarks::add('theme-edge', $edge);
 		}
 		if (!$this->themes->hasTheme() || ($user === null && !$this->settings->adminValue('theme_login'))) {
 			return;
@@ -78,7 +79,7 @@ class PageListener implements IEventListener {
 		// The stylesheet is the same for everyone; whose background counts is said per page
 		$background = $this->background->for($user);
 		if ($background !== BackgroundChoice::SCENE) {
-			Util::addHeader('meta', ['name' => 'theme-bg', 'content' => $background]);
+			PageMarks::add('theme-bg', $background);
 		}
 		// loaded along with the page, so the text does not change its font after the first paint
 		foreach ($this->themes->fonts() as $font) {
@@ -100,16 +101,18 @@ class PageListener implements IEventListener {
 		}
 		$state = $this->state->build($user);
 		$this->initialState->provideInitialState('shell', $state);
-		// The layout CSS keys off this element, so the page renders in its final layout
+		// The layout CSS keys off this mark, so the page renders in its final layout
 		// from the first paint; removing it (emergency off switch) restores the original.
 		$flags = array_keys(array_filter($state['features']));
-		Util::addHeader('meta', ['name' => 'nxenhancer-shell', 'content' => implode(' ', $flags)]);
+		PageMarks::add('nxenhancer-shell', implode(' ', $flags));
 		Util::addTranslations(Application::APP_ID);
 		Util::addStyle(Application::APP_ID, 'nxenhancer-shell');
 		if ($state['features']['media'] ?? false) {
 			// before the scripts of all apps, see src/shell/early.ts
 			Util::addInitScript(Application::APP_ID, 'nxenhancer-early');
 		}
-		Util::addScript(Application::APP_ID, 'nxenhancer-shell');
+		// The first of all scripts, not one after those of the app: the header and our state are in
+		// the page by then, so the app bar stands in the first picture (see boot() in src/shell/main.ts)
+		Util::addInitScript(Application::APP_ID, 'nxenhancer-shell');
 	}
 }

@@ -46,39 +46,74 @@ export function newDesign(taken: OwnDesign[], base: string): OwnDesign {
 /** Colours a picture of a design is drawn in; '' where unknown. */
 export interface Colours { primary: string, background: string }
 
+/** What the CSS of an own design tells on top; '' where it says nothing. */
+export interface Look extends Colours { rail: string, card: string, scene: string }
+
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+/** Colours only, nothing that could load something. */
+const COLOUR = /^(?:#[0-9a-f]{3,8}|transparent|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix)a?\([^;{}"'\\]*\))$/i
+/** Pictures inside the file only. */
+const PICTURE = /^url\((?:"data:image\/[a-z+]+[;,][^"\\]*"|'data:image\/[a-z+]+[;,][^'\\]*'|data:image\/[a-z+]+[;,][^"'()\\\s]*)\)$/i
+/** Selectors that stand for the page in the light look: :root, body, [data-theme-light], … */
+const PAGE = /^(?:(?::root|html|body|\[data-theme-(?:default|light)\]|\[data-themes[*~]?=["']?(?:default|light)["']?\])\s*)+$/i
 
 /**
- * The last value of a custom property in CSS, if it is a plain colour (#rgb or #rrggbb).
+ * The custom properties a stylesheet gives the page in the light look, references resolved.
+ * The browser reads the CSS itself, without applying it anywhere; blocks for the dark look
+ * and for certain screens are left out.
  *
  * @param css stylesheet
- * @param names properties to look for, the first one found wins
+ * @return reads one property, '' when it is not there
  */
-function lastColour(css: string, names: string[]): string {
-	// comments could hold anything, also a property name
-	const plain = css.replace(/\/\*[\s\S]*?\*\//g, '')
-	for (const name of names) {
-		const found = [...plain.matchAll(new RegExp(`${name}\\s*:\\s*([^;}!]+)`, 'gi'))].map((m) => m[1]!.trim()).filter((v) => HEX.test(v))
-		if (found.length) {
-			const v = found.at(-1)!.toLowerCase()
-			return v.length === 4 ? '#' + [...v.slice(1)].map((c) => c + c).join('') : v
+function lightValues(css: string): (name: string) => string {
+	const found = new Map<string, string>()
+	try {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(css)
+		for (const rule of Array.from(sheet.cssRules)) {
+			const { selectorText, style } = rule as CSSStyleRule
+			if (!selectorText?.split(',').some((x) => PAGE.test(x.trim()))) {
+				continue
+			}
+			for (const name of Array.from(style)) {
+				if (name.startsWith('--')) {
+					found.set(name, style.getPropertyValue(name).trim())
+				}
+			}
 		}
+	} catch {
+		// not readable: drawn like its base
 	}
-	return ''
+	const read = (name: string, depth = 0): string => {
+		const value = found.get(name) ?? ''
+		const ref = /^var\(\s*(--[\w-]+)\s*(?:,([^()]*))?\)$/.exec(value)
+		return ref && depth < 8 ? read(ref[1]!, depth + 1) || (ref[2] ?? '').trim() : value
+	}
+	return read
 }
 
+/** #rgb widened to #rrggbb, '' for anything that is no plain colour. */
+const plainHex = (v: string) => !HEX.test(v) ? '' : v.length === 4 ? '#' + [...v.slice(1).toLowerCase()].map((c) => c + c).join('') : v.toLowerCase()
+
 /**
- * Colours of an own design for its picture: what its CSS sets itself, else those of its base,
- * else Nextcloud's own. Never those of the design that is active right now.
+ * How an own design looks, for its picture: what its CSS says for the light look, else its base,
+ * else Nextcloud's own colours. Never those of the design that is active right now.
  *
  * @param design the own design
  * @param templates bundled templates
  * @param nextcloud Nextcloud's colours without any design
  */
-export function ownColours(design: OwnDesign, templates: Template[], nextcloud: Colours): Colours {
+export function ownLook(design: OwnDesign, templates: Template[], nextcloud: Colours): Look {
 	const base = templates.find((x) => x.id === design.base) ?? nextcloud
+	const value = lightValues(design.css)
+	const first = (names: string[], ok: (v: string) => string) => names.map((n) => ok(value(n))).find(Boolean) ?? ''
+	const colour = (v: string) => COLOUR.test(v) ? v : ''
 	return {
-		primary: lastColour(design.css, ['--color-primary-element', '--color-primary']) || base.primary,
-		background: lastColour(design.css, ['--color-background-plain']) || base.background,
+		primary: first(['--color-primary-element', '--color-primary'], plainHex) || base.primary,
+		// designs of the CSS assistant name their ground --theme-ground-plain
+		background: first(['--color-background-plain', '--theme-ground-plain'], plainHex) || base.background,
+		rail: first(['--nxs-rail'], colour),
+		card: first(['--nxs-card'], colour),
+		scene: first(['--theme-scene'], (v) => PICTURE.test(v) ? v : ''),
 	}
 }

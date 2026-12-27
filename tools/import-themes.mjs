@@ -48,9 +48,10 @@ function split(id, css) {
 	const at = css.indexOf(RULES)
 	if (at < 0) throw new Error(id + ': unknown structure')
 	const blocks = [...css.slice(0, at).matchAll(/^ *([^\n{}/@ ][^{}]*?) *\{\n([\s\S]*?)\n *\}/gm)].map((m) => ({ sel: m[1], body: m[2] }))
-	const [root, light, dark, ...again] = blocks
+	const [root, light, dark, chosen] = blocks
 	const same = (a, b) => lines(a.body).join('\n') === lines(b.body).join('\n')
-	if (blocks.length !== 6 || !same(light, again[0]) || !same(dark, again[1]) || !same(dark, again[2])) throw new Error(id + ': unknown palettes')
+	// dark stands twice: for a dark system, and chosen by the user
+	if (blocks.length !== 4 || !same(dark, chosen)) throw new Error(id + ': unknown palettes')
 	// color behind the login: the only value that stood within the rules
 	const plain = /--color-background-plain: (#[0-9a-f]{6});\s*--color-background-plain-text: (#[0-9a-f]{6});/i.exec(css.slice(at))
 	if (!plain) throw new Error(id + ': no login color')
@@ -118,7 +119,7 @@ function frameValues(css) {
 /** The value blocks keep their order and selectors; the marks take the template's lines. */
 function buildFrame(p, common) {
 	let i = 0
-	const mode = ['root', 'light', 'dark', 'light', 'dark', 'dark']
+	const mode = ['root', 'light', 'dark', 'dark']
 	const values = p.values.replace(/^( *)([^\n{}/@ ][^{}]*?) *\{\n[\s\S]*?\n *\}/gm, (_, pad, sel) => {
 		const m = mode[i++]
 		return [`${pad}${sel} {`, ...(common[m] ?? []).map((l) => `${pad}  ${l}`), `${pad}  /* @${m} */`, `${pad}}`].join('\n')

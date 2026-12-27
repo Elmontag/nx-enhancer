@@ -215,8 +215,52 @@ test('app names unfold on hover and stay out of the way of the keyboard', async 
 	await expect.poll(async () => (await pill.boundingBox())!.width).toBeGreaterThan(box.width + 20)
 	await expect(pill).toHaveAttribute('aria-hidden', 'true')
 	await expect(pill).toHaveAttribute('tabindex', '-1')
+	// the open name speaks for the app: marks of the entry below do not shine through
+	await expect(item).toHaveClass(/is-named/)
+	expect(await item.evaluate((e) => getComputedStyle(e, '::before').opacity)).toBe('0')
 	await page.mouse.move(700, 500)
 	await expect(pill).toHaveCount(0)
+})
+
+test('a second visit shows the last content at once, without a loading state', async ({ userPage: page }) => {
+	await page.addInitScript(() => {
+		const w = window as unknown as { nxeSpinners: number }
+		w.nxeSpinners = 0
+		const look = () => {
+			w.nxeSpinners += document.querySelectorAll('.nxe-wb__state .loading-icon').length
+			requestAnimationFrame(look)
+		}
+		look()
+	})
+	const body = page.locator('[data-nxe-widget="nxenhancer-storage"] .nxe-wb')
+	await open(page, '/apps/dashboard/')
+	await expect(body).toBeVisible()
+	await expect(page.locator('.nxe-wb__state .loading-icon')).toHaveCount(0)
+	// answers now take their time: what is on screen can only be the remembered content
+	await page.route(/\/apps\/nxenhancer\/api\/|\/remote\.php\/dav\//, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 3000))
+		await route.continue().catch(() => undefined)
+	})
+	await open(page, '/apps/dashboard/')
+	await expect(body).toBeVisible()
+	expect(await page.evaluate(() => (window as unknown as { nxeSpinners: number }).nxeSpinners)).toBe(0)
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+test('cards cut by a low window fade out, quick capture has one frame', async ({ userPage: page }) => {
+	await page.setViewportSize({ width: 1440, height: 700 })
+	await open(page, '/apps/dashboard/')
+	const cut = page.locator('.panel[data-nxe-cut]')
+	await expect(cut.first()).toBeVisible()
+	expect(await cut.first().evaluate((e) => getComputedStyle(e).maskImage)).toContain('gradient')
+	const field = page.locator('#nxe-capture-text')
+	await field.fill('Buy milk')
+	expect(await field.evaluate((e) => [getComputedStyle(e).boxShadow, getComputedStyle(e).borderTopWidth])).toEqual(['none', '0px'])
+	await expect(page.locator('.nxe-cap__go')).toBeVisible()
+	await field.fill('')
+	await expect(page.locator('.nxe-cap__go')).toHaveCount(0)
+	await page.setViewportSize({ width: 1440, height: 2400 })
+	await expect(cut).toHaveCount(0)
 })
 
 test('widget sizes can be changed, are saved and reset', async ({ userPage: page }) => {

@@ -29,7 +29,7 @@ const { data, loading, error, reload } = useLoader<{ evs: CalEvent[], cals: Cale
 	const now = new Date()
 	const [cals, evs] = await Promise.all([calendars(), events(day0(now), day0(now, 2), isShown)])
 	return { evs, cals }
-}, 5 * 60 * 1000)
+}, 5 * 60 * 1000, 'today')
 watch(hiddenCalendars, () => reload())
 
 const now = ref(new Date())

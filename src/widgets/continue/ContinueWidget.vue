@@ -23,7 +23,7 @@ interface Data { files: RecentFile[], creators: Creator[] }
 const { data, loading, error, reload } = useLoader<Data>(async () => {
 	const [files, cr] = await Promise.all([recentFiles(8), creators().catch(() => [])])
 	return { files, creators: cr }
-}, 5 * 60 * 1000)
+}, 5 * 60 * 1000, 'continue')
 
 const icon = (mime: string) => (/spreadsheet|excel|csv|ods|xlsx?/.test(mime) ? FileSpreadsheet : /presentation|powerpoint|odp|pptx?/.test(mime) ? Presentation : /^image\//.test(mime) ? Image : /^audio\//.test(mime) ? Music : /^video\//.test(mime) ? Video : /draw|graphics|svg|whiteboard|excalidraw/.test(mime) ? PenTool : /markdown|text\/plain|\.md|\.txt/.test(mime) ? Type : /text|document|word|pdf|odt|docx?/.test(mime) ? FileText : File)
 

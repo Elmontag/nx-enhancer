@@ -45,7 +45,7 @@ class ServicesTest extends TestCase {
 			$css = $themes->templateCss($id);
 			self::assertTrue($css !== '' && stripos($css, '@import') === false && preg_match('#url\(\s*["\']?(https?:)?//#i', $css) !== 1, "template $id stays local");
 			self::assertTrue(preg_match('~/\* @(root|light|dark) \*/~', $css) === 0 && !str_contains($css, '@font-face'), "template $id fills the frame, fonts are linked");
-			self::assertSame(2, substr_count($css, '--color-main-background-rgb: ' . $this->background($css)), "template $id: day colors twice");
+			self::assertSame(1, substr_count($css, '--color-main-background-rgb: ' . $this->background($css)), "template $id: day colors once");
 		}
 		self::assertSame(null, $themes->template('../manifest'));
 		Server::get(SettingsService::class)->setAdmin(['theme_template' => ''], ['theme_template']);
@@ -70,6 +70,9 @@ class ServicesTest extends TestCase {
 		self::assertSame(['Cinzel'], array_column($themes->fonts(), 'family'), 'own CSS uses a font of the app by name');
 		$settings->setAdmin(['theme_template' => 'schmiede', 'theme_custom_css' => ''], ['theme_template', 'theme_custom_css']);
 		self::assertSame(['Instrument Sans', 'Cinzel'], array_column($themes->fonts(), 'family'));
+		$settings->setAdmin(['theme_custom_css' => '@font-face { font-family: "Cinzel"; src: url(data:font/woff2;base64,AAAA) }'], ['theme_custom_css']);
+		self::assertSame(['Instrument Sans'], array_column($themes->fonts(), 'family'), 'a font the own CSS brings itself is not replaced');
+		$settings->setAdmin(['theme_custom_css' => ''], ['theme_custom_css']);
 		foreach ($themes->fonts() as $f) {
 			self::assertTrue(str_contains($themes->css(), 'url("' . $f['url'] . '")'), 'same address in stylesheet and preload');
 			$file = dirname(__DIR__, 2) . '/themes/fonts/' . basename((string)parse_url($f['url'], PHP_URL_PATH));

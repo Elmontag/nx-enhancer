@@ -6,14 +6,68 @@
 
 ## Unreleased
 
+### Added
+
+* Own designs can leave their rules to the app: a design made with the CSS assistant then holds
+  only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
+  `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
+  themselves work as before.
+* A lens over the app bar, for designs that ask for one: a round glass a little wider than the
+  bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
+  own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
+  included designs uses it.
+
 ### Changed
 
+* The start page is there at once when you come back to it: widgets, also those of other apps,
+  and the header show their last content and are brought up to date in the background. The
+  content is kept in the browser tab only, for at most twelve hours, and is gone after logging
+  out. The widgets for administrators (logs, security) are not kept.
+* Pages load faster: two kinds of rules made the browser look through the whole page again on
+  every change. Files is there about a second earlier on a small computer; designs saved with
+  earlier versions profit as well. For your own CSS: ask `html[data-nxe~="rail"]` instead of
+  `html:has(meta[name="nxenhancer-shell"][content~="rail"])`; the old way still works.
+* Nothing moves any more while the start page loads: every row keeps the height it had last
+  time free for its cards, whatever widget they show. The browser remembers numbers only, until
+  you log out.
+* Quick capture: one frame instead of two around the field, and a small round button that
+  appears once there is text instead of the wide "Enter" key.
+* Cards that reach below the window fade out softly instead of ending exactly at its edge.
+* App names that unfold in the rail replace the marks of the app (dot, number, active mark)
+  instead of lying on top of them. For your own CSS: `.is-named` and `.is-pointed` on the
+  entry, `.is-active` on the name.
+* For your own CSS: the entry last used in the navigation of an app carries `data-nxe-at` for
+  0.7 seconds, its list `data-nxe-held`. A design can let its mark glide there without the
+  mark jumping back on headings or free space.
+* The app bar stands in the page before the scripts of the app run, instead of after them, and
+  can be used right away. Our own scripts come in 5 files instead of 28.
+* Changing pages is calmer in every design: the page you leave stays in the picture for
+  up to a second and the app bar until its successor is ready, instead of an empty frame. Browsers without
+  page transitions and people who asked for less motion see the change as before.
+* Each of the six designs is about 7 KB smaller: rules that were written twice or cancelled
+  each other out are gone. Colours, pictures and fonts are the same.
 * Design templates share one frame now and only bring their own scenes and colors. Nothing
   changes in their look; corrections reach all of them at once.
 * The fonts of the templates are files of the app instead of being embedded in the
   stylesheet: browsers keep them when the design changes, and the stylesheet of a template
-  with its own fonts is 37 to 55 % smaller. Own designs can use these fonts by name,
+  with its own fonts is 35 to 58 % smaller. Own designs can use these fonts by name,
   and Montserrat as well.
+
+### Fixed
+
+* The small pictures of own designs in the administration did not match their CSS: they took the
+  colours of the dark look and missed ground, bar, cards and background picture.
+* Tasks and other apps that move the page themselves: the background picture was missing
+  behind the rail.
+* All apps, opened from the personal start page: the app tiles were squashed, their icons lay
+  in flat ovals. Two parts of the app used the same class name.
+* Opening a text file in the six designs: the file list no longer shines through the header
+  of the viewer.
+* Calendar in the six designs: back, period and forward are one control instead of three
+  boxes, and days of the months before and after are only hinted at.
+
+* Files on phones: the "New" button lay behind the app bar and could not be reached. It now
+  floats above the bar (and above the mini player) at a size for a thumb.
 
 ## 1.5.0 – 2026-12-21
 

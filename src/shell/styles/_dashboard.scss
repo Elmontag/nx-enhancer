@@ -5,7 +5,7 @@
 
 // Nextcloud draws its own dashboard first (centered greeting, narrow columns); it stays unseen
 // until ours has placed the cards, then fades in. If the script cannot run, it shows after 3 s.
-html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
+html:not(meta)[data-nxe][data-nxe~="dashboard"] #app-dashboard {
 	&:not(:has(.panels[data-nxe-cols])) {
 		visibility: hidden;
 		animation: nxe-reveal 0s linear 3s forwards;
@@ -71,7 +71,6 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 		margin: 18px 0 0 !important;
 		padding: 0 var(--nxe-side) !important;
 	}
-	#app-dashboard .panels[data-nxe-cols="1"] { grid-template-rows: none !important; }
 	#app-dashboard .panels[data-nxe-cols="1"] > .panel { grid-column: 1 / -1 !important; grid-row: auto !important; }
 	#app-dashboard .panels > .panel:not([style*="grid-column"]) { grid-column: span 2; }
 	// tabs: everyday cards vs. administration
@@ -195,6 +194,11 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	.empty-content__icon svg { width: 24px !important; height: 24px !important; }
 	:is(.empty-content__name, .empty-content__description) { margin: 0 !important; font-size: 14px !important; }
 	.empty-content__description { color: var(--color-text-maxcontrast) !important; }
+}
+// cards at the lower edge of the window run out softly (features/dashboard/cut.ts)
+#{$on}.nxe-dash #app-dashboard .panel[data-nxe-cut] {
+	mask-image: linear-gradient(#000 calc(var(--nxe-cut) - 48px), transparent var(--nxe-cut));
+	mask-clip: no-clip;
 }
 // our own widgets size to their content; flat cards have no scroll area
 #{$on}.nxe-dash #app-dashboard .panel:has(.nxe-widget) .panel--content { display: flex; flex-direction: column; max-height: none; overflow: visible !important; }

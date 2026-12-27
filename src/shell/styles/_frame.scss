@@ -59,7 +59,7 @@
 		@at-root #{$rail} #{$page}:has(#nxe-palette) #header :is(.header-center, .unified-search-menu) { display: none !important; }
 		// until the palette is there, the search waits unseen (it would stand at the wrong place
 		// for a moment); after 3 s it shows anyway, in case the script could not load
-		@at-root html:has(meta[name="nxenhancer-shell"][content~="rail"][content~="palette"]) #{$page}:not(:has(#nxe-palette)) #header :is(.header-center, .unified-search-menu) {
+		@at-root html:not(meta)[data-nxe][data-nxe~="rail"][data-nxe~="palette"] #{$page}:not(:has(#nxe-palette)) #header :is(.header-center, .unified-search-menu) {
 			visibility: hidden;
 			animation: nxe-reveal 0s linear 3s forwards;
 		}

@@ -3,7 +3,7 @@
 @use 'base' as *;
 
 // App title above the app navigation (text comes from the data attribute, never markup)
-html:has(meta[name="nxenhancer-shell"][content~="app_title"]) [data-nxe-title]::before {
+html:not(meta)[data-nxe][data-nxe~="app_title"] [data-nxe-title]::before {
 	content: attr(data-nxe-title);
 	display: block;
 	margin: 14px 10px 10px;

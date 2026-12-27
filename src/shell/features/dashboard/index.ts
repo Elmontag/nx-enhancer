@@ -8,9 +8,11 @@ import type { ShellState, Size } from '@/shared/types'
 import { createApp, h, reactive } from 'vue'
 import Hero from './Hero.vue'
 import LayoutDialog from './LayoutDialog.vue'
+import { mountCut } from './cut'
 import { columnsFor, packRows, place } from './grid'
+import { guess, recallRow, rememberRows, reserve, rowKey, whenLoaded } from './heights'
 import { ADMIN_WIDGETS, markPanels, panels, sizeOf } from './panels'
-import { autoRefresh, markRefresh } from './refresh'
+import { autoRefresh, markRefresh, rememberItems } from './refresh'
 import { NC } from '@/shared/compat'
 import { onDomChange } from '@/shared/dom'
 
@@ -35,6 +37,11 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 	const sizes = reactive<Record<string, Size>>({ ...(state.dashboardSizes ?? {}) })
 	const ui = reactive({ adminCount: 0, hints: {} as Record<string, number> })
 	let frame = 0
+	const checkCut = mountCut(dash)
+	/** Rows keep their place free until all cards are loaded (heights.ts). */
+	let loaded = false
+	/** The rows as they stand: name and number of tracks. */
+	let rows: Array<[key: string, tracks: number]> = []
 
 	/** Places the visible cards in the row grid. */
 	const layout = () => {
@@ -48,7 +55,9 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		const tab = dash.dataset.nxeTab === 'admin' ? '1' : '0'
 		const visible = panels().filter((p) => (p.dataset.nxeAdmin ?? '0') === tab || !(state.user.isAdmin && ui.adminCount > 0))
 		box.dataset.nxeCols = String(cols)
-		const { at, tracks } = place(packRows(visible.map((p) => ({ item: p, size: sizeOf(p.dataset.nxeId ?? '', sizes) })), cols))
+		const packed = packRows(visible.map((p) => ({ item: p, size: sizeOf(p.dataset.nxeId ?? '', sizes) })), cols)
+		const { at, tracks } = place(packed)
+		rows = packed.map((row) => [rowKey(row, (p) => p.dataset.nxeId ?? ''), row.some((c) => c.items.length > 1) ? 2 : 1])
 		for (const p of panels()) {
 			const pos = at.get(p)
 			const column = pos?.column ?? ''
@@ -58,9 +67,23 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 				p.style.gridRow = row
 			}
 		}
-		const tpl = tracks.join(' ')
+		const least = loaded ? [] : packed.flatMap((row, i) => recallRow(...rows[i]!) ?? guess(row))
+		const tpl = reserve(tracks, least).join(' ')
 		if (box.style.gridTemplateRows !== tpl) {
 			box.style.gridTemplateRows = tpl
+		}
+		checkCut()
+	}
+	/** Remembers the rows as high as they are now; only when nothing is reserved any more. */
+	const keepHeights = () => {
+		const box = document.querySelector<HTMLElement>(NC.dashboardPanels)
+		if (!box || !loaded || frame) {
+			return
+		}
+		const px = getComputedStyle(box).gridTemplateRows.split(' ').map((x) => Math.round(parseFloat(x)))
+		if (px.length === rows.reduce((n, [, count]) => n + count, 0) && px.every(Number.isFinite)) {
+			let i = 0
+			rememberRows(Object.fromEntries(rows.map(([key, count]) => [key, px.slice(i, i += count)])))
 		}
 	}
 	const schedule = () => { frame ||= requestAnimationFrame(layout) }
@@ -139,12 +162,19 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		new ResizeObserver(measure).observe(host)
 		measure()
 	}
+	rememberItems()
 	apply()
 	autoRefresh()
 	// container width changes: rail, sidebar, window
 	const box = document.querySelector<HTMLElement>(NC.dashboardPanels)
 	if (box) {
 		new ResizeObserver(schedule).observe(box)
+		whenLoaded(box, () => panels().filter((p) => p.offsetParent !== null), () => {
+			loaded = true
+			layout()
+			keepHeights()
+		})
+		window.addEventListener('pagehide', keepHeights)
 	}
 	dash.style.setProperty('--nxe-cap', CAP + 'px')
 	onDomChange(() => {

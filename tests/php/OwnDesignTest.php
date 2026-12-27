@@ -38,6 +38,15 @@ class OwnDesignTest extends TestCase {
 		$c->clearCache();
 	}
 
+	public function testOwnDesignGetsTheRulesItNames(): void {
+		$themes = Server::get(ThemeService::class);
+		$this->store([$this->design(['css' => ":root { --nxs-gap: 0px; }\n/* nxe-rules: base */"])], self::ID);
+		self::assertTrue(str_contains($themes->css(), '.nxe-rail__item' . \OCA\NxEnhancer\Service\CssPrecedence::RAISE), 'rules of the app, raised like the design');
+		$v1 = $themes->version();
+		$this->store([$this->design(['css' => ":root { --nxs-gap: 0px; }\n/* nxe-rules: base open */"])], self::ID);
+		self::assertTrue($themes->version() !== $v1);
+	}
+
 	public function testOwnDesignIsBasePlusOwnCssPlusSupplement(): void {
 		$themes = Server::get(ThemeService::class);
 		$this->store([$this->design()], self::ID, '.s { color: red }');

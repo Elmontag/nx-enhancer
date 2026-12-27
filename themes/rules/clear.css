@@ -1,0 +1,34 @@
+/* Rules shared by designs made with the CSS assistant; driven by the --nxs-* values of the design.
+ * Generated from css/fluessig2.css of nxenhancer-css-assistant (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { background: var(--nxs-rail); }
+html body #header::after { inset: 8px var(--nxs-rail-in, 6px); border-radius: 99px; box-shadow: var(--nxs-bulge), 0 6px 22px var(--nxs-fall); }
+@media (min-width: 641px) {
+  html:not(:has(> head > meta[name="theme-bg"])):has(meta[name="nxenhancer-shell"][content~="rail"]) body #header::before {
+    content: ''; display: block; position: absolute; z-index: -1; inset: 8px var(--nxs-rail-in, 6px); margin: 0; width: auto; height: auto; box-sizing: border-box; padding: 5px; border-radius: 99px; pointer-events: none; opacity: var(--nxs-ring, .85);
+    background: var(--theme-scene) calc(50% - 16px) calc(50% - 16px) / cover no-repeat fixed;
+    -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+}
+.nxe-rail__item { border-radius: 99px !important; }
+:is(#app-navigation, .app-navigation):not(:is(#app-navigation, .app-navigation) *) { background: linear-gradient(var(--nxs-side) 0 0) !important; border: 0 !important; box-shadow: none !important; }
+.app-navigation-entry :is(.app-navigation-entry-icon, .app-navigation-entry__icon), .navigation-list__link svg { color: var(--theme-accent); }
+.app-navigation-entry, .list-item, .navigation-list__link, .action > :is(button, a) { border-radius: var(--nxs-r-sel) !important; }
+:is(.list-item__wrapper--active > .list-item, .list-item__wrapper.active > .list-item, .list-item--active, .left-sidebar-button--active, .checkbox-radio-switch--button-variant.checkbox-radio-switch--checked .checkbox-content) { background: var(--nxs-rest) !important; box-shadow: none !important; }
+html.nxe-dash #app-dashboard .panel { background: linear-gradient(var(--nxs-card) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important; box-shadow: var(--nxs-bulge), 0 0 0 .5px var(--nxs-line), 0 8px 28px var(--nxs-fall) !important; }
+html.nxe-dash #app-dashboard .panel { translate: none !important; transition: box-shadow 360ms var(--nxs-ease); }
+@media (hover: hover) {
+  html.nxe-dash #app-dashboard .panel:hover { box-shadow: var(--nxs-bulge-up), 0 0 0 .5px var(--nxs-line), 0 14px 40px var(--nxs-fall-up) !important; }
+}
+body > :is(#content, #content-vue):not(.app-dashboard) { box-shadow: 0 0 0 .5px var(--nxs-line), 0 12px 40px var(--nxs-fall) !important; }
+body > :is(#content, #content-vue):not(.app-dashboard)::after { content: ''; position: absolute; z-index: 5; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-bulge); }
+.modal-container { border-radius: 24px !important; }
+[class*="_radioGroupButton_active"] { background: var(--nxs-lift-glass) !important; box-shadow: 0 1px 4px var(--nxs-fall) !important; }
+.v-popper__inner, .nxe-menu { --nxs-r-card: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  html.nxe-dash #app-dashboard .panels[data-nxe-cols] > .panel { animation-name: nxs-in; }
+}
+@media (prefers-contrast: more) {
+  :is(.input-field__input, .vs__dropdown-toggle, .button-vue--vue-secondary, .button-vue--secondary) { box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast) !important; }
+}

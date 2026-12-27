@@ -97,7 +97,8 @@ class ThemeService {
 	}
 
 	/**
-	 * Fonts of the app that the chosen design uses, with their address.
+	 * Fonts of the app that the chosen design uses, with their address. A font that own CSS
+	 * brings itself is left to it.
 	 *
 	 * @return list<array{family: string, weight: string, url: string}>
 	 */
@@ -106,11 +107,12 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$names = $this->template($own['base'] ?? $id)['fonts'] ?? [];
 		$css = ($own['css'] ?? '') . $this->customCss();
+		$brought = preg_match_all('/@font-face\s*\{[^}]*?font-family:\s*["\']?([^;"\'}]+)/i', $css, $m) ? array_map(trim(...), $m[1]) : [];
 		$raw = @file_get_contents($this->dir() . '/fonts/fonts.json');
 		$list = $raw === false ? [] : json_decode($raw, true);
 		$out = [];
 		foreach (is_array($list) ? $list : [] as $f) {
-			if (in_array($f['family'], $names, true) || str_contains($css, $f['family'])) {
+			if (!in_array($f['family'], $brought, true) && (in_array($f['family'], $names, true) || str_contains($css, $f['family']))) {
 				$out[] = ['family' => $f['family'], 'weight' => $f['weight'], 'url' => $this->webPath() . '/themes/fonts/' . $f['file'] . '?v=' . $this->appManager->getAppVersion(Application::APP_ID)];
 			}
 		}
@@ -163,7 +165,7 @@ class ThemeService {
 			if ($own['base'] !== '') {
 				$parts[] = $this->templateCss($own['base']);
 			}
-			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise($own['css']);
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise(DesignRules::fill($own['css'], $this->dir() . '/rules'));
 		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}
@@ -173,7 +175,7 @@ class ThemeService {
 		if ($parts !== [] && ($fonts = $this->fontFaces()) !== '') {
 			$parts[] = "/* Fonts of the app */\n" . $fonts;
 		}
-		return implode("\n", $parts);
+		return PageMarks::fast(implode("\n", $parts));
 	}
 
 	/**
@@ -194,7 +196,7 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$base = $own['base'] ?? $id;
 		return substr(hash('sha256', implode('|', [
-			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(), $this->webPath(),
+			$this->appManager->getAppVersion(Application::APP_ID), 'marks', $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', DesignRules::hash($own['css'] ?? '', $this->dir() . '/rules'), $this->customCss(), $this->webPath(),
 		])), 0, 16);
 	}
 

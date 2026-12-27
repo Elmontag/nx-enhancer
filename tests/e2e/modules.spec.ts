@@ -389,7 +389,7 @@ test('a design changed while music plays reaches the playing page as well', asyn
 		await open(page, '/apps/files/')
 		await startAudio(page)
 		expect(await themes()).not.toContain('dark')
-		await page.locator('#nxe-rail a[href*="/apps/dashboard/"]').click({ force: true })
+		await page.locator('#nxe-rail [data-focus="app:dashboard"]').click({ force: true })
 		const frame = page.frameLocator('#nxe-stage')
 		await expect(frame.locator('#nxe-rail')).toBeVisible({ timeout: 30_000 })
 
@@ -399,7 +399,7 @@ test('a design changed while music plays reaches the playing page as well', asyn
 		await expect(frame.locator('body[data-themes*="dark"]')).toHaveCount(1, { timeout: 30_000 })
 
 		// back to the playing app: same playback, new look
-		await frame.locator('#nxe-rail a[href*="/apps/files/"]').click({ force: true })
+		await frame.locator('#nxe-rail [data-focus="app:files"]').click({ force: true })
 		await expect(page.locator('#nxe-stage')).toHaveCount(0)
 		expect(await page.evaluate(() => (document.getElementById('nxe-test-audio') as HTMLAudioElement).paused)).toBe(false)
 		expect(await themes()).toContain('dark')
@@ -467,8 +467,9 @@ test('today fills a stretched card with time and place, then "Coming next" and "
 		await open(page, '/apps/dashboard/')
 		await expect(today.locator('.nxe-rb__ev', { hasText: `Next A ${stamp}` })).toBeVisible()
 		await expect(today.locator('.nxe-today__list')).toHaveCount(0)
-		const alone = await today.evaluate((panel) => ({ stage: panel.querySelector('.nxe-today')!.getBoundingClientRect().height, bar: panel.querySelector('.nxe-rb')!.getBoundingClientRect().height }))
-		expect(Math.abs(alone.stage - alone.bar)).toBeLessThan(2)
+		// (the row keeps a place free until everything is loaded, dashboard/heights.ts)
+		await expect.poll(() => today.evaluate((panel) => Math.abs(panel.querySelector('.nxe-today')!.getBoundingClientRect().height - panel.querySelector('.nxe-rb')!.getBoundingClientRect().height)), { timeout: 15_000 }).toBeLessThan(2)
+		await expect(today.locator('.nxe-today__list')).toHaveCount(0)
 
 		// back to back: one lane, two boxes side by side
 		const [a, b] = await Promise.all([`Next A ${stamp}`, `Next B ${stamp}`].map(async (title) => (await today.locator('.nxe-rb__ev', { hasText: title }).boundingBox())!))

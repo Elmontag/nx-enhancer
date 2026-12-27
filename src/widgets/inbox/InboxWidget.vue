@@ -87,7 +87,7 @@ const { data, loading, error, reload } = useLoader<Data>(async () => {
 	const chats = rms.filter((r) => !r.hasCall && (r.mention || (r.oneToOne && r.unread > 0))).slice(0, 3)
 	// Talk's own notifications duplicate the unread chats shown above
 	return { forms, invites: invites.slice(0, 3), calls, chats, notices: notices.filter((x) => !(chats.length && x.app === 'spreed')), news }
-}, 60 * 1000)
+}, 60 * 1000, 'inbox')
 
 const hidden = ref(initialHidden())
 const gone = ref(new Set<string>())
@@ -121,6 +121,8 @@ async function withBusy(key: string, fn: () => Promise<unknown>) {
 	try {
 		await fn()
 		gone.value = new Set([...gone.value, key])
+		// what is remembered for the next visit must not bring it back
+		reload()
 	} catch {
 		failed.value = key
 	} finally {

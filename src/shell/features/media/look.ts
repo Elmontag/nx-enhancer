@@ -12,6 +12,8 @@
  * Only the parts that carry the look are copied, and only addresses of this cloud.
  */
 
+import { syncMarks } from '@/shared/marks'
+
 /** Stylesheets of the design: Nextcloud's themes and the theme of this app. */
 const THEME_CSS = /\/apps\/(theming\/theme\/[a-z0-9-]+\.css|nxenhancer\/theme\.css)$/
 /** Meta elements that only steer the look. */
@@ -131,6 +133,7 @@ function copyMeta(from: Document) {
 			own.content = next
 		}
 	}
+	syncMarks()
 }
 
 /**

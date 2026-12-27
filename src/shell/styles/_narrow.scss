@@ -7,8 +7,8 @@
 // side: a rail with names and "More". Notifications, contacts and the account move into the
 // "More" sheet; their menus stay Nextcloud's own and open from there.
 
-$folded: 'html.nxe-folded:has(meta[name="nxenhancer-shell"][content~="rail"])';
-$typing: 'html.nxe-typing:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$folded: 'html.nxe-folded:not(meta)[data-nxe][data-nxe~="rail"]';
+$typing: 'html.nxe-typing:not(meta)[data-nxe][data-nxe~="rail"]';
 $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 
 // Both bars of phones and tablets
@@ -146,3 +146,24 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 		border-radius: 0 14px 14px 0;
 	}
 }
+
+// @nc-compat 34-35: in a narrow list Files pins "New" to the corner of the window, below our bar
+// and at the size of a toolbar button. It floats in the corner of the frame instead, above the
+// bar and the mini player, at a size for a thumb.
+#{$rail} #{$page} .files-list__header-upload-button--narrow {
+	inset-block-end: calc(20px + var(--nxe-bar-h, 0px) + var(--nxe-strip, 0px));
+	inset-inline-end: 20px;
+	height: auto !important;
+	max-height: none !important;
+	.action-item__menutoggle {
+		width: 56px !important;
+		min-width: 56px !important;
+		height: 56px !important;
+		min-height: 56px !important;
+		border-radius: 18px !important;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 6px 16px rgba(0, 0, 0, .22) !important;
+		svg { width: 26px; height: 26px; }
+	}
+}
+// room at the end of the list, so the last file can be scrolled clear of the button
+#{$rail} #{$page}:has(.files-list__header-upload-button--narrow) .files-list { padding-block-end: 40px; }
