@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Service;
 
 use OCA\NxEnhancer\AppInfo\Application;
+use OCA\NxEnhancer\Config\CssGuard;
 use OCA\NxEnhancer\Config\Schema;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -24,7 +25,7 @@ use OCP\IL10N;
  * a strict pattern, so no request value can reach the file system.
  */
 class ThemeService {
-	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
+	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/D';
 	private const NEXTCLOUD_BLUE = '#00679e';
 	/** Block of a template file → mark in the frame that it replaces. */
 	private const PARTS = [':root' => 'root', '.light' => 'light', '.dark' => 'dark'];
@@ -158,6 +159,21 @@ class ThemeService {
 		return $this->activeId() !== '' || $this->customCss() !== '';
 	}
 
+	/**
+	 * CSS of the administration as it is served: rules filled in, raised above the template.
+	 */
+	private function served(string $css): string {
+		return CssPrecedence::raise(DesignRules::fill($css, $this->dir() . '/rules'));
+	}
+
+	/**
+	 * What is wrong with CSS somebody wants to save, null if it is fine. Reads it twice: as it was
+	 * sent, and as it will be served, because rewriting must never turn text into rules.
+	 */
+	public function cssProblem(string $css): ?string {
+		return CssGuard::problem($css) ?? CssGuard::problem(PageMarks::fast($this->served($css)));
+	}
+
 	public function css(): string {
 		$parts = [];
 		$id = $this->activeId();
@@ -165,7 +181,7 @@ class ThemeService {
 			if ($own['base'] !== '') {
 				$parts[] = $this->templateCss($own['base']);
 			}
-			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise(DesignRules::fill($own['css'], $this->dir() . '/rules'));
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . $this->served($own['css']);
 		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}

@@ -48,6 +48,10 @@ final class CssGuard {
 				return 'the CSS could not be read';
 			}
 			$pos += strlen($m[0]);
+			// what is left open would swallow the CSS that follows in the same file
+			if (($m['comment'] !== null && (strlen($m[0]) < 4 || !str_ends_with($m[0], '*/'))) || ($m['string'] !== null && $pos === $len && (strlen($m[0]) < 2 || $m[0][-1] !== $m[0][0]))) {
+				return 'the CSS ends inside a comment or a text';
+			}
 			if ($m['comment'] !== null || $m['space'] !== null) {
 				// "url (" is not a function, but being strict here costs nothing
 				continue;
@@ -81,6 +85,9 @@ final class CssGuard {
 					// unquoted url(…): everything up to the closing bracket is the address
 					if ($word === 'url' && preg_match('~\G[ \t\r\n\f]*+(?!["\'])((?:[^)\\\\]++|\\\\.)*+)(?:\)|\z)~sA', $css, $u, 0, $pos) === 1) {
 						$pos += strlen($u[0]);
+						if (!str_ends_with($u[0], ')')) {
+							return 'the CSS ends inside url()';
+						}
 						if (!self::isLocal(self::unescape($u[1]))) {
 							return 'only relative URLs and data: images or fonts are allowed in url()';
 						}

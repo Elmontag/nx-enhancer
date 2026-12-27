@@ -16,12 +16,12 @@ use OCP\Config\ValueType;
  * The single source of truth for every setting of the app.
  */
 final class Schema {
-	public const APP_ID_PATTERN = '/^[a-z0-9_.-]{1,64}$/';
-	public const PROVIDER_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/';
-	public const WIDGET_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/';
+	public const APP_ID_PATTERN = '/^[a-z0-9_.-]{1,64}$/D';
+	public const PROVIDER_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/D';
+	public const WIDGET_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/D';
 	public const FEATURES = ['rail', 'palette', 'media', 'dashboard', 'widgets', 'app_title', 'toasts', 'announcements', 'shortcuts', 'actions', 'continuity'];
-	public const ID_PATTERN = '/^[a-z0-9]{6,32}$/';
-	public const GROUP_ID_PATTERN = '/^[^\x00-\x1F\x7F]{1,255}$/u';
+	public const ID_PATTERN = '/^[a-z0-9]{6,32}$/D';
+	public const GROUP_ID_PATTERN = '/^[^\x00-\x1F\x7F]{1,255}$/Du';
 	public const SHORTCUT_ICONS = ['link', 'folder', 'calendar', 'book', 'users', 'home', 'cart', 'heart', 'star', 'briefcase', 'school', 'chat', 'file', 'image', 'music', 'list'];
 	public const CUSTOM_CSS_MAX = 2097152;
 	public const OWN_DESIGNS_MAX = 8;
@@ -29,7 +29,7 @@ final class Schema {
 	public const MS_MAX = 4102444800000;
 	/** own designs are told apart from bundled templates by their prefix */
 	public const OWN_DESIGN_PREFIX = 'own-';
-	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/';
+	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/D';
 	/** Keys with scope PRESET; part of the schema itself (locked_keys), so it cannot be derived from all(). A test keeps both in step. */
 	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync'];
 

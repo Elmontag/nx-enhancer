@@ -64,7 +64,7 @@ class Validator {
 		if (($r['themeId'] ?? false) && $value !== '' && $this->themes->template($value) === null && $this->themes->ownDesign($value) === null) {
 			throw new InvalidSettingException($s->key, 'unknown template');
 		}
-		if (($r['css'] ?? false) && ($problem = CssGuard::problem($value)) !== null) {
+		if (($r['css'] ?? false) && ($problem = $this->themes->cssProblem($value)) !== null) {
 			throw new InvalidSettingException($s->key, $problem);
 		}
 		return $value;
@@ -189,7 +189,7 @@ class Validator {
 				if (($f['themeId'] ?? false) && $v !== '' && $this->themes->template($v) === null) {
 					throw new InvalidSettingException($key, 'unknown template');
 				}
-				if (($f['css'] ?? false) && ($problem = CssGuard::problem($v)) !== null) {
+				if (($f['css'] ?? false) && ($problem = $this->themes->cssProblem($v)) !== null) {
 					throw new InvalidSettingException($key, $problem);
 				}
 				if (($f['path'] ?? false) && !self::isLocalPath($v)) {

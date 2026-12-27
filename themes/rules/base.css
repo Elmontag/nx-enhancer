@@ -132,7 +132,8 @@ html:not(:has(> head > meta[name="theme-bg"])) body#body-login { background: var
 .input-field--leading-icon .input-field__input { padding-inline-start: 38px !important; }
 .nxe-cap, .nxe-newbar { border-radius: calc(var(--nxs-r-field) + 4px) !important; }
 .nxe-cap :is(.nxe-cap__sel .button-vue, .nxe-cap__go) { border-radius: var(--nxs-r-field) !important; }
-.files-list__thead, .photos-navigation { background-color: var(--nxs-head) !important; -webkit-backdrop-filter: var(--nxs-head-blur, none); backdrop-filter: var(--nxs-head-blur, none); }
+.files-list__tfoot { background-color: transparent !important; }
+.files-list__thead, .files-list__filters, .photos-navigation { background-color: var(--nxs-head) !important; -webkit-backdrop-filter: var(--nxs-head-blur, none); backdrop-filter: var(--nxs-head-blur, none); }
 .text-editor__content a, .settings-hint a, .app-content p a { color: var(--theme-accent); }
 :is(.checkbox-content__icon, [class*="_iconToggleSwitch"], .checkbox-radio-switch__icon, .nxe-toggle, .nxe-switch, .app-sidebar-tabs__nav),
 input:is([type=checkbox], [type=radio], [type=range]), progress { --color-primary-element: var(--theme-accent); accent-color: var(--theme-accent); }

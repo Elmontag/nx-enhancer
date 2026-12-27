@@ -46,11 +46,14 @@ final class PageMarks {
 	 */
 	public static function fast(string $css): string {
 		$names = implode('|', array_map('preg_quote', array_keys(self::MARKS)));
-		return (string)preg_replace_callback(
-			'~:has\(\s*(>\s*head\s*>\s*)?meta\[name=["\']?(' . $names . ')["\']?\]((?:\[content[\~|^$*]?=(?:"[^"\]]*"|\'[^\'\]]*\'|[\w-]+)\])*)\s*\)~',
+		$css = str_replace(self::SELECTED, self::SELECTED_FAST, $css);
+		// never inside strings and comments, and only with both quotes or none: a quote that
+		// disappears would turn text into rules after CssGuard has read them as text
+		return preg_replace_callback(
+			'~(?:' . CssPrecedence::TEXT . ')(*SKIP)(*FAIL)|:has\(\s*(>\s*head\s*>\s*)?meta\[name=(?:(["\'])(' . $names . ')\2|(' . $names . '))\]((?:\[content[\~|^$*]?=(?:"[^"\]]*"|\'[^\'\]]*\'|[\w-]+)\])*)\s*\)~s',
 			static fn (array $m): string => ($m[1] === '' ? ':not(meta)' : ':not(head meta)')
-				. '[' . self::MARKS[$m[2]] . ']' . str_replace('[content', '[' . self::MARKS[$m[2]], $m[3]),
-			str_replace(self::SELECTED, self::SELECTED_FAST, $css),
-		);
+				. '[' . self::MARKS[$m[3] . $m[4]] . ']' . str_replace('[content', '[' . self::MARKS[$m[3] . $m[4]], $m[5]),
+			$css,
+		) ?? $css;
 	}
 }

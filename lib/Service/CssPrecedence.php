@@ -26,6 +26,9 @@ final class CssPrecedence {
 	/** Matches every element (no element carries this id) and counts as three ids. */
 	public const RAISE = ':not(#nxe-own):not(#nxe-own):not(#nxe-own)';
 
+	/** Comments, strings and escapes, as a pattern (flag s): text, in which nothing is a rule. */
+	public const TEXT = '/\*.*?(?:\*/|\z)|"(?:[^"\\\\\r\n\f]++|\\\\(?:\r\n|.))*+(?:"|(?=[\r\n\f])|\z)|\'(?:[^\'\\\\\r\n\f]++|\\\\(?:\r\n|.))*+(?:\'|(?=[\r\n\f])|\z)|\\\\.';
+
 	/** At-rules whose blocks hold style rules. */
 	private const GROUPING = ['media', 'supports', 'container', 'layer', 'scope', 'document', '-moz-document', 'starting-style'];
 
@@ -95,10 +98,11 @@ final class CssPrecedence {
 		if ($c === '"' || $c === "'") {
 			$j = $i + 1;
 			$len = strlen($css);
-			while ($j < $len && $css[$j] !== $c && $css[$j] !== "\n") {
-				$j += $css[$j] === '\\' ? 2 : 1;
+			// every kind of line break ends a string, and stays outside of it
+			while ($j < $len && !in_array($css[$j], [$c, "\n", "\r", "\f"], true)) {
+				$j += $css[$j] === '\\' ? (substr($css, $j + 1, 2) === "\r\n" ? 3 : 2) : 1;
 			}
-			return min($len, $j + 1) - $i;
+			return min($len, $j + (($css[$j] ?? '') === $c ? 1 : 0)) - $i;
 		}
 		if ($c === '\\') {
 			return min(2, strlen($css) - $i);

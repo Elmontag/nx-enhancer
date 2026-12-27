@@ -70,6 +70,10 @@
   colour from the rail and the edge from the buttons, also for the active app, and no text shines
   through. Designs that leave their rules to the app get this by themselves; the others have to be
   saved again from the assistant.
+* Files, with designs of the CSS assistant: the summary below the list (number and size) lies on
+  the glass like the list itself, no longer on a white box.
+* Own designs are checked twice when they are saved: as they were sent and as they will be served.
+  CSS that ends inside a comment, a text or `url()` is refused with a reason.
 * The small pictures of own designs in the administration did not match their CSS: they took the
   colours of the dark look and missed ground, bar, cards and background picture.
 * Tasks and other apps that move the page themselves: the background picture was missing

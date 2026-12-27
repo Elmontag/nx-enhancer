@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Tests;
 
 use OCA\NxEnhancer\Config\CssGuard;
+use OCA\NxEnhancer\Service\CssPrecedence;
+use OCA\NxEnhancer\Service\DesignRules;
+use OCA\NxEnhancer\Service\PageMarks;
 use OCA\NxEnhancer\Config\InvalidSettingException;
 use OCA\NxEnhancer\Config\Schema;
 use OCA\NxEnhancer\Config\Scope;
@@ -120,6 +123,27 @@ class ValidatorTest extends TestCase {
 		foreach ($bad as $css) {
 			self::assertTrue(CssGuard::problem($css) !== null, 'should be rejected: ' . $css);
 		}
+	}
+
+	public function testRewritingNeverTurnsTextIntoRules(): void {
+		$evil = '} a{background:url(https://evil.example/x.png)} b{content:';
+		$tricks = [
+			'x{content:"/* nxe-rules: base */' . $evil . '"}',
+			'x{content:"a:has(meta[name="nxenhancer-shell]) "' . $evil . '"}',
+			"x{content:\"a:has(\n meta[name=\"nxenhancer-shell\"]) \"" . $evil . '"}',
+			"x\"\f\"/*\" y/* */ z{content:\"" . $evil . '"}',
+			"x\"\r\"/*\" y/* */ z{content:\"" . $evil . '"}',
+		];
+		$rules = dirname(__DIR__, 2) . '/themes/rules';
+		foreach ($tricks as $css) {
+			// harmless as sent, so it has to stay harmless as served
+			self::assertSame(null, CssGuard::problem($css), $css);
+			self::assertSame(null, CssGuard::problem(PageMarks::fast(CssPrecedence::raise(DesignRules::fill($css, $rules)))), 'served: ' . $css);
+		}
+		foreach (['a{} /* open', 'a{content:"open', 'a{background:url(open'] as $css) {
+			self::assertTrue(CssGuard::problem($css) !== null, 'left open: ' . $css);
+		}
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('theme_own', [['id' => "own-abcdef\n", 'name' => 'X', 'base' => '', 'css' => '']]));
 	}
 
 	public function testBundledTemplatesPassTheSameCheck(): void {

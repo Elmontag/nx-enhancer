@@ -77,6 +77,9 @@ test('an own design of values gets the rules from the app; unfolded names match 
 		const all = await served(page)
 		expect(all).toContain('.nxe-pill.is-active')
 		await open(page, '/apps/files/')
+		// the summary below the list lies on the sheet, not on a box of its own
+		await page.locator('.files-list__row').first().waitFor()
+		await expect(page.locator('.files-list__tfoot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 		const looks: string[] = []
 		for (const item of [page.locator('.nxe-rail__item.is-active').first(), page.locator('.nxe-rail__list .nxe-rail__item:not(.is-active)').first()]) {
 			await page.mouse.move(700, 500)
@@ -97,6 +100,39 @@ test('an own design of values gets the rules from the app; unfolded names match 
 		}
 		expect(looks[0]).toContain('200, 60, 0')
 		expect(looks[1]).toContain('0, 90, 160')
+	} finally {
+		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
+		await putThemeBack(page, before)
+	}
+})
+
+test('an own design cannot bring in anything from outside, however it is written', async ({ adminPage: page }) => {
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	const send = (css: string, name = 'E2E attack') => api(page, 'PUT', THEME, { values: { theme_own: [...before.theme_own as unknown[], { id: OWN, name, base: '', css }] } })
+	try {
+		for (const css of [
+			'a { background: url(https://evil.example/x.png) }',
+			'a { background: u\\72l("//evil.example/x.png") }',
+			'@\\69mport "https://evil.example/x.css";',
+			'a { background: image-set("https://evil.example/x.png" 1x) }',
+			'</style><script>alert(1)</script>',
+			'a { background: url(javascript:alert(1)) }',
+			'a { color: red } /* left open',
+		]) {
+			expect((await send(css)).status, css).toBe(400)
+		}
+		// text that would turn into rules if the app rewrote it carelessly; and SQL is only text
+		const text = 'x { content: "/* nxe-rules: base */} a{background:url(https://evil.example/x.png)} b{content:" }'
+		const name = "'); DROP TABLE oc_appconfig; --"
+		expect((await send(text, name)).status).toBe(200)
+		expect((await api(page, 'PUT', THEME, { values: { theme_template: OWN } })).status).toBe(200)
+		await expect.poll(async () => (await served(page)).includes(text.slice(text.indexOf('{'))), { timeout: 20_000 }).toBe(true)
+		expect(((await values(page)).theme_own as Array<{ name: string }>).at(-1)!.name, 'kept as it was typed').toBe(name)
+		const outside: string[] = []
+		page.on('request', (r) => { if (r.url().includes('evil.example')) { outside.push(r.url()) } })
+		await open(page, '/apps/files/')
+		expect(outside).toEqual([])
 	} finally {
 		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
 		await putThemeBack(page, before)

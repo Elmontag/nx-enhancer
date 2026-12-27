@@ -22,7 +22,8 @@ namespace OCA\NxEnhancer\Service;
 final class DesignRules {
 	/** Order matters: later parts refine earlier ones. */
 	private const PARTS = ['base', 'liquid', 'clear', 'open'];
-	private const LINE = '~/\*[ \t]*nxe-rules:([a-z \t]{1,100})\*/~';
+	/** The line as a comment of its own: the same words inside a string or another comment are text. */
+	private const LINE = '~/\*[ \t]*nxe-rules:([a-z \t]{1,100})\*/|(?:' . CssPrecedence::TEXT . ')(*SKIP)(*FAIL)~s';
 
 	/**
 	 * The parts a design asks for, in their fixed order; empty when it has no such line.
@@ -48,7 +49,7 @@ final class DesignRules {
 		}
 		$rules = implode("\n", array_map(static fn (string $p): string => (string)@file_get_contents("$dir/$p.css"), $parts));
 		// a callback, so nothing in the rules is read as a reference like $1
-		return (string)preg_replace_callback(self::LINE, static fn (): string => $rules, $css, 1);
+		return preg_replace_callback(self::LINE, static fn (): string => $rules, $css, 1) ?? $css;
 	}
 
 	/** Changes with the rules a design uses; '' when it uses none. */
