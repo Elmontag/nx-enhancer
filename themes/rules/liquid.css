@@ -42,7 +42,7 @@ html:has(> head > meta[name="theme-bg"]) #header { --nxs-lens-bg: linear-gradien
 .nxe-rail__item.is-active { color: var(--theme-accent) !important; }
 .nxe-rail:has(.nxe-pill.is-open) .nxe-rail__list::before, .nxe-rail:has(.nxe-pill.is-open) .nxe-lens { opacity: 0; }
 .nxe-pill, .nxe-pill.is-active { border-radius: var(--nxs-r-lens) !important; background: var(--nxs-lens-bg) !important; scale: none !important; }
-.nxe-pill::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-lens-3d); }
+.nxe-pill::after, .nxe-pill.is-active::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-lens-3d); }
 .nxe-rail.has-lens .nxe-pill { height: var(--lens-h) !important; margin: calc((var(--nxe-pill) - var(--lens-h)) / 2) 0 0 calc((var(--nxe-pill) - var(--lens-w)) / 2) !important; max-width: var(--lens-w); }
 .nxe-rail.has-lens .nxe-pill.is-open { max-width: 300px; }
 .nxe-rail.has-lens .nxe-pill__i { width: var(--lens-w); color: var(--theme-accent); }

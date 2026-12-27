@@ -55,6 +55,11 @@
 
 ### Fixed
 
+* App names that unfold in the rail look like the design they belong to: with designs of the CSS
+  assistant they were white menu panels with the corners of a card. They now take corners and
+  colour from the rail and the edge from the buttons, also for the active app, and no text shines
+  through. Designs that leave their rules to the app get this by themselves; the others have to be
+  saved again from the assistant.
 * The small pictures of own designs in the administration did not match their CSS: they took the
   colours of the dark look and missed ground, bar, cards and background picture.
 * Tasks and other apps that move the page themselves: the background picture was missing

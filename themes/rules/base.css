@@ -44,7 +44,14 @@ html body { --nxe-ink-muted: color-mix(in srgb, var(--nxe-ink) 80%, transparent)
 .nxe-rail__item:hover { background: var(--nxs-btn2) !important; }
 .nxe-rail__item.is-active { background: var(--nxs-active-rail) !important; box-shadow: var(--nxs-edge); }
 .nxe-rail__item.is-named { background: transparent !important; box-shadow: none !important; }
-.nxe-pill.is-active { background: linear-gradient(var(--nxs-active) 0 0), var(--nxs-float) !important; }
+.nxe-pill {
+  background: linear-gradient(var(--nxs-btn2) 0 0), var(--color-primary-element-light) !important; color: var(--color-main-text) !important;
+  border-radius: var(--nxs-r-btn) !important; box-shadow: 0 3px 14px rgba(0, 0, 0, .2) !important; font-weight: var(--nxs-w-active, 600) !important;
+}
+.nxe-pill.is-active { background: linear-gradient(var(--nxs-active-rail) 0 0), var(--color-primary-element-light) !important; }
+.nxe-pill::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: var(--nxs-btn2-edge); }
+.nxe-pill.is-active::after { box-shadow: var(--nxs-edge); }
+.nxe-pill__i { color: var(--theme-accent); }
 html.nxe-dash #app-dashboard .panel {
   --color-background-hover: var(--nxs-hover);
   background: var(--nxs-card-tint, linear-gradient(transparent, transparent)), var(--nxs-card) !important;
@@ -58,7 +65,7 @@ html.nxe-dash #app-dashboard .panel:nth-child(4n + 2) { --nxs-card-tint: var(--n
 html.nxe-dash #app-dashboard .panel:nth-child(4n + 3) { --nxs-card-tint: var(--nxs-tint-3); }
 .nxe-rb__ev:not(.is-past) { background: var(--color-primary-element-light); }
 .v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__inner,
-#header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pill, .nxe-pal, .nxe-sizes, .nxe-cust, .nxe-sheet,
+#header .header-menu__wrapper, .nxe-hmenu__box, .nxe-menu, .nxe-pal, .nxe-sizes, .nxe-cust, .nxe-sheet,
 .vs__dropdown-menu, .modal-container, .toastify.dialogs {
   background: var(--nxs-float) !important; color: var(--color-main-text) !important;
   -webkit-backdrop-filter: var(--nxs-blur) !important; backdrop-filter: var(--nxs-blur) !important;
@@ -259,4 +266,6 @@ html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu
 @media (prefers-reduced-motion: reduce) { :is(.panel, .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item) { transition: none !important; translate: none !important; scale: none !important; } }
 .v-popper__inner ul[role=menu]:hover .action > :is(button, a):focus:not(:hover, .active) { background: transparent !important; box-shadow: none !important; }
 [data-themes*="highcontrast"] { --nxs-blur: none !important; --nxs-blur-card: none !important; --nxs-frost: none !important; --nxs-frame: var(--color-main-background) !important; --nxs-panel: var(--color-main-background) !important; --nxs-card: var(--color-main-background) !important; --nxs-float: var(--color-main-background) !important; }
+[data-themes*="highcontrast"] .nxe-pill { background: var(--color-main-background) !important; }
+[data-themes*="highcontrast"] .nxe-pill::after { box-shadow: inset 0 0 0 2px var(--color-main-text); }
 @media (prefers-reduced-transparency: reduce) { :root, body { --nxs-blur: none !important; --nxs-blur-card: none !important; --nxs-frost: none !important; --nxs-frame: var(--color-main-background-blur) !important; --nxs-panel: var(--color-main-background) !important; --nxs-card: var(--color-main-background) !important; --nxs-float: var(--color-main-background) !important; } }

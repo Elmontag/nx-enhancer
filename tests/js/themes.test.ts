@@ -50,3 +50,12 @@ describe('theme templates', () => {
 		}
 	})
 })
+
+describe('rules for designs of the CSS assistant', () => {
+	it('an unfolded app name belongs to the rail, not to the floating panels', () => {
+		const css = read('rules/base.css')
+		expect(css).toMatch(/\n\.nxe-pill \{[^}]*var\(--nxs-btn2\)[^}]*border-radius: var\(--nxs-r-btn\)/)
+		expect(css).toMatch(/\n\.nxe-pill\.is-active \{[^}]*var\(--nxs-active-rail\)/)
+		expect(css.match(/[^\n]*\.nxe-menu, [^{]*\{/g)?.some((rule) => rule.includes('.nxe-pill'))).toBe(false)
+	})
+})
