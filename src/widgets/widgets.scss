@@ -433,6 +433,7 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 	box-shadow: none !important;
 }
 .nxe-cap__hint { margin: -4px 0 0; font-size: 13px; color: var(--nxe-w-muted); &:empty { display: none; } a { color: var(--color-main-text); text-decoration: underline; } }
+.nxe-cap__said { transition: opacity .4s ease; &.is-fading { opacity: 0; } }
 
 // Favorites
 .nxe-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -619,7 +620,7 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.nxe-item, .nxe-item__x, .nxe-file, .nxe-details summary svg { transition: none; }
+	.nxe-item, .nxe-item__x, .nxe-file, .nxe-cap__said, .nxe-details summary svg { transition: none; }
 }
 
 // Panel head icons: the dashboard renders the widget's iconClass as an empty span

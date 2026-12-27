@@ -31,7 +31,8 @@
   time free for its cards, whatever widget they show. The browser remembers numbers only, until
   you log out.
 * Quick capture: one frame instead of two around the field, and a small round button that
-  appears once there is text instead of the wide "Enter" key.
+  appears once there is text instead of the wide "Enter" key. The message that an entry was saved
+  fades out after eight seconds, but not while you point at it; errors stay.
 * Cards that reach below the window fade out softly instead of ending exactly at its edge.
 * App names that unfold in the rail replace the marks of the app (dot, number, active mark)
   instead of lying on top of them. For your own CSS: `.is-named` and `.is-pointed` on the

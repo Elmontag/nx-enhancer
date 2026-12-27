@@ -9,7 +9,7 @@ import type { Board } from './deck'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { CalendarPlus, CornerDownLeft, ListTodo, NotebookPen, SquareKanban, Users } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActionCaption from '@nextcloud/vue/components/NcActionCaption'
 import NcActions from '@nextcloud/vue/components/NcActions'
@@ -89,6 +89,26 @@ watch(text, (now) => {
 		status.value = null
 	}
 })
+// Good news leaves by itself, but never while someone is on it (its link would vanish under the
+// pointer). An error stays until the next entry is typed.
+const SHOWN = 8000
+const FADE = 400 // as long as the transition in widgets.scss
+const held = ref(false)
+const fading = ref(false)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch([status, held], () => {
+	clearTimeout(timer)
+	fading.value = false
+	if (!status.value) {
+		held.value = false // what goes away under the pointer tells nobody that it was left
+	} else if (status.value.ok && !held.value) {
+		timer = setTimeout(() => {
+			fading.value = true
+			timer = setTimeout(() => { status.value = null }, FADE)
+		}, SHOWN)
+	}
+})
+onBeforeUnmount(() => clearTimeout(timer))
 watch(() => kind.value === 'card' && !!text.value.trim(), (needed) => {
 	if (needed) {
 		loadBoards().catch(() => undefined)
@@ -233,12 +253,19 @@ async function submit() {
 			</button>
 		</div>
 		<p id="nxe-capture-hint" class="nxe-cap__hint" aria-live="polite">
-			<template v-if="status">
+			<span
+				v-if="status"
+				class="nxe-cap__said"
+				:class="{ 'is-fading': fading }"
+				@mouseenter="held = true"
+				@mouseleave="held = false"
+				@focusin="held = true"
+				@focusout="held = false">
 				<span :class="status.ok ? '' : 'nxe-error'">{{ status.text }}</span>
 				<template v-if="status.href">
 					· <a :href="status.href">{{ t('Open') }}</a>
 				</template>
-			</template>
+			</span>
 			<template v-else-if="when">
 				{{ when }}
 			</template>

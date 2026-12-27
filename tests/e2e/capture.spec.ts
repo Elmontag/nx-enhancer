@@ -92,6 +92,29 @@ test('a task goes to the default list of Tasks and is due in UTC, as from Tasks'
 	expect(await find(page, 'nxe-e2e-list-a', title)).toBe('')
 })
 
+test('the message about a saved entry leaves by itself, but not under the pointer; an error stays', async ({ userPage: page }) => {
+	test.setTimeout(120_000)
+	const hint = await capture(page, 'Task', 'E2E Meldung ' + Date.now())
+	await page.keyboard.press('Enter')
+	await expect(hint).toContainText('saved in')
+	await hint.locator('a').hover()
+	await page.waitForTimeout(9500)
+	await expect(hint).toContainText('saved in')
+	await page.mouse.move(2, 2)
+	await page.waitForTimeout(5000)
+	await expect(hint, 'long enough to read and to open it').toContainText('saved in')
+	await expect(hint).toHaveText('', { timeout: 6000 })
+	// nothing was saved: that must not go unnoticed
+	await page.route(/\/remote\.php\/dav\/calendars\//, (route) => (route.request().method() === 'PUT' ? route.abort() : route.continue()))
+	await widget(page).locator('#nxe-capture-text').fill('E2E Fehler ' + Date.now())
+	await page.keyboard.press('Enter')
+	await expect(hint).toContainText('Could not save')
+	await page.waitForTimeout(9500)
+	await expect(hint).toContainText('Could not save')
+	await widget(page).locator('#nxe-capture-text').fill('E2E Fehler weiter')
+	await expect(hint).not.toContainText('Could not save')
+})
+
 test('an event goes to the default calendar with the time zone of the device; days have none', async ({ userPage: page }) => {
 	const title = 'E2E Zahnarzt ' + Date.now()
 	const hint = await capture(page, 'Event', title + ' tomorrow 11:00')
