@@ -83,6 +83,7 @@ class WidgetContext {
 			'isAdmin' => $user !== null && $this->access->isAdmin($user),
 			'hiddenCalendars' => $values['today_hidden_calendars'] ?? [],
 			'captureKind' => $values['capture_kind'] ?? '',
+			'captureBoard' => $values['capture_board'] ?? 0,
 			'inboxHidden' => $values['inbox_hidden'] ?? [],
 			'inboxSeen' => $values['inbox_seen'] ?? 0,
 			'apps' => $apps,

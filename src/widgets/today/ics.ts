@@ -158,6 +158,15 @@ export function dateStamp(d: Date): string {
 }
 
 /**
+ * Time as it stands on the clock, for a property with TZID.
+ *
+ * @param d
+ */
+export function wallStamp(d: Date): string {
+	return `${dateStamp(d)}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+}
+
+/**
  * Folds a content line to 75 octets as RFC 5545 requires.
  *
  * @param line
@@ -184,9 +193,10 @@ export function fold(line: string): string {
  *
  * @param comp
  * @param lines
+ * @param zone lines of the VTIMEZONE the times refer to
  */
-export function calendarObject(comp: 'VEVENT' | 'VTODO', lines: string[]): string {
-	return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NX Enhancer//EN', 'BEGIN:' + comp, ...lines, 'END:' + comp, 'END:VCALENDAR', ''].map(fold).join('\r\n')
+export function calendarObject(comp: 'VEVENT' | 'VTODO', lines: string[], zone: string[] = []): string {
+	return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NX Enhancer//EN', ...zone, 'BEGIN:' + comp, ...lines, 'END:' + comp, 'END:VCALENDAR', ''].map(fold).join('\r\n')
 }
 
 /**

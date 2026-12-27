@@ -8,6 +8,9 @@
 
 .nxe-ph { @include refresh.button; }
 
+// Nextcloud's menus leave the room around an icon to the icon itself
+.nxe-menu-icon { flex: none; align-self: center; margin: 0 calc((var(--default-clickable-area, 34px) - 16px) / 2) !important; }
+
 .nxe-widget, .nxe-ph {
 	--nxe-w-line: var(--theme-hairline, color-mix(in srgb, var(--color-main-text) 12%, transparent));
 	--nxe-w-muted: var(--color-text-maxcontrast);

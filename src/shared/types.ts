@@ -110,6 +110,7 @@ export interface UserPatch {
 	shortcuts?: Array<Pick<Shortcut, 'id' | 'title' | 'url' | 'icon'>>
 	recent_pages?: RecentPage[]
 	capture_kind?: string
+	capture_board?: number
 	inbox_hidden?: Array<{ k: string, at: number }>
 	inbox_seen?: number
 	focus?: Array<{ until: number, prev: string, msg?: string }>

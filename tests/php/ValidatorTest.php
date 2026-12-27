@@ -59,6 +59,8 @@ class ValidatorTest extends TestCase {
 	public function testWidgetStateOfThePersonIsChecked(): void {
 		self::assertSame('task', $this->v('capture_kind', 'task'));
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('capture_kind', 'script'));
+		self::assertSame(12, $this->v('capture_board', 12));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('capture_board', -1));
 		self::assertSame([['k' => 'form:abc', 'at' => 1700000000000]], $this->v('inbox_hidden', [['k' => 'form:abc', 'at' => 1700000000000]]));
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => 1], ['k' => 'a', 'at' => 2]]), 'duplicate key');
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => -1]]));

@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # German (informal "du", Nextcloud's "de") translations; DE_FORMAL overrides for de_DE ("Sie")
 DE = {
+"Event saved in “{place}”.": "Termin in „{place}“ gespeichert.",
+"Task saved in “{place}”.": "Aufgabe in „{place}“ gespeichert.",
+"{kind} saved in “{place}”": "{kind} in „{place}“ gespeichert",
+"There is no board you can add cards to. Create one in Deck first.": "Es gibt kein Board, dem du Karten hinzufügen kannst. Lege zuerst eines in Deck an.",
+"The board “{place}” has no list yet. Create one in Deck first.": "Das Board „{place}“ hat noch keine Liste. Lege zuerst eine in Deck an.",
+"There is no calendar you can add events to.": "Es gibt keinen Kalender, in den du Termine eintragen kannst.",
+"Board: {name}": "Board: {name}",
+"Add cards to": "Karten hinzufügen zu",
 "Pages of this cloud in one click. In the palette (Ctrl+K): “Add a shortcut to this page”": "Seiten dieser Cloud mit einem Klick. In der Palette (Strg+K): „Lesezeichen für diese Seite anlegen“",
 "A picture of your own under “Background and color” replaces the scene; the colors stay": "Ein eigenes Bild unter „Hintergrund und Farbe“ ersetzt die Szene; die Farben bleiben",
 "Large helps on touch screens and with low vision": "Groß hilft auf Touchscreens und bei eingeschränktem Sehen",
@@ -339,7 +347,6 @@ DE = {
 "Edit {name}": "{name} bearbeiten",
 "Enhanced interface": "Erweiterte Oberfläche",
 "Event": "Termin",
-"Event saved.": "Termin gespeichert.",
 "Everyone": "Alle",
 "Fewer providers make the palette faster on large instances.": "Weniger Anbieter machen die Palette auf großen Instanzen schneller.",
 "For": "Für",
@@ -484,7 +491,6 @@ DE = {
 "Subject": "Betreff",
 "System health": "Systemzustand",
 "Task": "Aufgabe",
-"Task saved.": "Aufgabe gespeichert.",
 "Tasks": "Aufgaben",
 "Templates restyle the whole interface on top of the colors and logo above. Choose none to keep the Nextcloud look.": "Vorlagen gestalten die ganze Oberfläche auf Basis von Farben und Logo oben. Wähle „Keine“, um das Nextcloud-Aussehen zu behalten.",
 "Text": "Text",
@@ -599,6 +605,9 @@ PLURALS = {
 "Sent to %n account.": ["An %n Konto gesendet.", "An %n Konten gesendet."],
 }
 DE_FORMAL = {
+"There is no board you can add cards to. Create one in Deck first.": "Es gibt kein Board, dem Sie Karten hinzufügen können. Legen Sie zuerst eines in Deck an.",
+"The board “{place}” has no list yet. Create one in Deck first.": "Das Board „{place}“ hat noch keine Liste. Legen Sie zuerst eine in Deck an.",
+"There is no calendar you can add events to.": "Es gibt keinen Kalender, in den Sie Termine eintragen können.",
 "Your CSS takes precedence over this template, and updates of the template still reach this design. Where the template uses !important, your CSS needs it as well.": "Ihr CSS hat Vorrang vor dieser Vorlage, und Updates der Vorlage kommen weiter bei diesem Design an. Wo die Vorlage !important nutzt, braucht Ihr CSS es auch.",
 "Without a template, your CSS changes Nextcloud's own look.": "Ohne Vorlage verändert Ihr CSS das Aussehen von Nextcloud selbst.",
 "In the share menu, choose “Add to Home Screen”.": "Wählen Sie im Teilen-Menü „Zum Home-Bildschirm“.",

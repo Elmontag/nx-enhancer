@@ -68,12 +68,12 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 			keywords: '',
 			run: async () => {
 				const c = await caldav()
-				const cal = (await c.calendars()).find((x) => x.writable && x.enabled && !x.generated && x.comps.includes('VEVENT'))
+				const cal = await c.eventCalendar()
 				if (!cal) {
 					throw new Error('no calendar')
 				}
 				await c.createItem(cal, 'VEVENT', p.title, p.at ?? new Date(), p.at ? p.allDay : true)
-				return { message: t('Event saved.'), href: generateUrl('/apps/calendar/') }
+				return { message: t('Event saved in “{place}”.', { place: cal.name }), href: generateUrl('/apps/calendar/') }
 			},
 		})
 	}
@@ -86,8 +86,9 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 			keywords: '',
 			run: async () => {
 				const c = await caldav()
-				await c.createItem(await c.ensureTaskList(t('Tasks')), 'VTODO', p.title, p.at, p.allDay)
-				return { message: t('Task saved.'), href: generateUrl('/apps/tasks/') }
+				const list = await c.taskList(t('Tasks'))
+				await c.createItem(list, 'VTODO', p.title, p.at, p.allDay)
+				return { message: t('Task saved in “{place}”.', { place: list.name }), href: generateUrl('/apps/tasks/') }
 			},
 		})
 	}

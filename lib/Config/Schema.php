@@ -154,6 +154,7 @@ final class Schema {
 			], lazy: true, section: 'user'),
 			// state of widgets; on the server, so it follows the person to every device and survives a logout
 			new Setting('capture_kind', ValueType::STRING, '', Scope::USER, 'Kind last chosen in Quick capture', ['enum' => ['', 'note', 'task', 'card', 'event']], section: 'user'),
+			new Setting('capture_board', ValueType::INT, 0, Scope::USER, 'Deck board for cards from Quick capture, 0 for the first own one', ['min' => 0, 'max' => 9007199254740991], section: 'user'),
 			new Setting('inbox_hidden', ValueType::ARRAY, [], Scope::USER, 'Entries hidden in Waiting for you, with the time (ms)', [
 				'maxItems' => 300,
 				'uniqueBy' => 'k',

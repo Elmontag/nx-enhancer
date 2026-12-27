@@ -18,6 +18,8 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\OCSController;
+use OCP\Config\IUserConfig;
+use OCP\IAppConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
 
@@ -32,6 +34,8 @@ class UserConfigController extends OCSController {
 		private SettingsService $settings,
 		private IUserSession $session,
 		private BackgroundChoice $background,
+		private IUserConfig $userConfig,
+		private IAppConfig $appConfig,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -58,6 +62,28 @@ class UserConfigController extends OCSController {
 		return $user === null
 			? new DataResponse([], Http::STATUS_UNAUTHORIZED)
 			: new DataResponse(['background' => $this->background->for($user)]);
+	}
+
+	/**
+	 * Where and how new entries of the caller are saved, as chosen in the apps themselves: their
+	 * default task list (last part of its address) and the time zone for events, empty for the one
+	 * of the device. Asked when something is saved, so a change there counts at once.
+	 */
+	#[NoAdminRequired]
+	#[ApiRoute(verb: 'GET', url: '/api/v1/user/targets')]
+	public function targets(): DataResponse {
+		$uid = $this->uid();
+		if ($uid === null) {
+			return new DataResponse([], Http::STATUS_UNAUTHORIZED);
+		}
+		// @nc-compat 34-35: config keys of Calendar and Tasks. Calendar has no API to read them, the
+		// one of Tasks (0.18) answers with an error
+		$zone = $this->userConfig->getValueString($uid, 'calendar', 'timezone', '')
+			?: $this->appConfig->getValueString('calendar', 'timezone', '');
+		return new DataResponse([
+			'timezone' => $zone === 'automatic' ? '' : $zone,
+			'taskList' => $this->userConfig->getValueString($uid, 'tasks', 'various_defaultCalendarId', ''),
+		]);
 	}
 
 	/**

@@ -55,6 +55,15 @@
 
 ### Fixed
 
+* New tasks from the palette and from Quick capture go to the default list chosen in Tasks, events
+  to the default calendar, instead of simply the first one (#8). The message names the place.
+* Events created there carry the time zone, the one chosen in Calendar or that of the device; they
+  were written in UTC, so a series made of one moved by an hour with daylight saving time (#7).
+* Cards from Quick capture always went to the first board, for many the welcome board of Deck. The
+  board is now named while typing and can be chosen in the menu; the choice is remembered.
+  A card due “today” is due at the end of the day and no longer overdue at once.
+* The hint for the next entry in Quick capture was covered by the message about the last one; icons
+  in the menus of Quick capture and Continue stand in line with their text.
 * App names that unfold in the rail look like the design they belong to: with designs of the CSS
   assistant they were white menu panels with the corners of a card. They now take corners and
   colour from the rail and the edge from the buttons, also for the active app, and no text shines

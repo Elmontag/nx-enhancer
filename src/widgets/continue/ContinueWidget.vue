@@ -163,7 +163,10 @@ function setGrid(el: unknown) {
 					closeAfterClick
 					@click="start(c, restLabel(c))">
 					<template #icon>
-						<component :is="icon(c.extension + ' ' + c.mimetypes.join(' '))" :size="16" aria-hidden="true" />
+						<component :is="icon(c.extension + ' ' + c.mimetypes.join(' '))"
+							class="nxe-menu-icon"
+							:size="16"
+							aria-hidden="true" />
 					</template>
 					{{ restLabel(c) }}
 				</NcActionButton>
