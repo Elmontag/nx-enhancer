@@ -17,14 +17,19 @@ use OCP\IL10N;
 
 /**
  * Theme templates shipped in themes/ plus the administrator's own CSS.
+ * All templates share one frame (themes/frame.css); a template file only holds its scenes and
+ * colors, which are put into the frame here. Fonts are linked files of the app: every design can
+ * use them by name, and browsers only load those that are really used.
  * Only files listed in the manifest are ever read; ids are checked against
  * a strict pattern, so no request value can reach the file system.
  */
 class ThemeService {
 	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
 	private const NEXTCLOUD_BLUE = '#00679e';
+	/** Block of a template file → mark in the frame that it replaces. */
+	private const PARTS = [':root' => 'root', '.light' => 'light', '.dark' => 'dark'];
 
-	/** @var array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string}>|null */
+	/** @var array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string, fonts: list<string>}>|null */
 	private ?array $templates = null;
 
 	public function __construct(
@@ -34,7 +39,7 @@ class ThemeService {
 	) {
 	}
 
-	/** @return array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string}> */
+	/** @return array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string, fonts: list<string>}> */
 	public function templates(): array {
 		if ($this->templates !== null) {
 			return $this->templates;
@@ -55,6 +60,7 @@ class ThemeService {
 				'background' => self::color($t['background'] ?? ''),
 				'file' => $t['id'] . '.css',
 				'hash' => is_string($t['hash'] ?? null) ? $t['hash'] : '',
+				'fonts' => array_values(array_filter(is_array($t['fonts'] ?? null) ? $t['fonts'] : [], is_string(...))),
 			];
 		}
 		return $this->templates;
@@ -70,7 +76,52 @@ class ThemeService {
 			return '';
 		}
 		$css = @file_get_contents($this->dir() . '/' . $t['file']);
-		return $css === false ? '' : $css;
+		$frame = @file_get_contents($this->dir() . '/frame.css');
+		return $css === false || $frame === false ? '' : self::compose($css, $frame);
+	}
+
+	/** The complete stylesheet of a template; '' if a part is missing (better Nextcloud's look than half a design). */
+	private static function compose(string $css, string $frame): string {
+		$marks = [];
+		foreach (self::PARTS as $block => $mark) {
+			$open = "\n" . $block . " {\n";
+			$start = strpos($css, $open);
+			$end = $start === false ? false : strpos($css, "\n}", $start);
+			if ($start === false || $end === false) {
+				return '';
+			}
+			$start += strlen($open);
+			$marks['/* @' . $mark . ' */'] = trim(substr($css, $start, $end - $start));
+		}
+		return substr($css, 0, (int)strpos($css, '*/') + 2) . "\n" . strtr($frame, $marks);
+	}
+
+	/**
+	 * Fonts of the app that the chosen design uses, with their address.
+	 *
+	 * @return list<array{family: string, weight: string, url: string}>
+	 */
+	public function fonts(): array {
+		$id = $this->activeId();
+		$own = $this->ownDesign($id);
+		$names = $this->template($own['base'] ?? $id)['fonts'] ?? [];
+		$css = ($own['css'] ?? '') . $this->customCss();
+		$raw = @file_get_contents($this->dir() . '/fonts/fonts.json');
+		$list = $raw === false ? [] : json_decode($raw, true);
+		$out = [];
+		foreach (is_array($list) ? $list : [] as $f) {
+			if (in_array($f['family'], $names, true) || str_contains($css, $f['family'])) {
+				$out[] = ['family' => $f['family'], 'weight' => $f['weight'], 'url' => $this->webPath() . '/themes/fonts/' . $f['file'] . '?v=' . $this->appManager->getAppVersion(Application::APP_ID)];
+			}
+		}
+		return $out;
+	}
+
+	private function fontFaces(): string {
+		return implode("\n", array_map(
+			static fn (array $f) => "@font-face { font-family: '{$f['family']}'; font-weight: {$f['weight']}; font-display: swap; src: url(\"{$f['url']}\") format('woff2'); }",
+			$this->fonts(),
+		));
 	}
 
 	/**
@@ -119,6 +170,9 @@ class ThemeService {
 		if (($custom = $this->customCss()) !== '') {
 			$parts[] = "/* Supplement for every design */\n" . CssPrecedence::raise($custom);
 		}
+		if ($parts !== [] && ($fonts = $this->fontFaces()) !== '') {
+			$parts[] = "/* Fonts of the app */\n" . $fonts;
+		}
 		return implode("\n", $parts);
 	}
 
@@ -140,7 +194,7 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$base = $own['base'] ?? $id;
 		return substr(hash('sha256', implode('|', [
-			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(),
+			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(), $this->webPath(),
 		])), 0, 16);
 	}
 
@@ -152,6 +206,10 @@ class ThemeService {
 
 	private function customCss(): string {
 		return $this->appConfig->getValueString(Application::APP_ID, 'theme_custom_css', '', true);
+	}
+
+	private function webPath(): string {
+		return $this->appManager->getAppWebPath(Application::APP_ID);
 	}
 
 	private function dir(): string {

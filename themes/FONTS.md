@@ -1,6 +1,8 @@
-# Fonts embedded in the theme templates
+# Fonts of the theme templates
 
-The theme templates embed subsets of the following fonts as data URIs. All of them are licensed
+The app ships subsets of the following fonts in `themes/fonts/`. The theme templates use them, and so
+can own designs: naming the font is enough (`font-family: 'Instrument Sans'`), the app adds the
+file only where it is used. All of them are licensed
 under the SIL Open Font License, Version 1.1 (full text: `LICENSES/OFL-1.1.txt`).
 
 | Font | Used in | Copyright |

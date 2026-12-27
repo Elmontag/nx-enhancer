@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 NX Enhancer contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Builds the default template "Wolkenblau" (themes/wolkenblau.css).
+"""Builds the default template "Wolkenblau" as a complete stylesheet (build/themes/wolkenblau.css).
 
 Uses the shared theme generator (tools/build-css.py of the theme project, path in
 NXE_THEME_GENERATOR) for the variable blocks and chrome rules, with its own colors,
 its own sky scene (themes/src/wolkenblau.svg) and no embedded fonts: Wolkenblau keeps the
 system font, like Nextcloud itself.
 
-Usage: python3 tools/build-default-theme.py
+Usage: python3 tools/build-default-theme.py && node tools/import-themes.mjs build/themes
+The second step takes over what differs from the shared frame (themes/frame.css).
 """
-import hashlib
 import importlib.util
-import json
 import os
 import re
 from pathlib import Path
@@ -63,18 +62,7 @@ css = re.sub(r'^/\*[\s\S]*?\*/\s*', '', css)
 css = css.replace('.cs-on', '.nxe-shell')
 if re.search(r'url\(\s*["\']?(https?:|//)', css, re.I) or re.search(r'@import', css, re.I):
     raise SystemExit('external resource in template')
-head = '''/*
- * NX Enhancer theme template "Wolkenblau" – Nextcloud blue, tuned for NX Enhancer (default)
- * Recommended in Administration → Theming: primary color #00679E, background color #0B6AA8
- * Fonts: system font stack, nothing embedded
- * SPDX-License-Identifier: AGPL-3.0-or-later
- */
-'''
-(ROOT / 'themes/wolkenblau.css').write_text(head + css, encoding='utf-8')
-
-manifest_path = ROOT / 'themes/manifest.json'
-manifest = [t for t in json.loads(manifest_path.read_text()) if t['id'] != 'wolkenblau']
-manifest.insert(0, dict(id='wolkenblau', name='Wolkenblau', description='Nextcloud blue with a calm sky, tuned for NX Enhancer (default)',
-                        primary='#00679E', background='#0B6AA8', file='wolkenblau.css', hash=hashlib.sha256((head + css).encode()).hexdigest()[:12]))
-manifest_path.write_text(json.dumps(manifest, indent='\t', ensure_ascii=False) + '\n')
-print(f'wolkenblau.css {len(css) / 1024:.0f} KB')
+out = ROOT / 'build/themes'
+out.mkdir(parents=True, exist_ok=True)
+(out / 'wolkenblau.css').write_text(css, encoding='utf-8')
+print(f'build/themes/wolkenblau.css {len(css) / 1024:.0f} KB')

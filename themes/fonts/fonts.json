@@ -1,0 +1,27 @@
+[
+	{
+		"family": "Instrument Sans",
+		"weight": "400 600",
+		"file": "instrument-sans-400-600.woff2"
+	},
+	{
+		"family": "Cinzel",
+		"weight": "500",
+		"file": "cinzel-500.woff2"
+	},
+	{
+		"family": "Grenzland Text",
+		"weight": "400",
+		"file": "grenzland-text-400.woff2"
+	},
+	{
+		"family": "Grenzland Text",
+		"weight": "500 700",
+		"file": "grenzland-text-500-700.woff2"
+	},
+	{
+		"family": "Grenzland Titel",
+		"weight": "400",
+		"file": "grenzland-titel-400.woff2"
+	}
+]

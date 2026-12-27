@@ -80,6 +80,10 @@ class PageListener implements IEventListener {
 		if ($background !== BackgroundChoice::SCENE) {
 			Util::addHeader('meta', ['name' => 'theme-bg', 'content' => $background]);
 		}
+		// loaded along with the page, so the text does not change its font after the first paint
+		foreach ($this->themes->fonts() as $font) {
+			Util::addHeader('link', ['rel' => 'preload', 'as' => 'font', 'type' => 'font/woff2', 'crossorigin' => 'anonymous', 'href' => $font['url']]);
+		}
 		Util::addHeader('link', [
 			'rel' => 'stylesheet',
 			'href' => $this->urls->linkToRoute(Application::APP_ID . '.theme.css', ['v' => $this->themes->version()]),

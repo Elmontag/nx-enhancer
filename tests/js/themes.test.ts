@@ -1,0 +1,52 @@
+/*!
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const read = (f: string) => readFileSync('themes/' + f, 'utf8')
+const templates = JSON.parse(read('manifest.json')) as { id: string, hash: string, fonts: string[] }[]
+const fonts = JSON.parse(read('fonts/fonts.json')) as { family: string, file: string }[]
+const frame = read('frame.css')
+
+/**
+ * Names of the values a block of a template sets.
+ *
+ * @param css the template
+ * @param block its selector
+ */
+function names(css: string, block: string): string[] {
+	const body = css.split(`\n${block} {\n`)[1]?.split('\n}')[0] ?? ''
+	return [...body.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1] ?? '').sort()
+}
+
+describe('theme templates', () => {
+	it('the frame has a place for each part of a template', () => {
+		expect(frame.match(/\/\* @\w+ \*\//g)).toEqual(['root', 'light', 'dark', 'light', 'dark', 'dark'].map((m) => `/* @${m} */`))
+	})
+
+	it.each(templates)('$id sets the same values as the first template, by day and night', ({ id }) => {
+		const css = read(id + '.css')
+		const first = read(templates[0]!.id + '.css')
+		for (const block of [':root', '.light', '.dark']) {
+			expect(names(css, block).length).toBeGreaterThan(10)
+			expect(names(css, block)).toEqual(names(first, block))
+		}
+	})
+
+	it.each(templates)('$id: hash and fonts in the manifest are current (node tools/import-themes.mjs)', ({ id, hash, fonts: used }) => {
+		const css = read(id + '.css')
+		expect(createHash('sha256').update(frame + css + JSON.stringify(fonts)).digest('hex').slice(0, 12)).toBe(hash)
+		expect(used).toEqual([...new Set(fonts.map((f) => f.family))].filter((f) => css.includes(f)))
+	})
+
+	it('every font is there and has its license noted', () => {
+		for (const f of fonts) {
+			expect(existsSync('themes/fonts/' + f.file)).toBe(true)
+			expect(read('FONTS.md')).toContain(f.family)
+		}
+	})
+})

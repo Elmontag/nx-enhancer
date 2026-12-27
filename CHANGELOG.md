@@ -4,6 +4,16 @@
 -->
 # Changelog
 
+## Unreleased
+
+### Changed
+
+* Design templates share one frame now and only bring their own scenes and colors. Nothing
+  changes in their look; corrections reach all of them at once.
+* The fonts of the templates are files of the app instead of being embedded in the
+  stylesheet: browsers keep them when the design changes, and the stylesheet of a template
+  with its own fonts is 37 to 55 % smaller. Own designs can use these fonts by name.
+
 ## 1.5.0 – 2026-12-21
 
 ### Added

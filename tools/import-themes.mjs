@@ -1,45 +1,146 @@
 // SPDX-FileCopyrightText: 2026 NX Enhancer contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Imports the theme templates from the theme build output (Custom CSS files) into themes/.
-// Usage: node tools/import-themes.mjs <dir with schmiede.css, bronze.css, …> [source=id …]
-// A source file named differently from its template is given as source=id (e.g. old=new).
-// The source files are produced by the theme generator; here they only get a neutral header
-// and the shell marker class (.cs-on → .nxe-shell).
-import { readFileSync, writeFileSync } from 'node:fs'
+// The theme templates share one frame (themes/frame.css): all rules, and the values every
+// template has in common. A template (themes/<id>.css) only holds what makes it different:
+//   :root { … }   scenes, title font, color behind the login
+//   .light { … }  colors by day        .dark { … }  colors by night
+// ThemeService puts both together; fonts lie in themes/fonts/ and are linked, not embedded.
+//
+// node tools/import-themes.mjs                     – refresh the hashes in the manifest (after editing by hand)
+// node tools/import-themes.mjs <dir> [source=id …] – import complete stylesheets of the theme generator
+//   (<dir>/schmiede.css, …; a file named differently from its template is given as source=id).
+//   Their rules have to match themes/frame.css; --frame takes over the rules of the import instead.
 import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const THEMES = [
-	{ id: 'schmiede', name: 'Schmiede', description: 'Oxblood and patina on warm slate, ember dusk over mountain ridges', primary: '#7A3B3B', background: '#1B1917', fonts: ['Instrument Sans', 'Cinzel'] },
-	{ id: 'bronze', name: 'Bronze', description: 'Bronze and oxblood on warm slate, golden hills', primary: '#8A6A3F', background: '#1B1916', fonts: ['Instrument Sans', 'Cinzel'] },
-	{ id: 'nachtwald', name: 'Nachtwald', description: 'Fir green and heather, moonlit forest at night', primary: '#3F6656', background: '#0D1211', fonts: ['Instrument Sans', 'Cinzel'] },
-	{ id: 'sternwarte', name: 'Sternwarte', description: 'Antique gold and parchment under a starry night sky', primary: '#8A6414', background: '#120F09', fonts: ['Instrument Sans', 'Cinzel'] },
-	{ id: 'grenzland', name: 'Grenzland', description: 'Brass, moss and parchment, a quiet mountain valley', primary: '#6E5C30', background: '#161913', fonts: ['Alegreya Sans (as "Grenzland Text")', 'Almendra (as "Grenzland Titel")'] },
-]
+const DIR = 'themes'
+const MANIFEST = join(DIR, 'manifest.json')
+const FONTS = join(DIR, 'fonts/fonts.json')
+const FRAME = join(DIR, 'frame.css')
+/** Where the rules begin in a complete stylesheet; everything before are values. */
+const RULES = '/* ---------- Hintergrund: genau eine Ebene'
+/** Colors stay in every template, even where all of them happen to agree today. */
+const ALWAYS_OWN = /^--color-primary(-element)?-text(-dark)?:/
 
-const src = process.argv[2]
-if (!src) { console.error('usage: node tools/import-themes.mjs <source dir> [source=id …]'); process.exit(1) }
-// template id → name of its source file, where they differ
-const from = Object.fromEntries(process.argv.slice(3).map((a) => a.split('=').reverse()))
-for (const t of THEMES) {
-	let css = readFileSync(join(src, (from[t.id] ?? t.id) + '.css'), 'utf8')
-	css = css.replace(/^\/\*[\s\S]*?\*\/\s*/, '')
-	if (/url\(\s*["']?(https?:|\/\/)/i.test(css) || /@import/i.test(css)) throw new Error(t.id + ': external resource')
-	css = css.replaceAll('.cs-on', '.nxe-shell')
-	const head = `/*
- * NX Enhancer theme template "${t.name}" – ${t.description}
- * Recommended in Administration → Theming: primary color ${t.primary}, background color ${t.background}
- * Fonts (embedded, subset): ${t.fonts.join(', ')} – SIL Open Font License 1.1, see LICENSES/OFL-1.1.txt and themes/FONTS.md
+const FRAME_HEAD = `/*
+ * NX Enhancer – shared frame of all theme templates: every rule, and the values they have in common.
+ * ThemeService fills in the template at the three marks (see tools/import-themes.mjs); what stands
+ * there comes later and therefore wins. After changes: node tools/import-themes.mjs
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 `
-	// part of the stylesheet's URL, so browsers fetch a changed template right away
-	t.hash = createHash('sha256').update(head + css).digest('hex').slice(0, 12)
-	writeFileSync(join('themes', t.id + '.css'), head + css)
+const read = (f) => readFileSync(f, 'utf8')
+const json = (f, d) => writeFileSync(f, JSON.stringify(d, null, '\t') + '\n')
+const lines = (s) => s.split('\n').map((l) => l.trim()).filter((l) => l !== '')
+
+/** A complete stylesheet, taken apart. */
+function split(id, css) {
+	css = css.replace(/^\/\*[\s\S]*?\*\/\s*/, '').replaceAll('.cs-on', '.nxe-shell')
+	if (/url\(\s*["']?(https?:|\/\/)/i.test(css) || /@import/i.test(css)) throw new Error(id + ': external resource')
+	const fonts = [...css.matchAll(/@font-face\s*\{([^}]*)\}\s*/g)].map(([, b]) => {
+		const get = (p) => new RegExp(p + ':\\s*([^;]+);').exec(b)?.[1].replace(/['"]/g, '')
+		return { family: get('font-family'), weight: get('font-weight'), data: Buffer.from(/base64,([^)"']+)/.exec(b)[1], 'base64') }
+	})
+	css = css.replace(/@font-face\s*\{[^}]*\}\s*/g, '')
+	const at = css.indexOf(RULES)
+	if (at < 0) throw new Error(id + ': unknown structure')
+	const blocks = [...css.slice(0, at).matchAll(/^ *([^\n{}/@ ][^{}]*?) *\{\n([\s\S]*?)\n *\}/gm)].map((m) => ({ sel: m[1], body: m[2] }))
+	const [root, light, dark, ...again] = blocks
+	const same = (a, b) => lines(a.body).join('\n') === lines(b.body).join('\n')
+	if (blocks.length !== 6 || !same(light, again[0]) || !same(dark, again[1]) || !same(dark, again[2])) throw new Error(id + ': unknown palettes')
+	// color behind the login: the only value that stood within the rules
+	const plain = /--color-background-plain: (#[0-9a-f]{6});\s*--color-background-plain-text: (#[0-9a-f]{6});/i.exec(css.slice(at))
+	if (!plain) throw new Error(id + ': no login color')
+	const rules = css.slice(at)
+		.replaceAll(plain[0], plain[0].replace(plain[1], 'var(--theme-plain)').replace(plain[2], 'var(--theme-plain-text)'))
+		.replaceAll(`background: ${plain[1]} `, 'background: var(--theme-plain) ')
+	return { id, fonts, root: [...lines(root.body), `--theme-plain: ${plain[1]};`, `--theme-plain-text: ${plain[2]};`], light: lines(light.body), dark: lines(dark.body), rules, values: css.slice(0, at) }
 }
-// Keep templates built elsewhere (e.g. Wolkenblau from tools/build-default-theme.py) in front
-const imported = new Set(THEMES.map((t) => t.id))
-const kept = JSON.parse(readFileSync('themes/manifest.json', 'utf8')).filter((t) => !imported.has(t.id))
-writeFileSync('themes/manifest.json', JSON.stringify([...kept, ...THEMES.map(({ fonts, ...t }) => ({ ...t, file: t.id + '.css' }))], null, '\t') + '\n')
-console.log('imported', THEMES.length, 'themes')
+
+const block = (sel, list) => `${sel} {\n${list.map((l) => '  ' + l).join('\n')}\n}\n`
+const isValue = (l) => l.startsWith('--')
+
+function importAll(dir, args) {
+	const force = args.includes('--frame')
+	const from = Object.fromEntries(args.filter((a) => a.includes('=')).map((a) => a.split('=').reverse()))
+	const manifest = JSON.parse(read(MANIFEST))
+	const parts = manifest
+		.map((t) => ({ t, file: join(dir, (from[t.id] ?? t.id) + '.css') }))
+		.filter(({ file }) => existsSync(file))
+		.map(({ t, file }) => ({ t, ...split(t.id, read(file)) }))
+	if (parts.length === 0) throw new Error('no templates in ' + dir)
+	for (const p of parts) {
+		if (p.rules !== parts[0].rules) throw new Error(`${p.id}: other rules than ${parts[0].id}`)
+	}
+	const own = existsSync(FRAME) && !force ? frameValues(read(FRAME)) : null
+	const common = {}
+	for (const mode of ['light', 'dark']) {
+		const all = parts[0][mode].filter((l) => isValue(l) && !ALWAYS_OWN.test(l) && parts.every((p) => p[mode].includes(l)))
+		common[mode] = own ? own[mode] : all
+	}
+	const frame = own ? null : buildFrame(parts[0], common)
+	if (own && !read(FRAME).endsWith(parts[0].rules)) throw new Error('the rules differ from themes/frame.css; use --frame to take them over')
+	if (frame) writeFileSync(FRAME, frame)
+	const fonts = existsSync(FONTS) ? JSON.parse(read(FONTS)) : []
+	mkdirSync(join(DIR, 'fonts'), { recursive: true })
+	for (const p of parts) {
+		for (const f of p.fonts) {
+			const file = `${f.family}-${f.weight}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.woff2'
+			writeFileSync(join(DIR, 'fonts', file), f.data)
+			const i = fonts.findIndex((x) => x.file === file)
+			fonts.splice(i < 0 ? fonts.length : i, i < 0 ? 0 : 1, { family: f.family, weight: f.weight, file })
+		}
+		const rest = (mode) => p[mode].filter((l) => isValue(l) && !common[mode].includes(l))
+		writeFileSync(join(DIR, p.id + '.css'), `/*
+ * NX Enhancer theme template "${p.t.name}" – ${p.t.description}
+ * Recommended in Administration → Theming: primary color ${p.t.primary}, background color ${p.t.background}
+ * Only what differs from the shared frame, see frame.css
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+${block(':root', p.root)}
+${block('.light', rest('light'))}
+${block('.dark', rest('dark'))}`)
+	}
+	json(FONTS, fonts)
+	console.log('imported', parts.length, 'templates')
+}
+
+/** Values the frame gives for each mode. */
+function frameValues(css) {
+	const get = (mode) => lines(css.slice(0, css.indexOf(`/* @${mode} */`)).split('{').pop()).filter(isValue)
+	return { light: get('light'), dark: get('dark') }
+}
+
+/** The value blocks keep their order and selectors; the marks take the template's lines. */
+function buildFrame(p, common) {
+	let i = 0
+	const mode = ['root', 'light', 'dark', 'light', 'dark', 'dark']
+	const values = p.values.replace(/^( *)([^\n{}/@ ][^{}]*?) *\{\n[\s\S]*?\n *\}/gm, (_, pad, sel) => {
+		const m = mode[i++]
+		return [`${pad}${sel} {`, ...(common[m] ?? []).map((l) => `${pad}  ${l}`), `${pad}  /* @${m} */`, `${pad}}`].join('\n')
+	})
+	return FRAME_HEAD + values + p.rules
+}
+
+/** Part of the stylesheet's URL, so browsers fetch a changed template right away. */
+function refresh() {
+	const frame = read(FRAME)
+	const fonts = JSON.parse(read(FONTS))
+	json(MANIFEST, JSON.parse(read(MANIFEST)).map(({ file, hash, fonts: _, ...t }) => {
+		const css = read(join(DIR, t.id + '.css'))
+		return {
+			...t,
+			fonts: [...new Set(fonts.map((f) => f.family))].filter((f) => css.includes(f)),
+			hash: createHash('sha256').update(frame + css + JSON.stringify(fonts)).digest('hex').slice(0, 12),
+		}
+	}))
+	console.log('manifest refreshed')
+}
+
+const [dir, ...args] = process.argv.slice(2)
+if (dir) importAll(dir, args)
+refresh()
