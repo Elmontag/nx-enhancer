@@ -21,11 +21,11 @@ import RailMenu from './RailMenu.vue'
 import { routeTo } from '../media/navigate'
 import { media } from '../media/store'
 import { fitApps, useBar, watchTyping } from './bar'
-import { useLens } from './lens'
+import { useLens, useTags } from './lens'
 import { notifications, refreshNotifications } from './notifications'
 import { n, t } from '@/shared/l10n'
 
-const props = defineProps<{ store: AppsStore, lineIcons: boolean, names: 'never' | 'hover' | 'always', mediaEnabled: boolean, shortcuts?: ShortcutStore | null, user?: { name: string, initials: string } }>()
+const props = defineProps<{ store: AppsStore, lineIcons: boolean, names: 'never' | 'hover' | 'tag' | 'always', mediaEnabled: boolean, shortcuts?: ShortcutStore | null, user?: { name: string, initials: string } }>()
 const emit = defineEmits<{ (e: 'palette'): void }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -240,6 +240,11 @@ const FOLD_MS = 220
 // With a lens the name waits until the lens has arrived, so it can be seen gliding
 const LENS_MS = 160
 const pills = ref<Pill[]>([])
+// Or the icon stays as it is and the name appears as a label beside it: chosen in the settings,
+// or by the design as long as the setting leaves the way of showing them open
+const designTags = useTags()
+const onHover = computed(() => props.names === 'hover' || props.names === 'tag')
+const tag = computed(() => props.names === 'tag' || (props.names === 'hover' && designTags.value))
 // Designs may let the mark of the active app travel to the item in use (is-pointed) and must not
 // draw it below an open name (is-named). Between two items the last one counts, so nothing
 // jumps back while the pointer moves along the bar.
@@ -247,7 +252,7 @@ const REST_MS = 220
 const pointed = ref('')
 // where the lens rests: the item in use, else the active app
 const lensTarget = computed(() => pointed.value || 'app:' + props.store.state.active)
-const isNamed = (key: string) => pills.value.some((p) => p.key === key && p.open)
+const isNamed = (key: string) => !tag.value && pills.value.some((p) => p.key === key && p.open)
 /**
  * The pointer reached an item.
  *
@@ -277,7 +282,7 @@ function unpoint() {
 	clearTimeout(rest)
 	rest = setTimeout(() => { pointed.value = '' }, REST_MS)
 }
-const tip = (name: string) => props.names === 'hover' ? undefined : name
+const tip = (name: string) => onHover.value ? undefined : name
 
 /**
  * Unfolds the name of an item.
@@ -292,7 +297,7 @@ const tip = (name: string) => props.names === 'hover' ? undefined : name
 function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: { app?: RailApp, sc?: Shortcut } = {}) {
 	const el = e.currentTarget as HTMLElement
 	const pointer = 'pointerType' in e
-	if (props.names !== 'hover' || bar.value !== 'desktop' || (pointer ? e.pointerType !== 'mouse' : !el.matches(':focus-visible'))) {
+	if (!onHover.value || bar.value !== 'desktop' || (pointer ? e.pointerType !== 'mouse' : !el.matches(':focus-visible'))) {
 		return
 	}
 	for (const p of pills.value) {
@@ -301,12 +306,13 @@ function unfold(e: PointerEvent | FocusEvent, key: string, name: string, more: {
 		}
 	}
 	const r = el.getBoundingClientRect()
+	const left = tag.value ? r.right : r.left
 	const known = pills.value.find((p) => p.key === key)
 	if (known) {
-		Object.assign(known, { top: r.top, left: r.left, open: true })
+		Object.assign(known, { top: r.top, left, open: true })
 		return
 	}
-	const add = () => pills.value.push({ key, name, count: more.app?.unread ?? 0, top: r.top, left: r.left, size: r.width, open: false, el, ...more })
+	const add = () => pills.value.push({ key, name, count: more.app?.unread ?? 0, top: r.top, left, size: tag.value ? r.height : r.width, open: false, el, ...more })
 	if (lens.value) {
 		clearTimeout(waiting)
 		waiting = setTimeout(() => {
@@ -353,7 +359,7 @@ function fold(key: string) {
  * @param key key of the item
  */
 function leave(e: PointerEvent, key: string) {
-	if ((e.relatedTarget as HTMLElement | null)?.closest?.('.nxe-pill')?.getAttribute('data-key') !== key) {
+	if ((e.relatedTarget as HTMLElement | null)?.closest?.('.nxe-pill, .nxe-tag')?.getAttribute('data-key') !== key) {
 		fold(key)
 	}
 }
@@ -502,8 +508,7 @@ function pillMenu(e: MouseEvent, p: Pill) {
 			:is="p.app || p.sc ? 'a' : 'button'"
 			v-for="p in pills"
 			:key="p.key"
-			class="nxe-pill"
-			:class="{ 'is-open': p.open, 'is-active': !!p.app && p.app.id === store.state.active }"
+			:class="{ 'nxe-pill': !tag, 'nxe-tag': tag, 'is-open': p.open, 'is-active': !!p.app && p.app.id === store.state.active }"
 			:type="p.app || p.sc ? undefined : 'button'"
 			:href="p.app?.href ?? p.sc?.url"
 			:target="p.sc && shortcuts!.external(p.sc) ? '_blank' : undefined"
@@ -515,7 +520,7 @@ function pillMenu(e: MouseEvent, p: Pill) {
 			@pointerleave="fold(p.key)"
 			@contextmenu="pillMenu($event, p)"
 			@click="onPill($event, p)">
-			<span class="nxe-pill__i">
+			<span v-if="!tag" class="nxe-pill__i">
 				<AppIcon v-if="p.app" :app="p.app" :line="lineIcons" />
 				<ShortcutIcon v-else-if="p.sc" :shortcut="p.sc" :strokeWidth="1.6" />
 				<LayoutGrid
@@ -524,8 +529,8 @@ function pillMenu(e: MouseEvent, p: Pill) {
 					:size="20"
 					:stroke-width="1.6" />
 			</span>
-			<span class="nxe-pill__t">{{ p.name }}</span>
-			<span v-if="p.count" class="nxe-pill__n">{{ Math.min(p.count, 99) }}</span>
+			<span :class="tag ? 'nxe-tag__t' : 'nxe-pill__t'">{{ p.name }}</span>
+			<span v-if="p.count && !tag" class="nxe-pill__n">{{ Math.min(p.count, 99) }}</span>
 		</component>
 		<MiniPlayer v-if="mediaEnabled" />
 		<Teleport to="body">

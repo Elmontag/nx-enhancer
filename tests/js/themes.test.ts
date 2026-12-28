@@ -52,6 +52,24 @@ describe('theme templates', () => {
 })
 
 describe('rules for designs of the CSS assistant', () => {
+	it('high contrast draws all colours from Nextcloud, alike in templates and own designs', () => {
+		const lines = (css: string) => css.match(/^\[data-themes\*="[a-z-]*highcontrast"\] \{ --theme-.*\}$/gm) ?? []
+		expect(lines(frame)).toHaveLength(2)
+		expect(lines(read('rules/base.css'))).toEqual(lines(frame))
+		// every colour that a template sets by day and night has to be there, else it follows the device
+		const set = lines(frame).join('')
+		for (const name of names(read(templates[0]!.id + '.css'), '.light').filter((n) => n.startsWith('--theme-'))) {
+			expect(set, name).toContain(name + ':')
+		}
+	})
+	it('the calendar is painted the same in templates and own designs, and only painted', () => {
+		const rules = (css: string) => css.match(/^\.fc .*\}$/gm) ?? []
+		const shared = rules(frame).filter((r) => !r.startsWith('.fc {'))
+		expect(shared.length).toBeGreaterThan(8)
+		expect(rules(read('rules/base.css'))).toEqual(expect.arrayContaining(shared))
+		// places and sizes belong to FullCalendar: it works out from them where an event lies and what a click means
+		expect(shared.join('\n')).not.toMatch(/[;{]\s*(width|height|min-|max-|margin|padding|position|inset|top|left|display|flex|grid|gap|border(-\w+)*-width|translate|transform)/)
+	})
 	it('an unfolded app name belongs to the rail, not to the floating panels', () => {
 		const css = read('rules/base.css')
 		expect(css).toMatch(/\n\.nxe-pill \{[^}]*var\(--nxs-btn2\)[^}]*border-radius: var\(--nxs-r-btn\)/)

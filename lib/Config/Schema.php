@@ -63,7 +63,7 @@ final class Schema {
 			new Setting('toasts_bottom', ValueType::BOOL, true, Scope::PRESET, 'Show notifications toasts next to the rail', section: 'dashboard'),
 			// display (simpler interface for families, older people, touch screens)
 			new Setting('ui_density', ValueType::STRING, 'comfortable', Scope::PRESET, 'Size of the interface', ['enum' => ['comfortable', 'large']], section: 'display'),
-			new Setting('rail_names', ValueType::STRING, 'hover', Scope::PRESET, 'App names in the rail', ['enum' => ['never', 'hover', 'always']], section: 'display'),
+			new Setting('rail_names', ValueType::STRING, 'hover', Scope::PRESET, 'App names in the rail', ['enum' => ['never', 'hover', 'tag', 'always']], section: 'display'),
 			new Setting('hero_edge', ValueType::STRING, 'theme', Scope::PRESET, 'Edge below the dashboard header (theme: as the template says)', ['enum' => ['theme', 'soft', 'hard']], section: 'display'),
 			// announcements (administration → everyone or groups)
 			new Setting('announcements', ValueType::ARRAY, [], Scope::ADMIN, 'Announcements shown across all apps', [

@@ -127,6 +127,7 @@ DE = {
 "Nothing planned for the next weeks": "In den nächsten Wochen ist nichts geplant",
 "Offline": "Offline",
 "On hover": "Beim Überfahren",
+"On hover, as a label": "Beim Überfahren, als Schild",
 "Own color": "Eigene Farbe",
 "Own picture": "Eigenes Bild",
 "Personal backgrounds are off, because “Disable user theming” is switched on.": "Persönliche Hintergründe sind aus, weil „Benutzer-Design deaktivieren“ eingeschaltet ist.",

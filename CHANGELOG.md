@@ -17,8 +17,15 @@
   own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
   included designs uses it.
 
+* App names in the rail can also appear as a label beside the icon, which then stays as it is:
+  "On hover, as a label" in the settings. Designs can ask for it with
+  `--nxe-rail-names: tag`; it counts as long as "On hover" is set. For your own CSS: the label is
+  `.nxe-tag__t`, its colours are `--nxe-tag-bg` and `--nxe-tag-ink`.
+
 ### Changed
 
+* The calendar is calmer in every design: fine lines, today only tinted, days of other months
+  without a grey block, titles of events before their times and longer ones cut off less often.
 * The start page is there at once when you come back to it: widgets, also those of other apps,
   and the header show their last content and are brought up to date in the background. The
   content is kept in the browser tab only, for at most twelve hours, and is gone after logging
@@ -56,6 +63,9 @@
 
 ### Fixed
 
+* The high contrast themes of Nextcloud stay readable with every design when the device is set the
+  other way round, for example "Dark high contrast" on a light device: the navigation had white text on
+  a pale ground. All colours of the design now come from the contrast theme, without a picture.
 * New tasks from the palette and from Quick capture go to the default list chosen in Tasks, events
   to the default calendar, instead of simply the first one (#8). The message names the place.
 * Events created there carry the time zone, the one chosen in Calendar or that of the device; they

@@ -82,6 +82,12 @@
   /* @dark */
 }
 
+/* ---------- Hoher Kontrast: gewählt in Nextcloud, unabhängig von Hell oder Dunkel des Geräts ----------
+ * Nextcloud setzt dann seine --color-*; unsere Werte kommen daraus statt aus dem Schema, ohne Szene.
+ * Dieselben Zeilen stehen in rules/base.css (aus dem CSS-Assistenten), ein Test vergleicht sie. */
+[data-themes*="highcontrast"] { --theme-scene: none; --theme-ground-soft: var(--color-main-background); --theme-ground-hard: var(--color-main-background); --theme-ground-plain: var(--color-main-background); --theme-hero-plain: var(--color-main-background); --theme-chrome: var(--color-main-background); --theme-ink: var(--color-main-text); --theme-hero-ink: var(--color-main-text); --theme-icon: var(--color-main-text); --theme-accent: var(--color-main-text); --theme-secondary: var(--color-main-text); --theme-secondary-text: var(--color-main-text); --theme-dot: var(--color-primary-element); --theme-accent-soft: var(--color-background-dark); --theme-accent-soft-text: var(--color-main-text); --theme-tile: var(--color-background-dark); --theme-check: var(--color-border-maxcontrast); --theme-hairline: var(--color-border-maxcontrast); --theme-field-bg: var(--color-main-background); --theme-field-ring: var(--color-border-maxcontrast); --theme-field-ring-hover: var(--color-main-text); --theme-field-focus: var(--color-main-text); --theme-invert: invert(100%); --theme-appicon-filter: invert(100%) brightness(0); --theme-logo-filter: none; }
+[data-themes*="dark-highcontrast"] { --theme-invert: no; --theme-appicon-filter: none; }
+
 /* ---------- Hintergrund: genau eine Ebene für die ganze Seite ---------- */
 html:has(> head > meta[name="theme-edge"][content="soft"]) { --theme-edge: 0; }
 html:has(> head > meta[name="theme-edge"][content="hard"]) { --theme-edge: 1; }
@@ -251,16 +257,24 @@ html:has(> head > meta[name="theme-bg"][content="none"]) body#body-login {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Kalender: heute nur leicht getönt statt voll in der Primärfarbe ---------- */
-.fc .fc-daygrid-day.fc-day-today,
-.fc .fc-timegrid-col.fc-day-today {
-  background-color: color-mix(in srgb, var(--color-primary-element) 10%, transparent) !important;
-}
-
-/* Tage des Nachbarmonats: Hauch in der Textfarbe statt farbiger Felder */
-.fc .fc-day-other {
-  background: color-mix(in srgb, var(--color-main-text) 4%, transparent) !important;
-}
+/* ---------- Kalender: leise Linien, heute nur angehaucht, Titel vor Uhrzeit ----------
+ * Nur malen: Farbe, Linie, Schrift, Rundung. Lage und Maße rechnet FullCalendar selbst. Dieselben Zeilen
+ * stehen in rules/base.css (aus dem CSS-Assistenten), ein Test vergleicht sie. */
+.fc { --color-border: color-mix(in srgb, var(--color-main-text) 9%, transparent); }
+.fc :is(.fc-scrollgrid, .fc-col-header-cell, .fc-timegrid-axis, .fc-timegrid-slot-label) { border-color: transparent !important; }
+.fc .fc-timegrid-divider { background: transparent !important; border-inline-color: transparent !important; }
+.fc :is(.fc-col-header-cell-cushion, .fc-daygrid-day-number) { font-size: calc(var(--default-font-size, 15px) * 0.87); }
+.fc :is(.fc-timegrid-slot-label-cushion, .fc-timegrid-axis-cushion) { font-size: calc(var(--default-font-size, 15px) * 0.77); color: var(--color-text-maxcontrast); }
+.fc :is(.fc-daygrid-day, .fc-timegrid-col).fc-day-today { background-color: color-mix(in srgb, var(--color-primary-element) 5%, transparent) !important; }
+.fc .fc-col-header-cell.fc-day-today, .fc .fc-timeGridDay-view .fc-day-today { background-color: transparent !important; }
+.fc .fc-day-today :is(a.fc-col-header-cell-cushion, .fc-daygrid-day-number) { border-radius: var(--nxs-r-btn, 12px) !important; font-weight: 600 !important; }
+.fc .fc-daygrid-day.fc-day.fc-day-other { background-color: transparent !important; border-color: var(--color-border) !important; }
+.fc .fc-day-disabled { background: transparent !important; }
+.fc .fc-event { border-radius: min(6px, var(--nxs-r-btn, 6px)); box-shadow: none !important; }
+.fc :is(.fc-daygrid-event, .fc-timegrid-event .fc-event-title) { font-size: calc(var(--default-font-size, 15px) * 0.83); line-height: 1.25; }
+.fc .fc-timegrid-event .fc-event-time { font-size: calc(var(--default-font-size, 15px) * 0.77); line-height: 1.25; }
+.fc .fc-timegrid-event .fc-event-title { font-weight: 600; }
+[data-themes*="highcontrast"] .fc { --color-border: var(--color-border-maxcontrast); }
 /* Zurück, Zeitraum und Weiter: ein Bedienelement statt dreier aneinanderstoßender Kästen */
 .datepicker-button-section {
   align-items: center;

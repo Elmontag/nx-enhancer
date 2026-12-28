@@ -87,7 +87,7 @@ async function boot() {
 		start.appendChild(host)
 		const name = state.user.displayName || state.user.uid
 		const user = { name, initials: name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') }
-		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? 'hover' : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, user, onPalette: () => pageReady.then(() => openPalette?.()) }) }).mount(host)
+		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? state.display.names : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, user, onPalette: () => pageReady.then(() => openPalette?.()) }) }).mount(host)
 	}
 
 	await pageReady

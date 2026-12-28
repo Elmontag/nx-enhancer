@@ -131,6 +131,12 @@ test('the administration page fits a phone', async ({ adminPage: page }) => {
 	await expect(page.locator('.nxe-detail h2')).toHaveText('App rail')
 	const overflow = await page.locator('.nxe-admin').evaluate((el) => el.scrollWidth - el.clientWidth)
 	expect(overflow).toBeLessThanOrEqual(1)
+	// the locks beside the lists are inside as well: the tile would cut them off without a scrollbar
+	const cut = await page.locator('.nxe-detail').evaluate((el) => {
+		const edge = el.getBoundingClientRect().right
+		return [...el.querySelectorAll('.nxe-lock')].filter((x) => x.getBoundingClientRect().right > edge).length
+	})
+	expect(cut).toBe(0)
 })
 
 test('"Also on the login page" decides whether visitors see the theme', async ({ adminPage: page, browser, baseURL }) => {
@@ -539,7 +545,7 @@ test('locks hold against every way in: own API, reset, mixed requests, Nextcloud
 		dashboard_hero: [true, false],
 		toasts_bottom: [true, false],
 		ui_density: ['comfortable', 'large'],
-		rail_names: ['hover', 'always'],
+		rail_names: ['hover', 'tag'],
 		hero_edge: ['theme', 'hard'],
 		rail_shortcuts: [true, false],
 		recent_sync: [true, false],

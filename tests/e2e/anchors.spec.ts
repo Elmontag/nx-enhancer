@@ -88,3 +88,43 @@ for (const [app, { anchors, rows }] of Object.entries(APPS)) {
 		}
 	})
 }
+
+// The calendar rules of every design hold on to class names of FullCalendar, the library behind the calendar
+// app. Each of them has to match something, and a click must still mean the time it is on.
+test('the calendar rules find what they paint, and clicks keep their time', async ({ userPage: page }) => {
+	const base = readFileSync(new URL('../../themes/rules/base.css', import.meta.url), 'utf8')
+	const rules = base.match(/^\.fc .*\}$/gm)!
+	const names = [...new Set(rules.flatMap((r) => r.split('{')[0]!.match(/\.fc[\w-]*/g)!))]
+		// only there with events on the shown days
+		.filter((n) => !/event/.test(n))
+	const missing = new Set(names)
+	for (const view of ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthYear']) {
+		const response = await page.goto(`/apps/calendar/${view}/2027-02-10`)
+		test.skip(!response || response.status() >= 400, 'calendar is not installed')
+		await page.locator('.fc .fc-day').first().waitFor({ timeout: 20_000 })
+		// today is somewhere else: look there as well
+		for (const day of ['2027-02-10', 'now']) {
+			if (day === 'now') {
+				await page.goto(`/apps/calendar/${view}/now`)
+				await page.locator('.fc .fc-day-today').first().waitFor({ timeout: 20_000 })
+			}
+			for (const n of await page.evaluate((list) => list.filter((n) => document.querySelector(n)), [...missing])) {
+				missing.delete(n)
+			}
+		}
+	}
+	expect([...missing], 'renamed by the calendar?').toEqual([])
+
+	await page.goto('/apps/calendar/timeGridWeek/2027-02-10')
+	const lane = page.locator('.fc-timegrid-slot-lane[data-time="12:00:00"]')
+	await lane.waitFor({ timeout: 20_000 })
+	await page.addStyleTag({ content: ':root { --nxs-line: rgba(0, 0, 0, .1); --nxs-r-btn: 10px; --theme-dot: red }\n' + rules.join('\n') })
+	await page.waitForTimeout(500)
+	await lane.scrollIntoViewIfNeeded()
+	const day = (await page.locator('.fc-timegrid-col[data-date="2027-02-11"]').boundingBox())!
+	const slot = (await lane.boundingBox())!
+	await page.mouse.click(day.x + day.width / 2, slot.y + 4)
+	await page.waitForURL(/\/new\//)
+	const start = Number(/\/new\/[^/]+\/\d\/(\d+)/.exec(page.url())![1])
+	expect(new Date(start * 1000).toISOString()).toBe('2027-02-11T11:00:00.000Z') // noon in Berlin
+})

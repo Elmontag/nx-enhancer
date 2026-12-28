@@ -37,7 +37,7 @@ export interface ShellState {
 		/** display flags */
 		large: boolean
 		labels: boolean
-		/** app names unfold beside the rail icon on hover */
+		/** app names show up on hover: display.names says how */
 		names: boolean
 		/** no theme template and no custom CSS: Nextcloud's own background stays */
 		bare: boolean
@@ -57,7 +57,7 @@ export interface ShellState {
 	/** Ids this person dismissed that still exist */
 	dismissedAnnouncements: string[]
 	shortcuts: { own: Shortcut[], shared: Shortcut[], inRail: boolean }
-	display: { density: 'comfortable' | 'large', names: 'never' | 'hover' | 'always' }
+	display: { density: 'comfortable' | 'large', names: 'never' | 'hover' | 'tag' | 'always' }
 	/** Which apps are enabled for this person (for actions that depend on them) */
 	enabledApps: Record<string, boolean>
 }

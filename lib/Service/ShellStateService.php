@@ -52,7 +52,7 @@ class ShellStateService {
 		// display flags travel in the same meta element so the first paint is already right
 		$features['large'] = $mine['ui_density'] === 'large';
 		$features['labels'] = $features['rail'] && $mine['rail_names'] === 'always';
-		$features['names'] = $features['rail'] && $mine['rail_names'] === 'hover';
+		$features['names'] = $features['rail'] && in_array($mine['rail_names'], ['hover', 'tag'], true);
 		// without a theme there is no scene; the layout then keeps Nextcloud's own background
 		$features['bare'] = !$this->themes->hasTheme();
 

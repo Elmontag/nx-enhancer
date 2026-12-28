@@ -37,9 +37,9 @@
 	}
 	.nxe-setting { max-width: none; }
 	.nxe-setting__row { justify-content: space-between; }
-	.nxe-choice { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+	.nxe-choice { grid-template-columns: minmax(0, 1fr) fit-content(60%); align-items: center; }
 	// the lock sits next to the value, as with the switches
-	.nxe-choice__value { flex-direction: row; align-items: center; .nxe-select { min-width: 180px; } .nxe-lock { align-self: center; } }
+	.nxe-choice__value { flex-direction: row; align-items: center; min-width: 0; .nxe-select { flex: 0 1 auto; min-width: min(180px, 100% - 44px); } .nxe-lock { align-self: center; } }
 }
 
 .nxe-modules {

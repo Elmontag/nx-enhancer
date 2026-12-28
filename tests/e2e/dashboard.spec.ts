@@ -222,6 +222,31 @@ test('app names unfold on hover and stay out of the way of the keyboard', async 
 	await expect(pill).toHaveCount(0)
 })
 
+test('as a label the name stands beside the icon, which stays as it is', async ({ userPage: page }) => {
+	await open(page, '/apps/files/')
+	// a design asks for it; the setting itself is checked with the others in settings.spec.ts
+	await page.addStyleTag({ content: ':root { --nxe-rail-names: tag }' })
+	await page.evaluate(() => window.dispatchEvent(new Event('nxe:theme')))
+	const item = page.locator('.nxe-rail__list .nxe-rail__item:not(.is-active)').first()
+	const box = (await item.boundingBox())!
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+	const tag = page.locator('.nxe-tag.is-open')
+	await expect(tag).toHaveText((await item.locator('.nxe-rail__label').textContent())!)
+	await expect(tag).toHaveCSS('opacity', '1')
+	await expect(page.locator('.nxe-pill')).toHaveCount(0)
+	await expect(item).not.toHaveClass(/is-named/)
+	const label = (await page.locator('.nxe-tag__t').boundingBox())!
+	expect(label.x, 'clear of the icon').toBeGreaterThan(box.x + box.width)
+	expect(Math.abs(label.y + label.height / 2 - box.y - box.height / 2), 'level with it').toBeLessThan(1)
+	// the pointer may go to the label without losing it, and a click there opens the app
+	await page.mouse.move(label.x + 10, label.y + label.height / 2, { steps: 8 })
+	await page.waitForTimeout(400)
+	await expect(tag).toHaveCount(1)
+	const href = await item.getAttribute('href')
+	await page.mouse.click(label.x + 10, label.y + label.height / 2)
+	await page.waitForURL((u) => u.href.includes(href!))
+})
+
 test('a second visit shows the last content at once, without a loading state', async ({ userPage: page }) => {
 	await page.addInitScript(() => {
 		const w = window as unknown as { nxeSpinners: number }

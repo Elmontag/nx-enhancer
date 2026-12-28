@@ -38,7 +38,7 @@ export const CHOICES: Record<string, () => Entry & { options: Record<string, str
 	rail_names: () => ({
 		label: t('App names in the rail'),
 		description: t('Always helps while the icons are new; the rail gets a little wider'),
-		options: { never: t('Never'), hover: t('On hover'), always: t('Always') },
+		options: { never: t('Never'), hover: t('On hover'), tag: t('On hover, as a label'), always: t('Always') },
 	}),
 	hero_edge: () => ({
 		label: t('Edge below the header'),

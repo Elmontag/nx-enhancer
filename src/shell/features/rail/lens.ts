@@ -11,20 +11,35 @@ import { THEME_EVENT } from '@/shared/marks'
  * it reaches beyond an item). Without the value there is no lens and nothing is rendered for it.
  */
 const wanted = ref(false)
+/** Likewise --nxe-rail-names: tag shows app names as a label beside the icon instead of unfolding it. */
+const tags = ref(false)
 
 /** Asks the design. */
 function read() {
-	wanted.value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nxe-lens-zoom')) >= 1
+	const style = getComputedStyle(document.documentElement)
+	wanted.value = parseFloat(style.getPropertyValue('--nxe-lens-zoom')) >= 1
+	tags.value = style.getPropertyValue('--nxe-rail-names').trim() === 'tag'
 }
 
 let watching = false
 
-/** Whether the design in use has a lens. */
-export function useLens() {
+/** Keeps up with the design in use. */
+function watchDesign() {
 	read()
 	if (!watching) {
 		watching = true
 		window.addEventListener(THEME_EVENT, read)
 	}
+}
+
+/** Whether the design in use has a lens. */
+export function useLens() {
+	watchDesign()
 	return readonly(wanted)
+}
+
+/** Whether the design in use wants app names as labels. */
+export function useTags() {
+	watchDesign()
+	return readonly(tags)
 }

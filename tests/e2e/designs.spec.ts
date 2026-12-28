@@ -23,6 +23,55 @@ async function values(page: Page): Promise<Record<string, unknown>> {
 /** The stylesheet as served now; the server remembers settings for a few seconds. */
 const served = (page: Page) => page.evaluate(async () => (await fetch('/index.php/apps/nxenhancer/theme.css?v=' + Date.now())).text())
 
+/**
+ * Texts and icons too weak to read once a contrast theme of Nextcloud is chosen, on a device that is set
+ * the other way round. The attributes are those Nextcloud writes; its stylesheets are on every page.
+ */
+async function weakInHighContrast(page: Page): Promise<string[]> {
+	const weak: string[] = []
+	// colours must not be read halfway through a transition
+	await page.addStyleTag({ content: '*, *::before { transition: none !important }' })
+	for (const [theme, device] of [['dark-highcontrast', 'light'], ['light-highcontrast', 'dark']] as const) {
+		await page.emulateMedia({ colorScheme: device })
+		weak.push(...await page.evaluate((theme) => {
+			const body = document.body
+			const before = [...body.attributes].filter((a) => a.name.startsWith('data-theme'))
+			before.forEach((a) => body.removeAttribute(a.name))
+			body.setAttribute('data-theme-' + theme, '')
+			body.setAttribute('data-themes', theme)
+			const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+			const rgba = (color: string) => {
+				c.clearRect(0, 0, 1, 1)
+				c.fillStyle = color
+				c.fillRect(0, 0, 1, 1)
+				return [...c.getImageData(0, 0, 1, 1).data]
+			}
+			const light = (p: number[]) => [0.2126, 0.7152, 0.0722].reduce((sum, w, i) => sum + w * ((p[i]! / 255) <= 0.04045 ? p[i]! / 255 / 12.92 : ((p[i]! / 255 + 0.055) / 1.055) ** 2.4), 0)
+			const out: string[] = []
+			for (const s of ['.nxe-rail__item:not(.is-active) .nxe-icon', '.nxe-rail__item.is-active .nxe-icon', '.app-navigation-entry:not(.active) .app-navigation-entry__name', '.app-navigation-entry.active .app-navigation-entry__name', '.files-list__row-name-link', '.files-list__column-sort-button']) {
+				const e = document.querySelector(s)
+				if (!e) {
+					continue
+				}
+				let ground = e.parentElement
+				while (ground && rgba(getComputedStyle(ground).backgroundColor)[3]! < 250) {
+					ground = ground.parentElement
+				}
+				const [a, b] = [light(rgba(getComputedStyle(e).color)), light(rgba(getComputedStyle(ground ?? body).backgroundColor))]
+				const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+				if (ratio < 7) {
+					out.push(`${theme} ${s} ${ratio.toFixed(1)}`)
+				}
+			}
+			body.removeAttribute('data-theme-' + theme)
+			before.forEach((a) => body.setAttribute(a.name, a.value))
+			return out
+		}, theme))
+	}
+	await page.emulateMedia({ colorScheme: null })
+	return weak
+}
+
 test('every template comes with the shared frame and its fonts, and carries the page', async ({ adminPage: page }) => {
 	test.setTimeout(150_000)
 	await open(page, '/apps/files/')
@@ -57,6 +106,7 @@ test('every template comes with the shared frame and its fonts, and carries the 
 			expect(at.over, id).toBeLessThanOrEqual(0)
 			expect(at.fonts, id).toEqual([])
 			looks.add(at.look)
+			expect(await weakInHighContrast(page), id).toEqual([])
 		}
 		expect(looks.size, 'each looks different').toBe(TEMPLATES.length)
 	} finally {
@@ -79,6 +129,7 @@ test('an own design of values gets the rules from the app; unfolded names match 
 		await open(page, '/apps/files/')
 		// the summary below the list lies on the sheet, not on a box of its own
 		await page.locator('.files-list__row').first().waitFor()
+		expect(await weakInHighContrast(page)).toEqual([])
 		await expect(page.locator('.files-list__tfoot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 		const looks: string[] = []
 		for (const item of [page.locator('.nxe-rail__item.is-active').first(), page.locator('.nxe-rail__list .nxe-rail__item:not(.is-active)').first()]) {

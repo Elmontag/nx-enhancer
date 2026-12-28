@@ -265,6 +265,7 @@ OC.L10N.register(
  "Off": "Aus",
  "Offline": "Offline",
  "On hover": "Beim Überfahren",
+ "On hover, as a label": "Beim Überfahren, als Schild",
  "On your start page": "Auf Ihrer Startseite",
  "Online": "Online",
  "Only you can see them. They let you continue on another device where you left off.": "Nur Sie sehen sie. Damit machen Sie auf einem anderen Gerät dort weiter, wo Sie aufgehört haben.",
