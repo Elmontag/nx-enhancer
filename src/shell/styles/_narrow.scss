@@ -18,6 +18,9 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 }
 
 @include touch-bars {
+	// The palette is reached from "More". Nextcloud's search would wait for it unseen and take a
+	// place in the bar until then, so that all apps in it move once more when it goes.
+	html:not(meta)[data-nxe][data-nxe~="rail"][data-nxe~="palette"] #{$page}:has(#nxe-rail) #header :is(#unified-search, .unified-search-menu, .header-center) { display: none !important; animation: none; }
 	@include rail {
 		#header {
 			// out of sight but still there: their menus open from the "More" sheet
@@ -86,7 +89,8 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 			box-shadow: inset 0 1px 0 var(--nxe-ink-line);
 			z-index: 2000;
 			:is(.header-start, .header-end) { flex-direction: row; width: auto; }
-			.header-start { flex: 1; min-width: 0; overflow: hidden !important; }
+			// no gap: an empty place of Nextcloud's app menu goes later, and the bar would move by it
+			.header-start { flex: 1; min-width: 0; gap: 0; overflow: hidden !important; }
 			.header-end { flex: none; gap: 0; }
 			.header-end > :not(.header-end__items), .header-end__item { width: 40px; min-height: 40px; }
 			#nextcloud { display: none !important; }
@@ -167,3 +171,20 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 }
 // room at the end of the list, so the last file can be scrolled clear of the button
 #{$rail} #{$page}:has(.files-list__header-upload-button--narrow) .files-list { padding-block-end: 40px; }
+
+// @nc-compat 34-35: the editor of the calendar (version 6) fills the window on phones, but its guests keep name,
+// address and buttons on one line, which makes the whole form wider than the window (555 px with a
+// long address, 379 px without guests). They shrink here. If a class goes, it looks like Nextcloud.
+@include narrow {
+	#{$on} .modal-container .app-full {
+		.app-full-footer > * { width: 100%; min-width: 0; }
+		.app-full__actions { max-width: 100%; }
+		.save-buttons, .save-buttons .button-vue { min-width: 0; }
+		.invitees-list__header, .app-full__header__details-time { flex-wrap: wrap; }
+		.invitees-list-item { min-width: 0; }
+		.attendee-display { flex: 1 1 0; min-width: 0; }
+		.attendee-display__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	}
+	// room for Nextcloud's header, which the bar at the bottom replaces
+	#{$rail} .modal-container .app-full { margin-top: 0; }
+}

@@ -64,6 +64,10 @@
 
 ### Fixed
 
+* Phones: the bar at the bottom has its apps at their places at once. When changing apps it first
+  showed "More" alone and lit up, then the apps in other widths.
+* Phones: the calendar's editor fits the screen. Guests with long addresses made it wider than
+  the window, and a strip at its top stayed empty.
 * "Edge below the header" now works with own designs as well, also when they name an edge
   themselves.
 * The high contrast themes of Nextcloud stay readable with every design when the device is set the

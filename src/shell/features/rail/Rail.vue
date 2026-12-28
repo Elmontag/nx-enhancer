@@ -34,13 +34,19 @@ const root = ref<HTMLElement | null>(null)
 // (features/rail/bar.ts); the desktop rail shows them all
 const bar = useBar()
 const length = ref(0)
-const sizer = new ResizeObserver(([entry]) => {
-	const r = entry?.contentRect
+/**
+ * Room of the bar along its direction.
+ *
+ * @param r its box
+ */
+function measure(r: DOMRectReadOnly | undefined) {
 	length.value = Math.floor((bar.value === 'side' ? r?.height : r?.width) ?? 0)
-})
+}
+const sizer = new ResizeObserver(([entry]) => measure(entry?.contentRect))
 const shownApps = computed(() => props.store.pinnedApps.value.slice(0, fitApps(bar.value, length.value, props.store.pinnedApps.value.length)))
 const hiddenApps = computed(() => props.store.state.apps.filter((a) => !shownApps.value.includes(a)))
-const activeHidden = computed(() => hiddenApps.value.some((a) => a.id === props.store.state.active))
+// not before the bar is measured: until then no app is in it, and "More" would light up on every page
+const activeHidden = computed(() => length.value > 0 && hiddenApps.value.some((a) => a.id === props.store.state.active))
 const moreDot = computed(() => hiddenApps.value.some((a) => a.unread > 0 || props.store.isFresh(a.id)))
 const more = ref(false)
 const moreButton = ref<HTMLElement | null>(null)
@@ -73,6 +79,8 @@ let rest: ReturnType<typeof setTimeout> | undefined
 let waiting: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
 	if (root.value) {
+		// at once, not when the observer reports: else the first picture is a bar with "More" alone
+		measure(root.value.getBoundingClientRect())
 		sizer.observe(root.value)
 	}
 	stopTyping = watchTyping()
