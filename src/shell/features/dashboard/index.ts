@@ -18,7 +18,7 @@ import { NC } from '@/shared/compat'
 import { onDomChange } from '@/shared/dom'
 
 /** Widest content of the start page; the header runs edge to edge. */
-const CAP = 1280
+const CAP = 1800
 
 /**
  * Dashboard around Nextcloud's own dashboard: a header with greeting, quick capture, the day,

@@ -32,6 +32,8 @@
 * Quick capture stands in the header of the start page, where "Upload" was: an upload there gave no
   hint where the file would end up. The widget can be moved back among the others in the same place
   as Today. Dropping files on the header no longer uploads them.
+* The start page uses wide windows: its content grows to 1800 pixels (before: 1280), the widgets
+  grow with it.
 * A new event from Quick capture or the palette shows in Today at once.
 * The calendar is calmer in every design: fine lines, today only tinted, days of other months
   without a grey block, titles of events before their times and longer ones cut off less often.

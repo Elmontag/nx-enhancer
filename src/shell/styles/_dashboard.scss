@@ -46,7 +46,7 @@ html:not(meta)[data-nxe][data-nxe~="dashboard"] #app-dashboard {
 	}
 	#app-dashboard {
 		--nxe-card-pad: 20px;
-		--nxe-side: max(28px, calc((100% - var(--nxe-cap, 1280px)) / 2 + 28px));
+		--nxe-side: max(28px, calc((100% - var(--nxe-cap, 1800px)) / 2 + 28px));
 		box-sizing: border-box;
 		display: grid !important;
 		grid-template-columns: minmax(0, 1fr);
