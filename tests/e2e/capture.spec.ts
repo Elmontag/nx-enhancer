@@ -132,6 +132,19 @@ test('an event goes to the default calendar with the time zone of the device; da
 	expect(await find(page, 'nxe-e2e-cal', day)).toContain(`DTSTART;VALUE=DATE:${tomorrow()}`)
 })
 
+test('an event keeps the end that was typed, and the hint says so before', async ({ userPage: page }) => {
+	const title = 'E2E Team ' + Date.now()
+	const hint = await capture(page, 'Event', title)
+	await expect(hint, 'without a day').toContainText('today, all day')
+	await widget(page).locator('#nxe-capture-text').fill(title + ' tomorrow 2-3:30 pm')
+	await expect(hint).toContainText(/^Event on .*2:00.*3:30/)
+	await page.keyboard.press('Enter')
+	await expect(hint).toContainText('saved in “E2E work”')
+	const ics = await find(page, 'nxe-e2e-cal', title)
+	expect(ics).toContain(`DTSTART;TZID=Europe/Berlin:${tomorrow()}T140000`)
+	expect(ics).toContain(`DTEND;TZID=Europe/Berlin:${tomorrow()}T153000`)
+})
+
 test('the zone chosen in Calendar counts, also from the palette', async ({ userPage: page, instance }) => {
 	prefer(instance, 'calendar', 'timezone', 'America/New_York')
 	const title = 'E2E Palette ' + Date.now()

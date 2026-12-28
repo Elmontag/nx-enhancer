@@ -17,7 +17,7 @@ import { createItem, eventCalendar, taskList } from '../common/caldav'
 import { hasApp, uid, widgetState } from '../common/context'
 import { takeOverLocal } from '../common/sources'
 import { boards, createCard, pickBoard } from './deck'
-import { parseCapture } from './parse'
+import { describe, parseCapture } from './parse'
 import { locale, t } from '@/shared/l10n'
 import { savePrefs } from '@/shared/prefs'
 
@@ -63,13 +63,13 @@ const when = computed(() => {
 	if (!text.value.trim() || kind.value === 'note') {
 		return ''
 	}
+	if (kind.value === 'event') {
+		return p.at ? t('Event on {date}', { date: describe(p, locale()) }) : t('Event') + ': ' + t('today, all day')
+	}
 	if (!p.at) {
 		return onBoard.value
 	}
-	const d = p.allDay
-		? p.at.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
-		: p.at.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-	return kind.value === 'event' ? t('Event on {date}', { date: d }) : [t('due {date}', { date: d }), onBoard.value].filter(Boolean).join(' · ')
+	return [t('due {date}', { date: describe(p, locale(), true) }), onBoard.value].filter(Boolean).join(' · ')
 })
 
 /**
@@ -145,7 +145,7 @@ async function submit() {
 			href = generateUrl('/apps/notes/note/{id}', { id: Number(r.data?.id) || 0 })
 		} else if (kind.value === 'task') {
 			const list = await taskList(t('Tasks'))
-			await createItem(list, 'VTODO', title, p.at, p.allDay)
+			await createItem(list, 'VTODO', title, p.end ?? p.at, p.allDay)
 			place = list.name
 			href = generateUrl('/apps/tasks/')
 		} else if (kind.value === 'card') {
@@ -154,7 +154,7 @@ async function submit() {
 				decks.value = null // the next try asks again
 				throw new NoTarget(t('There is no board you can add cards to. Create one in Deck first.'))
 			}
-			const card = await createCard(board.value, title, p.at, p.allDay)
+			const card = await createCard(board.value, title, p.end ?? p.at, p.allDay)
 			if (!card) {
 				throw new NoTarget(t('The board “{place}” has no list yet. Create one in Deck first.', { place: board.value.title }))
 			}
@@ -165,7 +165,7 @@ async function submit() {
 			if (!cal) {
 				throw new NoTarget(t('There is no calendar you can add events to.'))
 			}
-			await createItem(cal, 'VEVENT', title, p.at ?? new Date(), p.at ? p.allDay : true)
+			await createItem(cal, 'VEVENT', title, p.at ?? new Date(), p.at ? p.allDay : true, p.end)
 			place = cal.name
 			href = generateUrl('/apps/calendar/')
 		}
@@ -201,7 +201,8 @@ async function submit() {
 					closeAfterClick
 					@click="choose(k.id)">
 					<template #icon>
-						<component :is="k.icon"
+						<component
+							:is="k.icon"
 							class="nxe-menu-icon"
 							:size="16"
 							aria-hidden="true" />
@@ -218,7 +219,8 @@ async function submit() {
 						closeAfterClick
 						@click="chooseBoard(b.id)">
 						<template #icon>
-							<component :is="b.owner === uid() ? SquareKanban : Users"
+							<component
+								:is="b.owner === uid() ? SquareKanban : Users"
 								class="nxe-menu-icon"
 								:size="16"
 								aria-hidden="true" />

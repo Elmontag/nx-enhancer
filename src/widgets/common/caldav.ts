@@ -294,17 +294,20 @@ function newId(): string {
  * @param title title
  * @param at start or due time
  * @param allDay whether only the day counts
+ * @param until end of an event, its last day when only days count; without one it takes an hour or a day
  */
-export async function createItem(cal: Calendar, comp: 'VEVENT' | 'VTODO', title: string, at: Date | null, allDay: boolean): Promise<void> {
+export async function createItem(cal: Calendar, comp: 'VEVENT' | 'VTODO', title: string, at: Date | null, allDay: boolean, until: Date | null = null): Promise<void> {
 	const id = newId()
 	let zone: string[] = []
 	const lines = ['UID:' + id, 'DTSTAMP:' + utcStamp(new Date()), 'CREATED:' + utcStamp(new Date()), 'SUMMARY:' + escapeText(title)]
 	if (comp === 'VEVENT') {
 		const start = at ?? new Date()
 		if (allDay) {
-			lines.push('DTSTART;VALUE=DATE:' + dateStamp(start), 'DTEND;VALUE=DATE:' + dateStamp(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)))
+			// the end is the first day that no longer belongs to the event
+			const last = until ?? start
+			lines.push('DTSTART;VALUE=DATE:' + dateStamp(start), 'DTEND;VALUE=DATE:' + dateStamp(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)))
 		} else {
-			const end = new Date(start.getTime() + 3600000)
+			const end = until ?? new Date(start.getTime() + 3600000)
 			const tz = await import('./timezone').then((m) => m.eventZone()).catch(() => null)
 			if (tz) {
 				zone = tz.lines

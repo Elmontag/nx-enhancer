@@ -35,17 +35,6 @@ export interface ActionContext {
 }
 
 /**
- *
- * @param d
- * @param allDay
- */
-function when(d: Date, allDay: boolean) {
-	return allDay
-		? d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
-		: d.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-}
-
-/**
  * "Create …" actions for typed text, with the date read from the text.
  *
  * @param ctx
@@ -55,7 +44,7 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 	if (text.length < 2) {
 		return []
 	}
-	const { parseCapture } = await import('../../../widgets/capture/parse')
+	const { describe, parseCapture } = await import('../../../widgets/capture/parse')
 	const p = parseCapture(text, ctx.now)
 	const out: Action[] = []
 	const caldav = () => import('../../../widgets/common/caldav')
@@ -63,7 +52,7 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 		out.push({
 			id: 'create-event',
 			label: t('New event: {title}', { title: p.title }),
-			hint: p.at ? when(p.at, p.allDay) : t('today, all day'),
+			hint: p.at ? describe(p, locale()) : t('today, all day'),
 			icon: CalendarPlus,
 			keywords: '',
 			run: async () => {
@@ -72,7 +61,7 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 				if (!cal) {
 					throw new Error('no calendar')
 				}
-				await c.createItem(cal, 'VEVENT', p.title, p.at ?? new Date(), p.at ? p.allDay : true)
+				await c.createItem(cal, 'VEVENT', p.title, p.at ?? new Date(), p.at ? p.allDay : true, p.end)
 				return { message: t('Event saved in “{place}”.', { place: cal.name }), href: generateUrl('/apps/calendar/') }
 			},
 		})
@@ -81,13 +70,13 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 		out.push({
 			id: 'create-task',
 			label: t('New task: {title}', { title: p.title }),
-			hint: p.at ? t('due {date}', { date: when(p.at, p.allDay) }) : undefined,
+			hint: p.at ? t('due {date}', { date: describe(p, locale(), true) }) : undefined,
 			icon: ListTodo,
 			keywords: '',
 			run: async () => {
 				const c = await caldav()
 				const list = await c.taskList(t('Tasks'))
-				await c.createItem(list, 'VTODO', p.title, p.at, p.allDay)
+				await c.createItem(list, 'VTODO', p.title, p.end ?? p.at, p.allDay)
 				return { message: t('Task saved in “{place}”.', { place: list.name }), href: generateUrl('/apps/tasks/') }
 			},
 		})

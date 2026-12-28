@@ -101,6 +101,13 @@ describe('time zone of new entries', () => {
 		expect(put.join()).not.toContain('TZID')
 		expect(put[1]).toContain('DUE:' + at.toISOString().replace(/[-:]|\.\d+/g, ''))
 	})
+	it('a typed end is kept; the last day of several belongs to the event', async () => {
+		const put = server({ zone: 'Europe/Berlin' })
+		await createItem(target, 'VEVENT', 'test', new Date(2026, 11, 28, 14, 0), false, new Date(2026, 11, 28, 16, 30))
+		await createItem(target, 'VEVENT', 'test', new Date(2026, 11, 24), true, new Date(2026, 11, 27))
+		expect(put[0]).toContain('DTSTART;TZID=Europe/Berlin:20261228T140000\r\nDTEND;TZID=Europe/Berlin:20261228T163000')
+		expect(put[1]).toContain('DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261228')
+	})
 	it('UTC and unknown zones are written in UTC', () => {
 		expect(zone('UTC')).toBeNull()
 		expect(zone('Nowhere/Land')).toBeNull()

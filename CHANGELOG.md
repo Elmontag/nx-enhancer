@@ -64,6 +64,10 @@
 
 ### Fixed
 
+* Quick capture and the palette read when an event ends: "Team tomorrow 2-3:30 pm", "14 bis 16 Uhr",
+  "24.12.-27.12.", "Friday 9:00 to Sunday 17:00". Before, such events were saved for the whole day
+  or for one hour. "4 pm" and "15.30 Uhr" count as times as well, "3:30 pm" is no longer at night,
+  and an event without a day says that it will be saved for today, all day.
 * Phones: the bar at the bottom has its apps at their places at once. When changing apps it first
   showed "More" alone and lit up, then the apps in other widths.
 * Phones: the calendar's editor fits the screen. Guests with long addresses made it wider than
