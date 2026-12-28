@@ -15,6 +15,13 @@ export const TITLE = 22
 export const ROW = 40
 export const GAP = 12
 
+/** In the header the bar is a track with the events below it: room above them, height of a lane. */
+export const TRACK = 40
+export const HEAD_LANE = 78
+export const LOW_LANE = 44
+/** The working day; the bar in the header grows only when something is later. */
+export const EVENING = 18
+
 /** What fits into the card: lane height, height of the bar, rows of "Next" and "Tomorrow". */
 export interface Fill {
 	lane: number
@@ -56,4 +63,17 @@ export function fill(space: number, lanes: number, counts: { next: number, tomor
 	// tomorrow only once today is complete: a list cut short would hide what comes first
 	const tomorrow = next === counts.next ? rows(counts.tomorrow) : 0
 	return { lane: TALL_LANE, tall: true, ribbon: tallRibbon, next, tomorrow }
+}
+
+/**
+ * The bar in the header: as high as its events need, just the track on a free day. Many events
+ * at the same time get lower boxes with their title only.
+ *
+ * @param lanes lanes of the bar
+ * @param empty no events with a time today
+ */
+export function headFill(lanes: number, empty: boolean): Fill {
+	const tall = lanes < 3
+	const lane = tall ? HEAD_LANE : LOW_LANE
+	return { lane, tall, ribbon: empty ? TRACK - 6 : TRACK + lanes * lane, next: 0, tomorrow: 0 }
 }

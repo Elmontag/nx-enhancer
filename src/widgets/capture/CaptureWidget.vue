@@ -166,6 +166,7 @@ async function submit() {
 				throw new NoTarget(t('There is no calendar you can add events to.'))
 			}
 			await createItem(cal, 'VEVENT', title, p.at ?? new Date(), p.at ? p.allDay : true, p.end)
+			window.dispatchEvent(new CustomEvent('nxe:event')) // Today shows it at once
 			place = cal.name
 			href = generateUrl('/apps/calendar/')
 		}

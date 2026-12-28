@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { Size } from '@/shared/types'
+import type { Place, Size } from '@/shared/types'
 
 import { loadState } from '@nextcloud/initial-state'
 import { NC } from '@/shared/compat'
@@ -16,12 +16,47 @@ export const ADMIN_WIDGETS = ['nxenhancer-actions', 'nxenhancer-health', 'nxenha
 /** Widgets that may be flat (½): they stack with the next small card. */
 export const FLAT_WIDGETS = ['nxenhancer-capture', 'nxenhancer-storage']
 
+/** Widgets that can stand in the header of the start page, with the setting that says so. */
+export const HEAD_WIDGETS: Record<string, 'today_place' | 'capture_place'> = {
+	'nxenhancer-today': 'today_place',
+	'nxenhancer-capture': 'capture_place',
+}
+/** Where they stand; empty without our header (it can be switched off): then all are cards. */
+let places: Record<string, Place> = {}
+let fixed: string[] = []
 /**
- * Sizes a widget offers.
+ * Says where those widgets stand.
+ *
+ * @param next place by widget id
+ * @param locked settings the administration has locked
+ */
+export function setPlaces(next: Record<string, Place>, locked = fixed): void {
+	places = { ...next }
+	fixed = locked
+}
+/** Where they stand now. */
+export function allPlaces(): Record<string, Place> {
+	return { ...places }
+}
+
+/**
+ * Sizes a widget offers, the header among them; a place the administration locked is the only one.
  *
  * @param id widget id
  */
-export const sizesFor = (id: string): Size[] => FLAT_WIDGETS.includes(id) ? ['h', 's', 'm', 'l'] : ['s', 'm', 'l']
+export function sizesFor(id: string): Size[] {
+	const locked = fixed.includes(HEAD_WIDGETS[id]!)
+	if (places[id] === 'header' && locked) {
+		return ['t']
+	}
+	return [
+		...(places[id] && !locked ? ['t' as Size] : []),
+		...(FLAT_WIDGETS.includes(id) ? ['h' as Size] : []),
+		's',
+		'm',
+		'l',
+	]
+}
 
 let known: Record<string, PanelInfo> | null = null
 
@@ -77,7 +112,7 @@ export function panels(): HTMLElement[] {
 	return [...document.querySelectorAll<HTMLElement>(NC.dashboardPanel)]
 }
 
-/** Defaults chosen so that rows are filled: Today + Quick capture, three small ones, mail + Continue. */
+/** Defaults of the cards, chosen so that rows are filled. */
 export const DEFAULT_SIZES: Record<string, Size> = {
 	'nxenhancer-today': 'm',
 	'nxenhancer-continue': 'm',
@@ -90,12 +125,16 @@ export const DEFAULT_SIZES: Record<string, Size> = {
 }
 
 /**
- * The size a widget shows with: chosen, else its default, else small.
+ * The size a widget shows with: chosen, else in the header, else its default, else small.
  *
  * @param id widget id
  * @param sizes chosen sizes
+ * @param at places of the widgets that can stand in the header
  */
-export function sizeOf(id: string, sizes: Record<string, Size>): Size {
+export function sizeOf(id: string, sizes: Record<string, Size>, at = places): Size {
+	if (at[id] === 'header') {
+		return 't'
+	}
 	const s = sizes[id]
 	return s && sizesFor(id).includes(s) ? s : DEFAULT_SIZES[id] ?? 's'
 }

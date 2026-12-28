@@ -14,9 +14,10 @@ import Ribbon from './Ribbon.vue'
 import { calendars, events } from '../common/caldav'
 import { day0, eventHref, hm } from '../common/days'
 import { hiddenCalendars, isShown, setHiddenCalendars } from '../common/hiddenCalendars'
+import { forgetAll } from '../common/sources'
 import { useLoader } from '../common/useLoader'
 import { agenda, minutesUntil } from './agenda'
-import { baseHeight, fill } from './fill'
+import { baseHeight, fill, headFill } from './fill'
 import { ribbon } from './ribbon'
 import { n, t } from '@/shared/l10n'
 
@@ -32,6 +33,14 @@ const { data, loading, error, reload } = useLoader<{ evs: CalEvent[], cals: Cale
 }, 5 * 60 * 1000, 'today')
 watch(hiddenCalendars, () => reload())
 
+/** An event just captured shows at once. */
+function captured() {
+	forgetAll()
+	reload()
+}
+window.addEventListener('nxe:event', captured)
+onBeforeUnmount(() => window.removeEventListener('nxe:event', captured))
+
 const now = ref(new Date())
 const timer = setInterval(() => { now.value = new Date() }, 60_000)
 onBeforeUnmount(() => clearInterval(timer))
@@ -45,18 +54,24 @@ const count = computed(() => data.value ? n('%n event', '%n events', day.value.t
 // so the card is never held up by what it shows there
 const stage = ref<HTMLElement | null>(null)
 const space = ref(0)
-const watcher = new ResizeObserver(([entry]) => { space.value = Math.floor(entry?.contentRect.height ?? 0) })
+/** Whether the widget stands in the header of the start page; moving it there changes its width. */
+const head = ref(false)
+const watcher = new ResizeObserver(([entry]) => {
+	head.value = !!stage.value?.closest('.nxe-hero')
+	space.value = Math.floor(entry?.contentRect.height ?? 0)
+})
 onMounted(() => watch(stage, (el, old) => {
 	if (old) {
 		watcher.unobserve(old)
 	}
 	if (el) {
+		head.value = !!el.closest('.nxe-hero')
 		watcher.observe(el)
 	}
 }, { immediate: true }))
 onBeforeUnmount(() => watcher.disconnect())
 const lanes = computed(() => ribbon(timed.value, now.value).lanes)
-const plan = computed(() => fill(space.value, lanes.value, { next: day.value.next.length, tomorrow: day.value.tomorrow.length }))
+const plan = computed(() => head.value ? headFill(lanes.value, !timed.value.length) : fill(space.value, lanes.value, { next: day.value.next.length, tomorrow: day.value.tomorrow.length }))
 const lists = computed(() => [
 	{ key: 'next', head: t('Coming next'), items: day.value.next.slice(0, plan.value.next).map((e) => ({ e, at: hm(e.start), meta: [soon(e), e.location].filter(Boolean).join(' · ') })) },
 	{ key: 'tomorrow', head: t('Tomorrow'), items: day.value.tomorrow.slice(0, plan.value.tomorrow).map((e) => ({ e, at: e.allDay ? t('all day') : hm(e.start), meta: e.location })) },
@@ -85,14 +100,15 @@ function soon(e: CalEvent): string {
 			<span>{{ t('all day') }}</span>
 			<a v-for="e in allDay" :key="e.id" :href="eventHref(e)">{{ e.title }}</a>
 		</p>
-		<div ref="stage" class="nxe-today" :style="{ minHeight: baseHeight(lanes) + 'px' }">
+		<div ref="stage" class="nxe-today" :style="{ minHeight: (head ? plan.ribbon : baseHeight(lanes)) + 'px' }">
 			<Ribbon
 				:events="timed"
 				:now="now"
 				:href="eventHref"
 				:lane="plan.lane"
 				:height="plan.ribbon"
-				:tall="plan.tall" />
+				:tall="plan.tall"
+				:head="head" />
 			<section v-for="l in lists" :key="l.key" class="nxe-today__list">
 				<h3>{{ l.head }}</h3>
 				<a

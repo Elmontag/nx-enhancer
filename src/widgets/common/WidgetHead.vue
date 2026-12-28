@@ -23,6 +23,8 @@ const inline = shallowRef(false)
 onMounted(() => {
 	// @nc-compat 34-35: the widget element sits in .panel > .panel--content; the head is .panel--header
 	const head = host?.closest('.panel')?.querySelector<HTMLElement>(':scope > .panel--header')
+		// in the header of the start page the extras stand next to the widget (dashboard/head.ts)
+		?? host?.closest<HTMLElement>('.nxe-hero__slot')
 	if (!head) {
 		inline.value = true
 		return

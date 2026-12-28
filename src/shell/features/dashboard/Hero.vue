@@ -9,12 +9,12 @@ import type { HeroItem } from './HeroMenu.vue'
 import type { FocusState } from './tools'
 
 import { generateUrl } from '@nextcloud/router'
-import { BellOff, CalendarDays, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Ellipsis, Image, MapPin, Moon, Search, Settings, SlidersHorizontal, Smile, Sun, Timer, Upload } from 'lucide-vue-next'
+import { BellOff, CalendarDays, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Ellipsis, Image, MapPin, Moon, Search, Settings, SlidersHorizontal, Smile, Sun, Timer } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HeroMenu from './HeroMenu.vue'
 import PlaceDialog from './PlaceDialog.vue'
 import { nextEvent, weather } from './facts'
-import { focusState, openStatusDialog, setDnd, setFocus, upload } from './tools'
+import { focusState, openStatusDialog, setDnd, setFocus } from './tools'
 import { locale, n, t } from '@/shared/l10n'
 import { recall, remember } from '@/shared/remember'
 import { isExternal } from '@/shared/url'
@@ -118,57 +118,7 @@ function tabKey(e: KeyboardEvent) {
 }
 emit('tab', tab.value)
 
-// Upload: button or files dropped on the header, into the home folder
-const file = ref<HTMLInputElement | null>(null)
-const status = ref<{ text: string, href?: string } | null>(null)
-const dropping = ref(false)
-/**
- * Uploads and reports progress in the status line.
- *
- * @param list files to upload
- */
-async function send(list: File[]) {
-	if (!list.length) {
-		return
-	}
-	status.value = { text: n('Uploading %n file …', 'Uploading %n files …', list.length) }
-	const r = await upload(list, (done) => { status.value = { text: t('Uploaded {done} of {all}', { done, all: list.length }) } })
-	status.value = {
-		text: n('%n file uploaded', '%n files uploaded', r.done) + (r.failed ? ', ' + n('%n failed', '%n failed', r.failed) : ''),
-		href: generateUrl('/apps/files/'),
-	}
-}
-/** Files chosen in the file picker. */
-function picked() {
-	send([...(file.value?.files ?? [])])
-	if (file.value) {
-		file.value.value = ''
-	}
-}
-const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files')
-/**
- * Files dragged over the header.
- *
- * @param e drag event
- */
-function over(e: DragEvent) {
-	if (hasFiles(e)) {
-		e.preventDefault()
-		dropping.value = true
-	}
-}
-/**
- * Files dropped on the header.
- *
- * @param e drop event
- */
-function drop(e: DragEvent) {
-	dropping.value = false
-	if (e.dataTransfer?.files.length) {
-		e.preventDefault()
-		send([...e.dataTransfer.files])
-	}
-}
+const status = ref('')
 
 // Status: what others see, an hour of focus that ends by itself, do not disturb
 const focus = ref(props.apps.user_status ? recall<FocusState>('status') : null)
@@ -202,12 +152,13 @@ async function pickStatus(key: string) {
 		return
 	}
 	busy.value = true
+	status.value = ''
 	try {
 		focus.value = key === 'focus'
 			? await setFocus(!focus.value.until, (until) => t('Focusing until {time}', { time: hm(until) }))
 			: await setDnd(focus.value.status !== 'dnd' || !!focus.value.until)
 	} catch {
-		status.value = { text: t('The status could not be changed.') }
+		status.value = t('The status could not be changed.')
 	} finally {
 		busy.value = false
 	}
@@ -236,10 +187,7 @@ function pickMore(key: string) {
 <template>
 	<header
 		class="nxe-hero"
-		:class="{ 'is-drop': dropping, 'has-tabs': isAdmin && adminCount > 0 }"
-		@dragover="over"
-		@dragleave="dropping = false"
-		@drop="drop">
+		:class="{ 'has-tabs': isAdmin && adminCount > 0 }">
 		<div class="nxe-hero__top">
 			<div class="nxe-hero__text">
 				<h1 class="nxe-hero__title">
@@ -263,6 +211,8 @@ function pickMore(key: string) {
 					</a>
 				</p>
 			</div>
+			<!-- filled by head.ts with the widgets that stand in the header -->
+			<div class="nxe-hero__slot nxe-hero__slot--capture" data-for="nxenhancer-capture" />
 			<div class="nxe-hero__tools">
 				<button
 					v-if="palette"
@@ -272,10 +222,6 @@ function pickMore(key: string) {
 					:title="t('Search files, events, chats') + ' (' + shortcut + ')'"
 					@click="emit('palette')">
 					<Search :size="18" aria-hidden="true" />
-				</button>
-				<button type="button" class="nxe-chip nxe-hero__upload" @click="file?.click()">
-					<Upload :size="18" aria-hidden="true" />
-					{{ t('Upload') }}
 				</button>
 				<HeroMenu
 					v-if="focus"
@@ -294,21 +240,12 @@ function pickMore(key: string) {
 					@pick="pickMore">
 					<Ellipsis :size="18" aria-hidden="true" />
 				</HeroMenu>
-				<input
-					ref="file"
-					type="file"
-					multiple
-					hidden
-					@change="picked">
 			</div>
 		</div>
 		<p class="nxe-hero__status" aria-live="polite">
-			<template v-if="status">
-				{{ status.text }}<template v-if="status.href">
-					· <a :href="status.href">{{ t('View in Files') }}</a>
-				</template>
-			</template>
+			{{ status }}
 		</p>
+		<div class="nxe-hero__slot nxe-hero__slot--today" data-for="nxenhancer-today" />
 		<div
 			v-if="isAdmin && adminCount > 0"
 			class="nxe-tabs"

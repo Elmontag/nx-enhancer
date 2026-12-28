@@ -46,6 +46,8 @@
   "Apps": "Apps",
   "Apps and search": "Apps und Suche",
   "Area of the start page": "Bereich der Startseite",
+  "As a widget": "Als Widget",
+  "As a widget among the others or next to the greeting. Shown while the widget is on the start page": "Als Widget zwischen den anderen oder neben der Begrüßung. Erscheint, solange das Widget auf der Startseite ist",
   "As the template says": "Laut Vorlage",
   "Away": "Abwesend",
   "Background": "Hintergrund",
@@ -147,17 +149,19 @@
   "Good afternoon": "Guten Tag",
   "Good evening": "Guten Abend",
   "Good morning": "Guten Morgen",
-  "Greeting, date and quick actions": "Gruß, Datum und Schnellaktionen",
+  "Greeting, date, search and status; Today and Quick capture can stand in it": "Gruß, Datum, Suche und Status; „Heute“ und „Schnell notiert“ können darin stehen",
   "Group": "Gruppe",
   "Group: {group}": "Gruppe: {group}",
   "Groups": "Gruppen",
   "Hard": "Hart",
+  "Header": "Kopf",
   "Hide": "Ausblenden",
   "Hide the app bar": "App-Leiste ausblenden",
   "Hold to pin to the rail": "Gedrückt halten, um es an die Leiste zu heften",
   "How much space is left": "Wie viel Platz noch frei ist",
   "Icon": "Symbol",
   "Importance": "Wichtigkeit",
+  "In the header": "Im Kopf",
   "In the rail": "In der Leiste",
   "In the rail. Drag to sort, right-click to remove, Alt+Arrow to move.": "In der Leiste. Ziehen zum Sortieren, Rechtsklick zum Entfernen, Alt+Pfeil zum Verschieben.",
   "In the rail. Hold and drag to sort, hold to remove.": "In der Leiste. Halten und ziehen zum Sortieren, halten zum Entfernen.",
@@ -397,6 +401,7 @@
   "The Logging app is not enabled.": "Die App „Logging“ ist nicht aktiviert.",
   "The Notifications app is not enabled.": "Die App „Benachrichtigungen“ ist nicht aktiviert.",
   "The board “{place}” has no list yet. Create one in Deck first.": "Das Board „{place}“ hat noch keine Liste. Legen Sie zuerst eine in Deck an.",
+  "The day as a timeline: as a widget among the others or across the header": "Der Tag als Zeitleiste: als Widget zwischen den anderen oder quer im Kopf",
   "The design could not be changed.": "Das Design konnte nicht geändert werden.",
   "The end must be after the start.": "Das Ende muss nach dem Beginn liegen.",
   "The file could not be created. Maybe it exists already.": "Die Datei konnte nicht erstellt werden. Vielleicht gibt es sie schon.",
@@ -433,16 +438,13 @@
   "Upcoming events": "Kommende Termine",
   "Update available: {version}": "Update verfügbar: {version}",
   "Updates, setup warnings and load": "Updates, Warnungen und Auslastung",
-  "Upload": "Hochladen",
   "Upload limit": "Upload bis",
   "Upload your own picture …": "Eigenes Bild hochladen …",
-  "Uploaded {done} of {all}": "Hochgeladen: {done} von {all}",
   "Use a page of this cloud (/apps/…) or an https address.": "Verwenden Sie eine Seite dieser Cloud (/apps/…) oder eine https-Adresse.",
   "Use a page of this cloud, for example /apps/files/…": "Verwenden Sie eine Seite dieser Cloud, zum Beispiel /apps/files/…",
   "Use the default": "Vorgabe verwenden",
   "Use the enhanced interface": "Erweiterte Oberfläche verwenden",
   "Users cannot change this": "Benutzer können das nicht ändern",
-  "View in Files": "In Dateien ansehen",
   "Waiting for you": "Wartet auf Sie",
   "Warning": "Warnung",
   "What needs doing? (e.g. tomorrow 4 pm)": "Was ist zu tun? (z. B. morgen 16 Uhr)",
@@ -572,10 +574,6 @@
    "%n Termin",
    "%n Termine"
   ],
-  "_%n failed_::_%n failed_": [
-   "%n fehlgeschlagen",
-   "%n fehlgeschlagen"
-  ],
   "_%n failed login_::_%n failed logins_": [
    "%n fehlgeschlagene Anmeldung",
    "%n fehlgeschlagene Anmeldungen"
@@ -583,10 +581,6 @@
   "_%n failed._::_%n failed._": [
    "%n fehlgeschlagen.",
    "%n fehlgeschlagen."
-  ],
-  "_%n file uploaded_::_%n files uploaded_": [
-   "%n Datei hochgeladen",
-   "%n Dateien hochgeladen"
   ],
   "_%n folder_::_%n folders_": [
    "%n Ordner",
@@ -671,10 +665,6 @@
   "_Sent to %n account._::_Sent to %n accounts._": [
    "An %n Konto gesendet.",
    "An %n Konten gesendet."
-  ],
-  "_Uploading %n file …_::_Uploading %n files …_": [
-   "Lade %n Datei hoch …",
-   "Lade %n Dateien hoch …"
   ],
   "_in %n minute_::_in %n minutes_": [
    "in %n Minute",

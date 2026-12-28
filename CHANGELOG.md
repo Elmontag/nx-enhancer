@@ -22,9 +22,17 @@
   "On hover, as a label" in the settings. Designs can ask for it with
   `--nxe-rail-names: tag`; it counts as long as "On hover" is set. For your own CSS: the label is
   `.nxe-tag__t`, its colours are `--nxe-tag-bg` and `--nxe-tag-ink`.
+* Today can stand in the header of the start page: the day as a track across it, filled up to
+  now, with the events below. It stays a widget until someone chooses "In the header" – the
+  administration for everyone (and can lock it), each person in the settings or under
+  "Customize widgets". For your own CSS: `.nxe-hero .nxe-rb__track` and `.nxe-hero .nxe-rb__ev`.
 
 ### Changed
 
+* Quick capture stands in the header of the start page, where "Upload" was: an upload there gave no
+  hint where the file would end up. The widget can be moved back among the others in the same place
+  as Today. Dropping files on the header no longer uploads them.
+* A new event from Quick capture or the palette shows in Today at once.
 * The calendar is calmer in every design: fine lines, today only tinted, days of other months
   without a grey block, titles of events before their times and longer ones cut off less often.
 * The start page is there at once when you come back to it: widgets, also those of other apps,

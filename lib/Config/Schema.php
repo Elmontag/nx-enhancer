@@ -31,7 +31,10 @@ final class Schema {
 	public const OWN_DESIGN_PREFIX = 'own-';
 	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/D';
 	/** Keys with scope PRESET; part of the schema itself (locked_keys), so it cannot be derived from all(). A test keeps both in step. */
-	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync'];
+	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync', 'today_place', 'capture_place'];
+
+	/** A widget as a card of its own or in the header of the start page */
+	public const PLACES = ['card', 'header'];
 
 	/** @var array<string, Setting>|null */
 	private static ?array $settings = null;
@@ -60,6 +63,8 @@ final class Schema {
 			new Setting('media_continue', ValueType::BOOL, true, Scope::PRESET, 'Keep audio playing while switching apps in the same tab', section: 'media'),
 			// dashboard
 			new Setting('dashboard_hero', ValueType::BOOL, true, Scope::PRESET, 'Show the dashboard header with greeting and quick actions', section: 'dashboard'),
+			new Setting('today_place', ValueType::STRING, 'card', Scope::PRESET, 'Where the Today widget stands on the start page', ['enum' => self::PLACES], section: 'dashboard'),
+			new Setting('capture_place', ValueType::STRING, 'header', Scope::PRESET, 'Where the Quick capture widget stands on the start page', ['enum' => self::PLACES], section: 'dashboard'),
 			new Setting('toasts_bottom', ValueType::BOOL, true, Scope::PRESET, 'Show notifications toasts next to the rail', section: 'dashboard'),
 			// display (simpler interface for families, older people, touch screens)
 			new Setting('ui_density', ValueType::STRING, 'comfortable', Scope::PRESET, 'Size of the interface', ['enum' => ['comfortable', 'large']], section: 'display'),

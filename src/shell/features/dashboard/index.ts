@@ -10,8 +10,9 @@ import Hero from './Hero.vue'
 import LayoutDialog from './LayoutDialog.vue'
 import { mountCut } from './cut'
 import { columnsFor, packRows, place } from './grid'
+import { fillHead } from './head'
 import { guess, recallRow, rememberRows, reserve, rowKey, whenLoaded } from './heights'
-import { ADMIN_WIDGETS, markPanels, panels, sizeOf } from './panels'
+import { ADMIN_WIDGETS, markPanels, panels, setPlaces, sizeOf } from './panels'
 import { autoRefresh, markRefresh, rememberItems } from './refresh'
 import { NC } from '@/shared/compat'
 import { onDomChange } from '@/shared/dom'
@@ -20,8 +21,8 @@ import { onDomChange } from '@/shared/dom'
 const CAP = 1280
 
 /**
- * Dashboard around Nextcloud's own dashboard: a header with greeting, upload, search and
- * focus; one row grid with the same card look for all widgets, including those of other
+ * Dashboard around Nextcloud's own dashboard: a header with greeting, quick capture, the day,
+ * search and focus; one row grid with the same card look for all widgets, including those of other
  * apps; an "Administration" tab for admin widgets. Which widgets are shown and their order
  * stay with Nextcloud (its dialog, dragging the card heads).
  *
@@ -34,6 +35,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		return
 	}
 	document.documentElement.classList.add('nxe-dash')
+	setPlaces(state.features.hero ? state.dashboardPlaces ?? {} : {}, state.dashboardFixed ?? [])
 	const sizes = reactive<Record<string, Size>>({ ...(state.dashboardSizes ?? {}) })
 	const ui = reactive({ adminCount: 0, hints: {} as Record<string, number> })
 	let frame = 0
@@ -53,7 +55,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		const width = box.clientWidth
 		const cols = columnsFor(width)
 		const tab = dash.dataset.nxeTab === 'admin' ? '1' : '0'
-		const visible = panels().filter((p) => (p.dataset.nxeAdmin ?? '0') === tab || !(state.user.isAdmin && ui.adminCount > 0))
+		const visible = panels().filter((p) => p.dataset.nxeSize !== 't').filter((p) => (p.dataset.nxeAdmin ?? '0') === tab || !(state.user.isAdmin && ui.adminCount > 0))
 		box.dataset.nxeCols = String(cols)
 		const packed = packRows(visible.map((p) => ({ item: p, size: sizeOf(p.dataset.nxeId ?? '', sizes) })), cols)
 		const { at, tracks } = place(packed)
@@ -90,6 +92,7 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 
 	const apply = () => {
 		markPanels(sizes)
+		fillHead(dash)
 		markRefresh()
 		ui.adminCount = panels().filter((p) => ADMIN_WIDGETS.includes(p.dataset.nxeId ?? '')).length
 		schedule()

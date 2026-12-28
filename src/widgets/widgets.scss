@@ -268,6 +268,37 @@
 	}
 	&__now { position: absolute; z-index: 2; top: 20px; bottom: 0; margin-inline-start: -1px; border-inline-start: 2px solid var(--nxe-w-accent); pointer-events: none; &::before { content: ''; position: absolute; left: -6px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--nxe-w-accent); } }
 }
+// Today in the header: the day is a track, filled up to now, with its events below it.
+// For designs: .nxe-rb__track, its past .nxe-rb__track > i, the current time .nxe-rb__now
+.nxe-hero .nxe-widget {
+	--nxe-w-line: color-mix(in srgb, var(--nxe-head-ink) 24%, transparent);
+	--nxe-w-muted: var(--nxe-head-ink);
+	color: var(--nxe-head-ink);
+	.nxe-allday { margin-bottom: 10px; a { color: inherit; } }
+	.nxe-wb__state { min-height: 0; padding: 0; }
+	.nxe-today { flex: none; }
+	.nxe-rb { margin: 0; padding: 0; border-radius: 4px; scrollbar-width: none; &:focus-visible { outline-color: currentColor; } }
+	.nxe-rb__in { min-width: 760px; @media (max-width: 640px) { min-width: 1100px; } }
+	.nxe-rb__g { bottom: auto; height: 20px; border: 0; small { left: 0; font-weight: 600; transform: translateX(-50%); } &:first-child small { transform: none; } &:nth-last-child(1 of .nxe-rb__g) small { transform: translateX(-100%); } }
+	.nxe-rb__track { position: absolute; top: 24px; left: 0; right: 0; height: 6px; border-radius: 3px; background: var(--nxe-w-line); overflow: hidden; i { display: block; height: 100%; border-radius: inherit; background: currentColor; } }
+	.nxe-rb__now { top: 27px; bottom: auto; width: 0; height: 0; margin: 0; border: 0; &::before { left: -8px; top: -8px; width: 16px; height: 16px; box-sizing: border-box; border: 3px solid var(--color-main-background); background: var(--nxe-w-dot); } small { position: absolute; bottom: 9px; left: 0; padding: 0 8px; border-radius: 9px; background: var(--color-main-background); color: var(--color-main-text); font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; transform: translateX(-50%); } }
+	.nxe-rb__ev {
+		padding: 4px 11px;
+		border: 0;
+		border-radius: 10px;
+		background: var(--color-main-background);
+		box-shadow: 0 0 0 1px var(--nxe-w-line);
+		small { color: var(--color-text-maxcontrast); }
+		&:hover { background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); }
+		&.is-past { background: color-mix(in srgb, var(--color-main-background) 45%, transparent); color: var(--color-main-text) !important; }
+		&.is-tall { justify-content: flex-start; padding: 9px 11px; gap: 2px; span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; font-weight: 600; line-height: 17px; white-space: normal; overflow-wrap: anywhere; } }
+	}
+	// the hint of Quick capture lies over what follows, so nothing moves while typing
+	.nxe-cap-w { position: relative; }
+	.nxe-cap { height: 40px; }
+	.nxe-cap__sel :is(.button-vue, button), .nxe-cap__go { height: 32px !important; }
+	.nxe-cap__hint { position: absolute; z-index: 3; top: calc(100% + 4px); inset-inline: 0 auto; max-width: 100%; box-sizing: border-box; margin: 0; padding: 3px 10px; border-radius: 8px; background: var(--color-main-background); color: var(--color-main-text); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+}
 // the stage below the all-day line: as low as the bar, more where the card has room to spare
 .nxe-today {
 	flex: 1 1 auto;

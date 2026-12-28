@@ -62,6 +62,7 @@ export async function createActions(ctx: ActionContext): Promise<Action[]> {
 					throw new Error('no calendar')
 				}
 				await c.createItem(cal, 'VEVENT', p.title, p.at ?? new Date(), p.at ? p.allDay : true, p.end)
+				window.dispatchEvent(new CustomEvent('nxe:event')) // Today shows it at once
 				return { message: t('Event saved in “{place}”.', { place: cal.name }), href: generateUrl('/apps/calendar/') }
 			},
 		})

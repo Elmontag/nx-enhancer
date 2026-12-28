@@ -27,11 +27,12 @@ const hours = (d: Date) => d.getHours() + d.getMinutes() / 60
  *
  * @param events events with a time that touch the day
  * @param now the current time
+ * @param until the bar reaches at least to this hour
  */
-export function ribbon(events: CalEvent[], now: Date): RibbonView {
+export function ribbon(events: CalEvent[], now: Date, until = LAST): RibbonView {
 	const spans = events.map((e) => ({ e, a: sameDay(e.start, now) ? hours(e.start) : 0, b: sameDay(e.end, now) ? hours(e.end) : 24 }))
 	let first = Math.min(FIRST, ...spans.map((s) => Math.floor(s.a)))
-	let last = Math.max(LAST, ...spans.map((s) => Math.ceil(s.b)))
+	let last = Math.max(until, ...spans.map((s) => Math.ceil(s.b)))
 	first -= first % 2
 	last = Math.min(24, last + last % 2)
 	const pos = (h: number) => ((h - first) / (last - first)) * 100

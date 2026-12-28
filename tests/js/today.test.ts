@@ -7,11 +7,19 @@ import type { CalEvent } from '@/widgets/common/caldav'
 
 import { expect, describe as group, it } from 'vitest'
 import { agenda, minutesUntil } from '@/widgets/today/agenda'
-import { BASE, baseHeight, fill, GAP, HEAD, LANE, ROW, TALL_LANE, TITLE } from '@/widgets/today/fill'
+import { BASE, baseHeight, fill, GAP, HEAD, HEAD_LANE, headFill, LANE, LOW_LANE, ROW, TALL_LANE, TITLE, TRACK } from '@/widgets/today/fill'
 
 const NOW = new Date(2026, 11, 21, 10, 20)
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m)
 const ev = (id: string, start: Date, end: Date, allDay = false) => ({ id, title: id, start, end, allDay, location: '' }) as unknown as CalEvent
+
+group('the bar in the header', () => {
+	it('is as high as its events need: only the track on a free day, low boxes for many at once', () => {
+		expect(headFill(1, true).ribbon).toBeLessThan(TRACK)
+		expect(headFill(2, false)).toEqual({ lane: HEAD_LANE, tall: true, ribbon: TRACK + 2 * HEAD_LANE, next: 0, tomorrow: 0 })
+		expect(headFill(4, false)).toMatchObject({ lane: LOW_LANE, tall: false, ribbon: TRACK + 4 * LOW_LANE })
+	})
+})
 
 group('the card fills its height (way A)', () => {
 	it('stays the plain bar without room to spare', () => {

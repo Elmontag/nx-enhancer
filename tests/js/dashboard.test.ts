@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { columnsFor, packRows, place } from '@/shell/features/dashboard/grid'
+import { fillHead } from '@/shell/features/dashboard/head'
 import { guess, isLoading, recallRow, rememberRows, reserve, rowKey } from '@/shell/features/dashboard/heights'
-import { sizeOf, sizesFor } from '@/shell/features/dashboard/panels'
-import { candidate } from '@/shell/features/dashboard/tools'
+import { markPanels, setPlaces, sizeOf, sizesFor } from '@/shell/features/dashboard/panels'
 import { failedLogins, logKey } from '@/widgets/admin/server'
 import { accepted } from '@/widgets/common/invitations'
 
@@ -78,11 +78,46 @@ describe('reserved heights', () => {
 	})
 })
 
-describe('header tools', () => {
-	it('never overwrites an upload: numbered names', () => {
-		expect(candidate('Bericht.pdf', 0)).toBe('Bericht.pdf')
-		expect(candidate('Bericht.pdf', 1)).toBe('Bericht (2).pdf')
-		expect(candidate('README', 2)).toBe('README (3)')
+describe('widgets in the header', () => {
+	const T = 'nxenhancer-today'
+	it('a place in the header wins over the size, which stays for the way back', () => {
+		setPlaces({ [T]: 'header', 'nxenhancer-capture': 'card' }, [])
+		expect([sizeOf(T, { [T]: 'l' }), sizeOf('nxenhancer-capture', {})]).toEqual(['t', 's'])
+		expect(sizesFor(T)).toEqual(['t', 's', 'm', 'l'])
+		setPlaces({ [T]: 'card' }, [])
+		expect(sizeOf(T, { [T]: 'l' })).toBe('l')
+	})
+	it('a locked place is the only one offered; without the header all are cards', () => {
+		setPlaces({ [T]: 'header' }, ['today_place'])
+		expect(sizesFor(T)).toEqual(['t'])
+		setPlaces({ [T]: 'card' }, ['today_place'])
+		expect(sizesFor(T)).toEqual(['s', 'm', 'l'])
+		setPlaces({}, [])
+		expect([sizeOf(T, {}), sizesFor(T).includes('t')]).toEqual(['m', false])
+	})
+	it('moves the content with the extras of its head and brings both back', () => {
+		document.body.innerHTML = `<div id="app-dashboard"><div class="nxe-hero__slot" data-for="${T}"></div><div class="panels"><div class="panel"><div class="panel--header"><h2>Today</h2><div class="nxe-ph"></div></div><div class="panel--content"><div data-nxe-widget="${T}">day</div></div></div></div></div>`
+		const $ = (s: string) => document.querySelector<HTMLElement>(s)
+		const run = (place: 'card' | 'header') => {
+			setPlaces({ [T]: place }, [])
+			markPanels({})
+			fillHead($('#app-dashboard')!)
+		}
+		run('header')
+		expect($('.nxe-hero__slot > [data-nxe-widget]')?.textContent).toBe('day')
+		expect($('.nxe-hero__slot > .nxe-ph')).not.toBeNull()
+		expect($('.nxe-hero__slot')!.getAttribute('aria-label')).toBe('Today')
+		run('header')
+		expect(document.querySelectorAll('[data-nxe-widget]')).toHaveLength(1)
+		run('card')
+		expect($('.panel--content > [data-nxe-widget]')).not.toBeNull()
+		expect($('.panel--header > .nxe-ph')).not.toBeNull()
+		expect($('.nxe-hero__slot')!.outerHTML).toBe(`<div class="nxe-hero__slot" data-for="${T}"></div>`)
+		run('header')
+		$('.panel')!.remove() // taken off the page in Nextcloud's own dialog
+		fillHead($('#app-dashboard')!)
+		expect($('.nxe-hero__slot')!.childElementCount).toBe(0)
+		setPlaces({}, [])
 	})
 })
 

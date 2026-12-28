@@ -89,6 +89,8 @@ class ShellStateService {
 			'firstRun' => !$mine['rail_customized'] && $mine['seen_apps'] === [],
 			'paletteProviders' => $admin['palette_providers'],
 			'dashboardSizes' => (object)$mine['dashboard_sizes'],
+			'dashboardPlaces' => ['nxenhancer-today' => $mine['today_place'], 'nxenhancer-capture' => $mine['capture_place']],
+			'dashboardFixed' => array_values(array_intersect(['today_place', 'capture_place'], $this->settings->lockedKeys())),
 			'focus' => $mine['focus'][0] ?? null,
 			'apps' => $this->navigation->apps(),
 			'canOptOut' => (bool)$admin['allow_optout'],

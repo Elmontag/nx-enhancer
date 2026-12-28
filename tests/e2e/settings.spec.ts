@@ -549,6 +549,8 @@ test('locks hold against every way in: own API, reset, mixed requests, Nextcloud
 		hero_edge: ['theme', 'hard'],
 		rail_shortcuts: [true, false],
 		recent_sync: [true, false],
+		today_place: ['card', 'header'],
+		capture_place: ['header', 'card'],
 	}
 	await open(admin, '/apps/files/')
 	await open(user, '/apps/files/')

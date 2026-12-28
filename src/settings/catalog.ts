@@ -27,11 +27,13 @@ export const FEATURES: Record<string, () => Entry> = {
 export const PRESETS: Record<string, () => Entry> = {
 	line_icons: () => ({ label: t('Uniform line icons'), description: t('Matching line icons for well-known apps in the rail and palette') }),
 	media_continue: () => ({ label: t('Keep playing while switching apps'), description: t('Other apps open over the playing page, the music goes on') }),
-	dashboard_hero: () => ({ label: t('Dashboard header'), description: t('Greeting, date and quick actions') }),
+	dashboard_hero: () => ({ label: t('Dashboard header'), description: t('Greeting, date, search and status; Today and Quick capture can stand in it') }),
 	toasts_bottom: () => ({ label: t('Notifications next to the rail'), description: t('Short messages at the bottom left') }),
 	rail_shortcuts: () => ({ label: t('Shortcuts in the rail'), description: t('Pinned pages below the apps') }),
 	recent_sync: () => ({ label: t('Remember recently opened pages'), description: t('Private, to continue on another device; can be cleared at any time') }),
 }
+
+const PLACES = () => ({ card: t('As a widget'), header: t('In the header') })
 
 /** Presets with more than on and off: one row with a list, the same for administration and people. */
 export const CHOICES: Record<string, () => Entry & { options: Record<string, string> }> = {
@@ -44,6 +46,16 @@ export const CHOICES: Record<string, () => Entry & { options: Record<string, str
 		label: t('Edge below the header'),
 		description: t('Soft lets the picture run out below the header, hard makes it a band'),
 		options: { theme: t('As the template says'), soft: t('Soft'), hard: t('Hard') },
+	}),
+	today_place: () => ({
+		label: t('Today'),
+		description: t('The day as a timeline: as a widget among the others or across the header'),
+		options: PLACES(),
+	}),
+	capture_place: () => ({
+		label: t('Quick capture'),
+		description: t('As a widget among the others or next to the greeting. Shown while the widget is on the start page'),
+		options: PLACES(),
 	}),
 	ui_density: () => ({
 		label: t('Size of the interface'),
