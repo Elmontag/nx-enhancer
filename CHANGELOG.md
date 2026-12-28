@@ -11,7 +11,8 @@
 * Own designs can leave their rules to the app: a design made with the CSS assistant then holds
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
-  themselves work as before.
+  themselves work as before. The parts are `base`, `liquid`, `clear`, `open` and `edge`; the last one
+  marks the open app with a line at the edge of the app bar.
 * A lens over the app bar, for designs that ask for one: a round glass a little wider than the
   bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
   own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
@@ -63,6 +64,8 @@
 
 ### Fixed
 
+* "Edge below the header" now works with own designs as well, also when they name an edge
+  themselves.
 * The high contrast themes of Nextcloud stay readable with every design when the device is set the
   other way round, for example "Dark high contrast" on a light device: the navigation had white text on
   a pale ground. All colours of the design now come from the contrast theme, without a picture.

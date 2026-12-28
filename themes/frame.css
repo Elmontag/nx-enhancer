@@ -89,8 +89,9 @@
 [data-themes*="dark-highcontrast"] { --theme-invert: no; --theme-appicon-filter: none; }
 
 /* ---------- Hintergrund: genau eine Ebene für die ganze Seite ---------- */
-html:has(> head > meta[name="theme-edge"][content="soft"]) { --theme-edge: 0; }
-html:has(> head > meta[name="theme-edge"][content="hard"]) { --theme-edge: 1; }
+/* Die Wahl der Person zählt mehr als jedes Design, auch als eigene, deren Regeln sonst immer gewinnen */
+html:has(> head > meta[name="theme-edge"][content="soft"]) { --theme-edge: 0 !important; }
+html:has(> head > meta[name="theme-edge"][content="hard"]) { --theme-edge: 1 !important; }
 
 /* Grundwerte (Szene des Schemas) */
 body:is(#body-user, #body-settings, #body-public) {

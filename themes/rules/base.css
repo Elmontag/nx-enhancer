@@ -43,6 +43,7 @@ html body { --nxe-ink-muted: color-mix(in srgb, var(--nxe-ink) 80%, transparent)
 .nxe-rail__item { border-radius: var(--nxs-r-btn) !important; transition: background-color var(--nxs-fast) ease, color var(--nxs-fast) ease; }
 .nxe-rail__item:hover { background: var(--nxs-btn2) !important; }
 .nxe-rail__item.is-active { background: var(--nxs-active-rail) !important; box-shadow: var(--nxs-edge); }
+.nxe-rail__item.is-active::before, .nxe-pill.is-active::before { opacity: var(--nxs-mark, 1); }
 .nxe-rail__item.is-named { background: transparent !important; box-shadow: none !important; }
 .nxe-pill {
   background: linear-gradient(var(--nxs-btn2) 0 0), var(--color-primary-element-light) !important; color: var(--color-main-text) !important;
@@ -238,7 +239,7 @@ html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu
 }
 @media (min-width: 641px) {
   html:has(meta[name="nxenhancer-shell"][content~="rail"]) body#body-user > #content.app-dashboard {
-    margin: 0 0 0 var(--nxe-rail-w) !important; width: calc(100% - var(--nxe-rail-w)) !important; height: 100% !important; background: transparent !important; box-shadow: none !important;
+    margin: var(--nxe-ann-top, 0px) 0 0 var(--nxe-rail-w) !important; width: calc(100% - var(--nxe-rail-w)) !important; height: calc(100% - var(--nxe-ann-top, 0px)) !important; background: transparent !important; box-shadow: none !important;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

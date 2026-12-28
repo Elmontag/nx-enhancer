@@ -1,0 +1,14 @@
+/* Rules shared by designs made with the CSS assistant; driven by the --nxs-* values of the design.
+ * Generated from css/strecke.css of nxenhancer-css-assistant (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+.nxe-rail__item.is-active { background: transparent !important; box-shadow: none !important; }
+.nxe-rail__item.is-active:hover { background: var(--nxs-btn2) !important; }
+.nxe-rail__item.is-active::before {
+  left: calc((100% - var(--nxe-rail-w, 64px)) / 2); top: 50%; bottom: auto; width: 4px; height: 30px; margin: -15px 0 0;
+  border-radius: 0 2px 2px 0; background: var(--nxs-mark-color, var(--theme-accent)); opacity: 1;
+}
+.nxe-rail__item.is-active.is-named::before { opacity: 1 !important; }
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  .nxe-rail__item.is-active::before { left: 50%; top: 0; width: 30px; height: 3px; margin: 0 0 0 -15px; border-radius: 2px; }
+}

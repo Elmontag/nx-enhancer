@@ -157,6 +157,38 @@ test('an own design of values gets the rules from the app; unfolded names match 
 	}
 })
 
+test('an own design leaves room for an announcement and the edge to the person, and marks the open app at the edge', async ({ adminPage: page }) => {
+	const CONFIG = 'apps/nxenhancer/api/v1/admin/config', MINE = 'apps/nxenhancer/api/v1/user/config'
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	const announcements = (await api(page, 'GET', CONFIG)).json?.ocs?.data?.values?.announcements ?? []
+	const css = '/* nxe-rules: base edge */\n:root { --theme-edge: 0; --nxs-mark: 0; }'
+	try {
+		expect((await api(page, 'PUT', THEME, { values: { theme_own: [...before.theme_own as unknown[], { id: OWN, name: 'E2E edge', base: 'wolkenblau', css }] } })).status).toBe(200)
+		expect((await api(page, 'PUT', THEME, { values: { theme_template: OWN } })).status).toBe(200)
+		expect((await api(page, 'PUT', MINE, { values: { hero_edge: 'hard', dismissed_announcements: [] } })).status).toBe(200)
+		expect((await api(page, 'PUT', CONFIG, { values: { announcements: [{ id: 'e2edesign1', title: 'Maintenance tonight', level: 'critical' }] } })).status).toBe(200)
+		await expect.poll(async () => (await served(page)).includes('--nxs-mark: 0'), { timeout: 20_000 }).toBe(true)
+		await open(page, '/apps/dashboard/')
+		await page.locator('#nxe-announcements .nxe-ann').waitFor()
+		const boxes = () => page.evaluate(() => {
+			const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+			const item = box('.nxe-rail__item.is-active'), mark = getComputedStyle(document.querySelector('.nxe-rail__item.is-active')!, '::before')
+			return { banner: box('#nxe-announcements').bottom, top: box('body > #content').top, bottom: box('body > #content').bottom, edge: getComputedStyle(document.body).getPropertyValue('--theme-edge').trim(), left: item.left + Number.parseFloat(mark.left), height: mark.height, shown: mark.opacity }
+		})
+		await expect.poll(async () => { const b = await boxes(); return b.top >= b.banner }).toBe(true)
+		const b = await boxes()
+		expect(b.bottom).toBeLessThanOrEqual(900)
+		expect(b.edge, 'the choice of the person beats the design').toBe('1')
+		expect([b.left, b.height, b.shown], 'at the edge of the window').toEqual([0, '30px', '1'])
+	} finally {
+		await api(page, 'PUT', CONFIG, { values: { announcements } })
+		await api(page, 'PUT', MINE, { values: { hero_edge: null } })
+		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
+		await putThemeBack(page, before)
+	}
+})
+
 test('an own design cannot bring in anything from outside, however it is written', async ({ adminPage: page }) => {
 	await open(page, '/apps/files/')
 	const before = await values(page)
