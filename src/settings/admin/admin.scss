@@ -221,6 +221,7 @@
 }
 
 // main text colour: the primary colour is no text colour and may lack contrast on the page
+.nxe-designer { margin: 0 0 12px; color: var(--color-text-maxcontrast); line-height: 1.45; }
 .nxe-linkout { display: inline-flex; align-items: center; gap: 4px; color: var(--color-main-text); text-decoration: underline; text-underline-offset: 3px; &:hover { text-decoration-thickness: 2px; } }
 .nxe-setting__desc--flush { margin-inline-start: 0; }
 

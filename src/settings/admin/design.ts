@@ -17,6 +17,12 @@ export const OWN_MAX = 8
 const NAME_MAX = 60
 /** Longest CSS of a design in bytes (Schema::CUSTOM_CSS_MAX). */
 export const CSS_MAX = 2 * 1024 * 1024
+/**
+ * The designer on the website of NX Enhancer, in the language of the page: German or English.
+ *
+ * @param language language of the page, e.g. de_DE
+ */
+export const designerUrl = (language: string) => `https://nxenhancer.de/${/^de\b|^de_/i.test(language) ? '' : 'en/'}designer.html`
 export const OWN_ID = /^own-[a-z0-9]{6,32}$/
 
 /**

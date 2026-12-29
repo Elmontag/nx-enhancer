@@ -16,7 +16,7 @@ import CssEditor from './CssEditor.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { CSS_MAX, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
+import { CSS_MAX, designerUrl, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -57,6 +57,7 @@ const currentOwn = computed(() => own.value.find((d) => d.id === current.value))
 const currentName = computed(() => currentOwn.value?.name ?? templates.value.find((x) => x.id === current.value)?.name ?? t('Nextcloud default'))
 watch(currentName, (name) => emit('template', name), { immediate: true })
 watch(() => cfg.value?.state, (s) => s && emit('state', s))
+const designer = designerUrl(document.documentElement.lang)
 const theming = generateUrl('/settings/admin/theming')
 /** Read once per change, the CSS of a design can be large. */
 const looks = computed(() => new Map(own.value.map((d) => [d.id, ownLook(d, templates.value, nextcloud.value)])))
@@ -242,6 +243,14 @@ async function saveSupplement() {
 				@change="importFile">
 			<p v-if="importError" class="nxe-setting__error" role="alert">
 				{{ importError }}
+			</p>
+			<p class="nxe-designer">
+				{{ t('Put colours, picture and style together in the designer, save the file and import it here.') }}
+				<a
+					class="nxe-linkout"
+					:href="designer"
+					target="_blank"
+					rel="noopener noreferrer">{{ t('Open the designer') }} <ExternalLink :size="14" aria-hidden="true" /></a>
 			</p>
 			<p v-if="cfg.errors.theme_template" class="nxe-setting__error" role="alert">
 				{{ cfg.errors.theme_template }}

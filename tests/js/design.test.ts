@@ -6,7 +6,7 @@
 import type { OwnDesign, Template } from '@/settings/admin/design'
 
 import { describe, expect, it } from 'vitest'
-import { designFile, importedDesign, ownLook, readDesign } from '@/settings/admin/design'
+import { designerUrl, designFile, importedDesign, ownLook, readDesign } from '@/settings/admin/design'
 
 const templates: Template[] = [
 	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917' },
@@ -56,6 +56,17 @@ describe('pictures of own designs', () => {
 		const css = ':root { --theme-scene: url("https://x.example/a.png"); --nxs-rail: url(//x.example/b); --nxs-card: var(--nxs-card); }'
 		expect(ownLook(own('schmiede', css), templates, nextcloud)).toMatchObject({ rail: '', card: '', scene: '' })
 		expect(ownLook(own('schmiede', '}}{ :root { --x'), templates, nextcloud).primary).toBe('#7A3B3B')
+	})
+})
+
+describe('link to the designer', () => {
+	it('leads to the German page in German, to the English one in every other language', () => {
+		for (const l of ['de', 'de_DE', 'de-AT']) {
+			expect(designerUrl(l)).toBe('https://nxenhancer.de/designer.html')
+		}
+		for (const l of ['en', 'den', 'fr', '']) {
+			expect(designerUrl(l)).toBe('https://nxenhancer.de/en/designer.html')
+		}
 	})
 })
 
