@@ -16,12 +16,14 @@
 .nxe-rb .nxe-rb__ev.is-after::before { border-start-end-radius: 0; border-end-end-radius: 0; }
 .nxe-rb .nxe-rb__ev.is-before::after { content: none; }
 .nxe-rb .nxe-rb__ev:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.nxe-rb .nxe-rb__now:not(.nxe-hero *) { bottom: auto; height: 26px; }
+.nxe-rb .nxe-rb__g:not(.nxe-hero *) { bottom: auto; height: 46px; }
 .nxe-hero .nxe-widget .nxe-rb__ev.is-tall { padding-top: 24px !important; }
 .nxe-hero .nxe-widget .nxe-rb__ev > :is(span, small) { line-height: 17px; }
 .nxe-hero .nxe-widget .nxe-rb__ev.nxe-rb__ev { translate: 0 -16px; color: inherit !important; }
 .nxe-hero .nxe-widget .nxe-rb__ev.nxe-rb__ev small { color: inherit; }
 .nxe-hero .nxe-widget .nxe-rb__ev.is-past { color: var(--nxs-band-quiet, inherit) !important; }
-.nxe-hero .nxe-widget :is(.nxe-today, .nxe-rb__in) { min-height: 44px !important; }
+.nxe-hero .nxe-widget :is(.nxe-today, .nxe-rb__in):not(:has(.nxe-rb__ev)) { min-height: 44px !important; }
 .nxe-hero .nxe-widget .nxe-rb__track { top: 30px; height: 4px; border-radius: 2px; background: var(--nxs-band-track, var(--nxe-w-line)); }
 .nxe-hero .nxe-widget .nxe-rb__track i { background: none; }
 .nxe-hero .nxe-widget .nxe-rb__now { top: 32px; z-index: 3; }
