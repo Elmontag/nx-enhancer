@@ -195,6 +195,7 @@ OC.L10N.register(
  "Log Reader": "Protokollanzeige",
  "Logging": "Protokollierung",
  "Look": "Aussehen",
+ "Make your own design": "Eigenes Design gestalten",
  "Manage": "Verwalten",
  "Manage apps": "Apps verwalten",
  "Mark as done: {title}": "Als erledigt markieren: {title}",

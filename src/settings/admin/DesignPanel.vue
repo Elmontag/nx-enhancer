@@ -7,8 +7,9 @@ import type { SaveState } from '../useConfig'
 import type { Colours, OwnDesign, Template } from './design'
 
 import { generateUrl } from '@nextcloud/router'
-import { Check, ExternalLink, FileUp, Plus } from 'lucide-vue-next'
+import { Brush, Check, ExternalLink, FileUp, Plus } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
+import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import Toggle from '../components/Toggle.vue'
@@ -162,6 +163,23 @@ async function saveSupplement() {
 			{{ t('The theme settings could not be loaded.') }}
 		</NcNoteCard>
 		<template v-else-if="cfg">
+			<div class="nxe-designer">
+				<Brush :size="24" aria-hidden="true" />
+				<div class="nxe-designer__text">
+					<strong>{{ t('Make your own design') }}</strong>
+					<p>{{ t('Put colours, picture and style together in the designer, save the file and import it here.') }}</p>
+					<NcButton
+						variant="primary"
+						:href="designer"
+						target="_blank"
+						rel="noopener noreferrer">
+						{{ t('Open the designer') }}
+						<template #icon>
+							<ExternalLink :size="18" />
+						</template>
+					</NcButton>
+				</div>
+			</div>
 			<div class="nxe-themes" role="radiogroup" :aria-label="t('Theme template')">
 				<button
 					type="button"
@@ -243,14 +261,6 @@ async function saveSupplement() {
 				@change="importFile">
 			<p v-if="importError" class="nxe-setting__error" role="alert">
 				{{ importError }}
-			</p>
-			<p class="nxe-designer">
-				{{ t('Put colours, picture and style together in the designer, save the file and import it here.') }}
-				<a
-					class="nxe-linkout"
-					:href="designer"
-					target="_blank"
-					rel="noopener noreferrer">{{ t('Open the designer') }} <ExternalLink :size="14" aria-hidden="true" /></a>
 			</p>
 			<p v-if="cfg.errors.theme_template" class="nxe-setting__error" role="alert">
 				{{ cfg.errors.theme_template }}

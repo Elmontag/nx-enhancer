@@ -220,8 +220,20 @@
 	@media (prefers-reduced-motion: reduce) { > summary::before { transition: none; } }
 }
 
+// the way to the designer stands above the templates, where it is seen without scrolling
+.nxe-designer {
+	display: flex; gap: 16px;
+	margin-bottom: 20px;
+	padding: 16px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	> svg { flex: none; }
+	&__text { min-width: 0; line-height: 1.45; }
+	p { margin: 2px 0 12px; }
+}
+
 // main text colour: the primary colour is no text colour and may lack contrast on the page
-.nxe-designer { margin: 0 0 12px; color: var(--color-text-maxcontrast); line-height: 1.45; }
 .nxe-linkout { display: inline-flex; align-items: center; gap: 4px; color: var(--color-main-text); text-decoration: underline; text-underline-offset: 3px; &:hover { text-decoration-thickness: 2px; } }
 .nxe-setting__desc--flush { margin-inline-start: 0; }
 

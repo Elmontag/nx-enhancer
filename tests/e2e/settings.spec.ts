@@ -345,6 +345,10 @@ test('designs as files: export, import beside the first one, and a refused file 
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
 	await page.locator('.nxe-theme').first().waitFor()
 	const before = await themeValues(page)
+	// the way to the designer is a button above the templates
+	const designer = page.getByRole('link', { name: 'Open the designer' })
+	await expect(designer).toBeInViewport()
+	await expect(designer).toHaveAttribute('href', 'https://nxenhancer.de/en/designer.html')
 	const pick = (name: string, css: string) => page.locator('.nxe-design input[type=file]').setInputFiles({ name, mimeType: 'text/css', buffer: Buffer.from(css) })
 	try {
 		// a file as the designer writes it: name inside, base Wolkenblau, rules by name

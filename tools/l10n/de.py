@@ -51,6 +51,7 @@ DE = {
 "Import design": "Design importieren",
 "Put colours, picture and style together in the designer, save the file and import it here.": "Farben, Bild und Stil im Designer zusammenstellen, als Datei speichern und hier importieren.",
 "Open the designer": "Designer öffnen",
+"Make your own design": "Eigenes Design gestalten",
 "Export design": "Design exportieren",
 "Save the design first": "Design zuerst speichern",
 "A CSS file from the designer or from another Nextcloud": "Eine CSS-Datei aus dem Designer oder aus einer anderen Nextcloud",
