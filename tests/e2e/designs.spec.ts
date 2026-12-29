@@ -213,6 +213,43 @@ test('an own design leaves room for an announcement and the edge to the person, 
 	}
 })
 
+test('the building blocks of a design never change what a person has set', async ({ adminPage: page }) => {
+	const MINE = 'apps/nxenhancer/api/v1/user/config'
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	const css = '/* nxe-rules: base knot bar cards head band events bold */\n:root, body { --nxs-r-card: 21px; --nxs-r-frame: 21px; --nxs-gap: 12px; }'
+	const set = (v: Record<string, unknown>) => api(page, 'PUT', MINE, { values: { hero_edge: null, rail_names: null, ui_density: null, today_place: null, ...v } })
+	const look = async () => {
+		await open(page, '/apps/dashboard/')
+		await page.locator('.nxe-hero').waitFor()
+		return page.evaluate(() => {
+			const px = (s: string) => Number.parseFloat(getComputedStyle(document.querySelector(s)!).width)
+			return {
+				rail: getComputedStyle(document.body).getPropertyValue('--nxe-rail-w').trim(),
+				item: px('.nxe-rail__item.is-active'),
+				round: getComputedStyle(document.querySelector('.nxe-hero')!).borderTopLeftRadius,
+				wide: document.documentElement.scrollWidth - innerWidth,
+				today: !!document.querySelector('.nxe-hero__slot--today:not(:empty)'),
+			}
+		})
+	}
+	try {
+		expect((await api(page, 'PUT', THEME, { values: { theme_own: [...before.theme_own as unknown[], { id: OWN, name: 'E2E blocks', base: 'wolkenblau', css }] } })).status).toBe(200)
+		expect((await api(page, 'PUT', THEME, { values: { theme_template: OWN } })).status).toBe(200)
+		await expect.poll(async () => (await served(page)).includes('--nxs-r-card: 21px'), { timeout: 20_000 }).toBe(true)
+		await set({ today_place: 'card' })
+		expect(await look()).toEqual({ rail: '88px', item: 44, round: '21px', wide: 0, today: false })
+		await set({ rail_names: 'always', ui_density: 'large', today_place: 'header' })
+		expect(await look(), 'names and size decide the bar, the place of Today stays').toEqual({ rail: '92px', item: 84, round: '21px', wide: 0, today: true })
+		await set({ hero_edge: 'hard', today_place: 'card' })
+		expect((await look()).round, 'the hard edge beats the card').toBe('0px')
+	} finally {
+		await set({})
+		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
+		await putThemeBack(page, before)
+	}
+})
+
 test('an own design cannot bring in anything from outside, however it is written', async ({ adminPage: page }) => {
 	await open(page, '/apps/files/')
 	const before = await values(page)

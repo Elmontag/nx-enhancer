@@ -1,0 +1,30 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/band.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+.nxe-rb .nxe-rb__ev.nxe-rb__ev { align-items: flex-start; justify-content: flex-start; padding: 18px 0 0 2px !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; }
+.nxe-rb .nxe-rb__ev > span { flex: none; line-height: 16px; }
+.nxe-rb .nxe-rb__ev.is-tall { padding-top: 19px !important; overflow: visible !important; }
+.nxe-rb .nxe-rb__ev small { flex: none; line-height: 16px; }
+.nxe-rb .nxe-rb__ev::before { content: ''; position: absolute; inset: 0 0 auto; height: 16px; border-radius: 8px; background: var(--nxs-band, var(--theme-accent)); }
+.nxe-rb .nxe-rb__ev.is-now::before { background: linear-gradient(90deg, color-mix(in srgb, var(--nxs-band, var(--theme-accent)) 28%, var(--color-main-background)) var(--nxe-done, 0%), var(--nxs-band, var(--theme-accent)) 0); }
+[dir="rtl"] .nxe-rb .nxe-rb__ev.is-now::before { scale: -1 1; }
+.nxe-rb .nxe-rb__ev.is-past::before { background: color-mix(in srgb, var(--nxs-band-knot, var(--color-main-text)) 24%, var(--color-main-background)); }
+.nxe-rb .nxe-rb__ev::after { content: ''; position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--nxs-band-knot, var(--color-main-text)); }
+.nxe-rb .nxe-rb__ev.is-past::after { left: 3px; top: 3px; width: 10px; height: 10px; background: color-mix(in srgb, var(--nxs-band-knot, var(--color-main-text)) 65%, var(--color-main-background)); }
+.nxe-rb .nxe-rb__ev.is-before::before { border-start-start-radius: 0; border-end-start-radius: 0; }
+.nxe-rb .nxe-rb__ev.is-after::before { border-start-end-radius: 0; border-end-end-radius: 0; }
+.nxe-rb .nxe-rb__ev.is-before::after { content: none; }
+.nxe-rb .nxe-rb__ev:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.nxe-hero .nxe-widget .nxe-rb__ev.is-tall { padding-top: 24px !important; }
+.nxe-hero .nxe-widget .nxe-rb__ev > :is(span, small) { line-height: 17px; }
+.nxe-hero .nxe-widget .nxe-rb__ev.nxe-rb__ev { translate: 0 -16px; color: inherit !important; }
+.nxe-hero .nxe-widget .nxe-rb__ev.nxe-rb__ev small { color: inherit; }
+.nxe-hero .nxe-widget .nxe-rb__ev.is-past { color: var(--nxs-band-quiet, inherit) !important; }
+.nxe-hero .nxe-widget :is(.nxe-today, .nxe-rb__in) { min-height: 44px !important; }
+.nxe-hero .nxe-widget .nxe-rb__track { top: 30px; height: 4px; border-radius: 2px; background: var(--nxs-band-track, var(--nxe-w-line)); }
+.nxe-hero .nxe-widget .nxe-rb__track i { background: none; }
+.nxe-hero .nxe-widget .nxe-rb__now { top: 32px; z-index: 3; }
+.nxe-hero .nxe-widget .nxe-rb__now::before { width: 20px !important; height: 20px !important; left: -10px !important; top: -10px !important; }
+.nxe-hero .nxe-widget .nxe-rb__now small { bottom: 12px; }
+[data-themes*="highcontrast"] { --nxs-band: var(--color-main-text) !important; --nxs-band-knot: var(--color-main-text) !important; --nxs-band-quiet: inherit !important; }

@@ -1,0 +1,18 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/termine.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+.fc .fc-day-today:is(.fc-timegrid-col, .fc-daygrid-day) { background-color: transparent !important; }
+.fc .fc-day-today :is(a.fc-col-header-cell-cushion, .fc-daygrid-day-number) { background: var(--nxs-today, var(--color-primary-element)) !important; color: var(--nxs-today-ink, var(--color-primary-element-text)) !important; }
+.fc :is(.fc-timegrid-event, .fc-daygrid-block-event) { background-image: radial-gradient(circle at 11px 12px, transparent 4px, var(--nxs-veil) 4.7px), linear-gradient(var(--nc-event-color, transparent) 0 0) !important; border-color: transparent !important; border-radius: min(10px, var(--nxs-r-btn, 10px)) !important; }
+.fc .fc-daygrid-block-event { background-image: radial-gradient(circle at 11px 50%, transparent 4px, var(--nxs-veil) 4.7px), linear-gradient(var(--nc-event-color, transparent) 0 0) !important; }
+.fc :is(.fc-timegrid-event, .fc-daygrid-block-event) .fc-event-main { padding-inline-start: 20px !important; }
+[dir="rtl"] .fc .fc-timegrid-event { background-image: radial-gradient(circle at calc(100% - 11px) 12px, transparent 4px, var(--nxs-veil) 4.7px), linear-gradient(var(--nc-event-color, transparent) 0 0) !important; }
+[dir="rtl"] .fc .fc-daygrid-block-event { background-image: radial-gradient(circle at calc(100% - 11px) 50%, transparent 4px, var(--nxs-veil) 4.7px), linear-gradient(var(--nc-event-color, transparent) 0 0) !important; }
+.fc :is(.fc-timegrid-event, .fc-daygrid-block-event) :is(.fc-event-main, .fc-event-title, .fc-event-time, .fc-event-title-container, .fc-event-nc-alarms) { color: var(--color-main-text) !important; }
+[data-themes*="highcontrast"] { --nxs-veil: var(--color-main-background) !important; --nxs-today: var(--color-main-text) !important; --nxs-today-ink: var(--color-main-background) !important; }
+[data-themes*="highcontrast"] .fc :is(.fc-timegrid-event, .fc-daygrid-block-event) { outline: 1px solid var(--color-main-text); outline-offset: -1px; }
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  .fc.fc :is(.fc-timegrid-event, .fc-daygrid-block-event) { background-image: linear-gradient(var(--nxs-veil) 0 0), linear-gradient(var(--nc-event-color, transparent) 0 0) !important; border-radius: min(7px, var(--nxs-r-btn, 7px)) !important; }
+  .fc :is(.fc-timegrid-event, .fc-daygrid-block-event) .fc-event-main { padding-inline-start: 4px !important; }
+}

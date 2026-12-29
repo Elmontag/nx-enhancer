@@ -76,4 +76,23 @@ describe('rules for designs of the CSS assistant', () => {
 		expect(css).toMatch(/\n\.nxe-pill\.is-active \{[^}]*var\(--nxs-active-rail\)/)
 		expect(css.match(/[^\n]*\.nxe-menu, [^{]*\{/g)?.some((rule) => rule.includes('.nxe-pill'))).toBe(false)
 	})
+	it('rules leave the settings of the app alone: size, names, edge, places', () => {
+		const files = ['base', 'liquid', 'clear', 'open', 'edge', 'knot', 'bar', 'cards', 'sheet', 'head', 'page', 'band', 'events', 'bold']
+		const php = readFileSync('lib/Service/DesignRules.php', 'utf8').match(/PARTS = \[(.*?)\]/)![1]!
+		expect(php.match(/\w+/g)).toEqual(files)
+		for (const f of files) {
+			const css = read(`rules/${f}.css`).replace(/\/\*[\s\S]*?\*\//g, '')
+			// names in the bar, the edge of the header, the text size: values a person chose
+			expect(css, f).not.toMatch(/--(nxe-rail-names|theme-edge|nxe-edge|default-font-size)\s*:/)
+			// the width of the bar only where neither "Large" nor "Always show names" decides it
+			for (const rule of css.match(/[^{}]+\{[^{}]*--nxe-rail-w\s*:[^{}]*\}/g) ?? []) {
+				expect(rule, f).toContain('html:not([data-nxe~="labels"], [data-nxe~="large"])')
+			}
+			// what stands in the header is never hidden or shown by a design
+			expect(css, f).not.toMatch(/nxe-hero__slot[^{]*\{[^}]*display/)
+		}
+		for (const f of ['head', 'page']) {
+			for (const rule of read(`rules/${f}.css`).match(/^.*#app-dashboard.*\{/gm)!) { expect(rule, f).toContain(':not([data-nxe-edge="hard"])') }
+		}
+	})
 })

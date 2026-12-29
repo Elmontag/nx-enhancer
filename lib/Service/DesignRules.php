@@ -21,7 +21,7 @@ namespace OCA\NxEnhancer\Service;
  */
 final class DesignRules {
 	/** Order matters: later parts refine earlier ones. */
-	private const PARTS = ['base', 'liquid', 'clear', 'open', 'edge'];
+	private const PARTS = ['base', 'liquid', 'clear', 'open', 'edge', 'knot', 'bar', 'cards', 'sheet', 'head', 'page', 'band', 'events', 'bold'];
 	/** The line as a comment of its own: the same words inside a string or another comment are text. */
 	private const LINE = '~/\*[ \t]*nxe-rules:([a-z \t]{1,100})\*/|(?:' . CssPrecedence::TEXT . ')(*SKIP)(*FAIL)~s';
 

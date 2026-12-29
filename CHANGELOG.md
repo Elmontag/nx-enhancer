@@ -11,8 +11,13 @@
 * Own designs can leave their rules to the app: a design made with the designer then holds
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
-  themselves work as before. The parts are `base`, `liquid`, `clear`, `open` and `edge`; the last one
-  marks the open app with a line at the edge of the app bar.
+  themselves work as before. The parts are `base`, `liquid`, `clear`, `open`, `edge`, `knot`, `bar`,
+  `cards`, `sheet`, `head`, `page`, `band`, `events` and `bold`.
+* New building blocks for own designs, all optional: the open app on a round knot or with a line at
+  the edge of the bar, the app bar as a floating card, apps as two cards or as a sheet, the header of
+  the start page as a card or its widgets on a sheet, Today as bands instead of boxes, calendar events
+  as a pale ground with a dot in the calendar's color, bold headings. They never change what is set in
+  the app: size, app names, hard edge and the places of Today and Quick capture stay as chosen.
 * A lens over the app bar, for designs that ask for one: a round glass a little wider than the
   bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
   own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the

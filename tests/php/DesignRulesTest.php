@@ -22,7 +22,7 @@ class DesignRulesTest extends TestCase {
 	}
 
 	public function testRulesStandInPlaceOfTheLine(): void {
-		foreach (['base', 'liquid', 'clear', 'open', 'edge'] as $part) {
+		foreach (['base', 'liquid', 'clear', 'open', 'edge', 'knot', 'bar', 'cards', 'sheet', 'head', 'page', 'band', 'events', 'bold'] as $part) {
 			self::assertTrue(is_file(self::DIR . "/$part.css"), "$part is shipped");
 		}
 		$css = DesignRules::fill(":root { --nxs-gap: 0px; }\n/* nxe-rules: base open */\n.last { color: red }", self::DIR);
