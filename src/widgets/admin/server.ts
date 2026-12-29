@@ -35,6 +35,13 @@ export function setupChecks(fresh = false): Promise<SetupCheck[]> {
 }
 
 /**
+ * The words of a text that may hold tags; no "<" is left. It is shown as text, never as HTML.
+ *
+ * @param s
+ */
+const plain = (s: string) => s.split('<').map((part, i) => i ? part.slice(part.indexOf('>') + 1) : part).join('')
+
+/**
  *
  * @param fresh skip the cache
  */
@@ -54,7 +61,7 @@ async function runSetupChecks(fresh: boolean): Promise<SetupCheck[]> {
 	for (const cat of Object.values((r.data ?? {}) as Record<string, Record<string, any>>)) {
 		for (const c of Object.values(cat ?? {})) {
 			if (c && typeof c.name === 'string') {
-				list.push({ name: c.name, severity: c.severity, description: String(c.description ?? '').replace(/<[^>]+>/g, '').slice(0, 300) })
+				list.push({ name: c.name, severity: c.severity, description: plain(String(c.description ?? '')).slice(0, 300) })
 			}
 		}
 	}

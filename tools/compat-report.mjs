@@ -7,7 +7,7 @@
 //   node tools/compat-report.mjs --check      exit 1 on malformed or dead markers (CI, make appstore, unit tests)
 //   node tools/compat-report.mjs --drop 34    markers that become obsolete when 34 is dropped
 //   node tools/compat-report.mjs --review 36  markers to look at before 36 is supported (they end just before it)
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 export const MARKER = /@nc-compat\b(.*)$/
@@ -19,11 +19,11 @@ const EXT = /\.(ts|vue|scss|css|php|js)$/
 export function scan(root = process.cwd()) {
 	const out = []
 	const walk = (dir) => {
-		for (const name of readdirSync(dir)) {
-			const p = join(dir, name)
-			if (statSync(p).isDirectory()) {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const p = join(dir, entry.name)
+			if (entry.isDirectory()) {
 				walk(p)
-			} else if (EXT.test(name)) {
+			} else if (EXT.test(entry.name)) {
 				readFileSync(p, 'utf8').split('\n').forEach((line, i) => {
 					const m = MARKER.exec(line)
 					if (!m || line.includes('@nc-compat <versions>') || line.includes('MARKER') || line.includes('FORMAT')) {

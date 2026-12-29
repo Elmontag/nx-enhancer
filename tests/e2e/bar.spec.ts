@@ -185,7 +185,7 @@ test.describe('touch screens', () => {
 		const target = ['activity', 'notes', 'tasks', 'deck', 'contacts', 'calendar'].map((id) => hrefs.find((h) => !inBar.includes(h) && h.endsWith(`/apps/${id}/`))).find(Boolean)
 		test.skip(!target, 'every app is in the bar')
 		await page.locator(`#nxe-more a[href="${target}"]`).click()
-		await expect(page).toHaveURL(new RegExp(target!.replace('/index.php', '').replace(/\//g, '\\/')), { timeout: 30_000 })
+		await expect(page).toHaveURL((url) => url.href.includes(target!.replace('/index.php', '')), { timeout: 30_000 })
 		await page.locator('#nxe-rail').waitFor()
 		await expect(page.locator('.nxe-rail__more')).toHaveClass(/is-active/)
 	})

@@ -15,11 +15,13 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # waiting for @nextcloud/vite-config (vite ^7) and typescript-eslint (typescript <6.1);
+      # waiting for @nextcloud/vite-config (vite ^7, which takes sass ^1.70) and typescript-eslint (typescript <6.1);
       # remove when they allow the next major
       - dependency-name: vite
         update-types: [version-update:semver-major]
       - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: sass
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
