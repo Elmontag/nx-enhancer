@@ -6,13 +6,13 @@
 import type { CalEvent } from '../common/caldav'
 
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { hm } from '../common/days'
+import { hm, spanText } from '../common/days'
 import { baseHeight, EVENING, LANE, TRACK } from './fill'
 import { ribbon } from './ribbon'
 import { t } from '@/shared/l10n'
 
 /**
- * The day as a bar from 8 to 22 (longer when something is earlier or later) with a line at
+ * The day as a bar from 8 to 22 (longer when something of today is earlier or later) with a line at
  * the current time. Where the card is narrow the bar keeps its width and scrolls sideways,
  * starting a little before now.
  */
@@ -35,7 +35,7 @@ const height = computed(() => props.height ?? baseHeight(view.value.lanes))
  *
  * @param e the event
  */
-const meta = (e: CalEvent) => [hm(e.start) + '–' + hm(e.end), e.location].filter(Boolean).join(' · ')
+const meta = (e: CalEvent) => [spanText(e, props.now).replace(' – ', '–'), e.location].filter(Boolean).join(' · ')
 
 const box = ref<HTMLElement | null>(null)
 /** Brings the current time into view, with an hour of the past before it. */
@@ -57,7 +57,7 @@ watch(() => props.events, () => nextTick(toNow))
 		role="group"
 		:aria-label="events.length ? t('Timeline of today') : t('Timeline of today: no events')"
 		tabindex="0">
-		<div class="nxe-rb__in" :style="{ height: height + 'px' }">
+		<div class="nxe-rb__in" :style="{ height: height + 'px', '--nxe-rb-span': Math.max(1, view.span / 10) }">
 			<span
 				v-for="tk in view.ticks"
 				:key="tk.h"
@@ -68,10 +68,10 @@ watch(() => props.events, () => nextTick(toNow))
 				v-for="b in view.boxes"
 				:key="b.e.id"
 				class="nxe-rb__ev"
-				:class="{ 'is-past': b.past, 'is-tall': tall }"
+				:class="{ 'is-past': b.past, 'is-tall': tall, 'is-before': b.before, 'is-after': b.after }"
 				:href="href(b.e)"
-				:title="hm(b.e.start) + ' – ' + hm(b.e.end) + ' ' + b.e.title"
-				:aria-label="hm(b.e.start) + ' – ' + hm(b.e.end) + ' ' + b.e.title"
+				:title="spanText(b.e, now) + ' ' + b.e.title"
+				:aria-label="spanText(b.e, now) + ' ' + b.e.title"
 				:style="{ left: `calc(${b.left}% + ${GAP}px)`, width: `calc(${b.width}% - ${2 * GAP}px)`, top: top + b.lane * lane + 'px', height: lane - 6 + 'px' }"><span>{{ b.e.title }}</span><small v-if="tall" class="nxe-rb__meta">{{ meta(b.e) }}</small></a>
 			<span
 				v-if="view.now !== null"

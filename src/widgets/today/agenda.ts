@@ -7,6 +7,14 @@ import type { CalEvent } from '../common/caldav'
 
 import { day0 } from '../common/days'
 
+/**
+ * Whether an event takes all of today: all-day ones, and those with times on the days in between.
+ *
+ * @param e the event
+ * @param now the current time
+ */
+export const takesDay = (e: CalEvent, now: Date): boolean => e.allDay || (e.start <= day0(now) && e.end >= day0(now, 1))
+
 export interface Agenda {
 	/** everything that touches today, for the all-day line and the bar */
 	today: CalEvent[]
