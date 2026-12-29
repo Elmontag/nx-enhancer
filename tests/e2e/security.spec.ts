@@ -49,7 +49,7 @@ test.describe('permission boundaries', () => {
 		const ctx = await browser.newContext()
 		const page = await ctx.newPage()
 		await page.goto(baseURL + '/login')
-		for (const p of ['user/config', 'admin/config', 'admin/theme']) {
+		for (const p of ['user/config', 'user/targets', 'user/recent', 'admin/config', 'admin/theme']) {
 			const r = await page.evaluate(async (p) => (await fetch('/ocs/v2.php/apps/nxenhancer/api/v1/' + p, { headers: { 'OCS-APIRequest': 'true' } })).status, p)
 			expect(r, p).toBe(401)
 		}
@@ -124,4 +124,25 @@ test('data from other apps is shown as text, never as markup', async ({ userPage
 		await fetch(`/remote.php/dav/calendars/${uid}/personal/nxe-e2e-xss.ics`, { method: 'DELETE', headers: { requesttoken: w.OC.requestToken } })
 	})
 	await api(page, 'DELETE', 'apps/notifications/api/v2/notifications')
+})
+
+test('when the session ends, nothing of the start page stays in the browser', async ({ userPage: page }) => {
+	const kept = () => page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('nxe')))
+	// left open: Nextcloud notices it with the next request, clears the storage and goes to the login
+	await open(page, '/apps/dashboard/')
+	await expect.poll(async () => (await kept()).length).toBeGreaterThan(3)
+	const cookies = await page.context().cookies()
+	await page.context().clearCookies()
+	await page.evaluate(() => { fetch('/ocs/v2.php/cloud/user?format=json', { headers: { 'OCS-APIRequest': 'true' } }) })
+	await page.waitForURL(/\/login/)
+	await expect.poll(kept).toEqual([])
+
+	// opened again later: the login page comes at once, Nextcloud clears nothing then
+	await page.context().addCookies(cookies)
+	await open(page, '/apps/dashboard/')
+	await expect.poll(async () => (await kept()).length).toBeGreaterThan(3)
+	await page.context().clearCookies()
+	await page.goto('/index.php/apps/dashboard/')
+	await page.waitForURL(/\/login/)
+	await expect.poll(kept).toEqual([])
 })

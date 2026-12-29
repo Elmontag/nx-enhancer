@@ -10,6 +10,7 @@ const entry = (p: string) => resolve(join('src', p))
 export default createAppConfig({
 	early: entry('shell/early.ts'),
 	shell: entry('shell/main.ts'),
+	login: entry('login.ts'),
 	widgets: entry('widgets/main.ts'),
 	admin: entry('settings/admin.ts'),
 	design: entry('settings/design.ts'),

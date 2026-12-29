@@ -51,7 +51,7 @@
 * The start page is there at once when you come back to it: widgets, also those of other apps,
   and the header show their last content and are brought up to date in the background. The
   content is kept in the browser tab only, for at most twelve hours, and is gone after logging
-  out. The widgets for administrators (logs, security) are not kept.
+  out and as soon as the session has ended. The widgets for administrators (logs, security) are not kept.
 * Pages load faster: two kinds of rules made the browser look through the whole page again on
   every change. Files is there about a second earlier on a small computer; designs saved with
   earlier versions profit as well. For your own CSS: ask `html[data-nxe~="rail"]` instead of

@@ -8,7 +8,8 @@ import { getCurrentUser } from '@nextcloud/auth'
 /**
  * What the start page showed last, so it stands at once when the person comes back to it; the
  * current state is loaded behind it. Kept in the session storage: only in this tab, gone when
- * the tab closes, and cleared on logout (features/logout.ts forgets every key with "nxe-").
+ * the tab closes, on logout (features/logout.ts) and when the session has ended (Nextcloud clears
+ * the storage as soon as a page notices, src/login.ts does on the login page).
  */
 const NAME = 'nxe-seen:'
 const MAX_AGE = 12 * 60 * 60 * 1000
@@ -17,6 +18,7 @@ const MAX_CHARS = 200_000
 
 const prefix = () => NAME + (getCurrentUser()?.uid ?? '') + ':'
 let cleaned = false
+let opened = false
 
 /** Another account may have used this tab without a proper logout: its answers go. */
 function clean(): void {
@@ -26,6 +28,19 @@ function clean(): void {
 	cleaned = true
 	const mine = prefix()
 	Object.keys(sessionStorage).filter((k) => k.startsWith(NAME) && !k.startsWith(mine)).forEach((k) => sessionStorage.removeItem(k))
+}
+
+/**
+ * Whether this page may still write. Its mark goes with everything else when the storage is
+ * cleared; a page that is about to leave must not put its content back after that.
+ */
+function open(): boolean {
+	const mark = prefix() + '@open'
+	if (!opened) {
+		opened = true
+		sessionStorage.setItem(mark, '1')
+	}
+	return sessionStorage.getItem(mark) !== null
 }
 
 /**
@@ -58,6 +73,7 @@ export function thaw<T>(text: string): T {
 export function recall<T>(key: string): T | null {
 	try {
 		clean()
+		open()
 		const saved = thaw<{ at?: unknown, value?: T } | null>(sessionStorage.getItem(prefix() + key) ?? 'null')
 		const age = Date.now() - Number(saved?.at)
 		return age >= 0 && age < MAX_AGE ? saved?.value ?? null : null
@@ -74,6 +90,9 @@ export function recall<T>(key: string): T | null {
  */
 export function remember(key: string, value: unknown): void {
 	try {
+		if (!open()) {
+			return
+		}
 		const text = value === null ? '' : freeze({ at: Date.now(), value })
 		if (text && text.length <= MAX_CHARS) {
 			sessionStorage.setItem(prefix() + key, text)

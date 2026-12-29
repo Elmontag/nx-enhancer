@@ -57,6 +57,8 @@ class PageListener implements IEventListener {
 		self::$done = true;
 		try {
 			if ($login) {
+				// what the start page kept in this tab goes when the session has ended, see src/login.ts
+				Util::addScript(Application::APP_ID, 'nxenhancer-login');
 				$this->addTheme(null);
 				return;
 			}

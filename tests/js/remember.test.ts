@@ -5,12 +5,23 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, defineComponent, h } from 'vue'
-import { freeze, recall, remember, thaw } from '@/shared/remember'
 import { cutOf } from '@/shell/features/dashboard/cut'
 import { forgetDevice } from '@/shell/features/logout'
-import { useLoader } from '@/widgets/common/useLoader'
 
-beforeEach(() => sessionStorage.clear())
+let { freeze, recall, remember, thaw } = await import('@/shared/remember')
+let { useLoader } = await import('@/widgets/common/useLoader')
+
+/** As after opening a page: the modules start anew, the storage of the tab stays. */
+async function newPage() {
+	vi.resetModules();
+	({ freeze, recall, remember, thaw } = await import('@/shared/remember'));
+	({ useLoader } = await import('@/widgets/common/useLoader'))
+}
+
+beforeEach(async () => {
+	sessionStorage.clear()
+	await newPage()
+})
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 5) })
 
 describe('remembered answers', () => {
@@ -18,21 +29,42 @@ describe('remembered answers', () => {
 		const v = { a: [{ start: new Date(5), t: '2026-01-01T00:00:00.000Z', n: null }], d: new Date(7) }
 		expect(thaw(freeze(v))).toEqual(v)
 	})
-	it('are gone after logout and after half a day', () => {
+	it('are gone after logout and after half a day', async () => {
 		remember('x', { a: 1 })
 		expect(recall('x')).toEqual({ a: 1 })
 		forgetDevice()
 		expect(recall('x')).toBeNull()
+		await newPage()
 		remember('x', { a: 1 })
+		expect(recall('x')).toEqual({ a: 1 })
 		vi.useFakeTimers({ now: Date.now() + 13 * 3600_000 })
 		expect(recall('x')).toBeNull()
 		vi.useRealTimers()
+	})
+	it('are not put back by a page that is leaving after the storage was cleared', async () => {
+		remember('x', 'secret')
+		// Nextcloud does this when it notices that the session has ended
+		sessionStorage.clear()
+		remember('x', 'secret')
+		remember('y', 'secret')
+		expect(sessionStorage.length).toBe(0)
+		await newPage()
+		remember('x', 'next session')
+		expect(recall('x')).toBe('next session')
+	})
+	it('go on the login page, with everything else this app kept in the tab; other apps keep theirs', async () => {
+		remember('x', 'secret')
+		sessionStorage.setItem('nxenhancer.setupcheck', '[]')
+		sessionStorage.setItem('nxe-stage-return', '/apps/files')
+		sessionStorage.setItem('other', '1')
+		await import('@/login')
+		expect(Object.keys(sessionStorage)).toEqual(['other'])
 	})
 	it('that are unreadable or too large count as nothing', () => {
 		remember('x', 'y'.repeat(300_000))
 		expect(recall('x')).toBeNull()
 		remember('x', 1)
-		sessionStorage.setItem(sessionStorage.key(0)!, '{broken')
+		sessionStorage.setItem(Object.keys(sessionStorage).find((k) => k.endsWith(':x'))!, '{broken')
 		expect(recall('x')).toBeNull()
 	})
 })
