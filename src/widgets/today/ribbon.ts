@@ -15,8 +15,8 @@ const SHARE = 0.075
 
 export interface RibbonView {
 	ticks: Array<{ h: number, at: number }>
-	/** before, after: the event began before today, goes on after today */
-	boxes: Array<{ e: CalEvent, left: number, width: number, lane: number, past: boolean, before: boolean, after: boolean }>
+	/** running: begun and not over yet; done: how much of its box lies behind now, in percent; before, after: the event began before today, goes on after today */
+	boxes: Array<{ e: CalEvent, left: number, width: number, lane: number, past: boolean, running: boolean, done: number, before: boolean, after: boolean }>
 	lanes: number
 	/** hours the bar covers */
 	span: number
@@ -49,6 +49,7 @@ export function ribbon(events: CalEvent[], now: Date, until = LAST): RibbonView 
 	first -= first % 2
 	last = Math.min(24, last + last % 2)
 	const shortest = last - first > LAST - FIRST ? SHARE * (last - first) : SHORTEST
+	const h = hours(now)
 	const pos = (h: number) => ((h - first) / (last - first)) * 100
 	const ticks: RibbonView['ticks'] = []
 	for (let h = first; h <= last; h += 2) {
@@ -71,8 +72,8 @@ export function ribbon(events: CalEvent[], now: Date, until = LAST): RibbonView 
 		const next = Math.min(last, ...placed.filter((o, j) => j !== i && o.lane === lane && o.a >= b).map((o) => o.a))
 		const from = Math.max(first, Math.min(a, last - shortest))
 		const end = Math.max(Math.min(b, last), Math.min(next, from + shortest))
-		return { e, left: pos(from), width: pos(end) - pos(from), lane, past: e.end <= now, before, after }
+		const running = e.start <= now && now < e.end
+		return { e, left: pos(from), width: pos(end) - pos(from), lane, past: e.end <= now, running, done: running ? Math.max(0, Math.min(100, ((h - from) / (end - from)) * 100)) : 0, before, after }
 	})
-	const h = hours(now)
 	return { ticks, boxes, lanes: Math.max(1, free.length), span: last - first, now: h >= first && h <= last ? pos(h) : null }
 }

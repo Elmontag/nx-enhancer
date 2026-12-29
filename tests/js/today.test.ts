@@ -146,3 +146,23 @@ group('hours the bar covers', () => {
 		expect(spanText(ev('a', at(20, 22), at(21, 6)), NOW)).toMatch(new RegExp(`^${day(20)} `))
 	})
 })
+
+group('what is over, running and to come', () => {
+	const boxes = (...e: CalEvent[]) => Object.fromEntries(ribbon(e, NOW).boxes.map((b) => [b.e.id, b]))
+	it('marks an event as running from its first minute to its last', () => {
+		const b = boxes(ev('over', at(21, 9), at(21, 10, 20)), ev('starts', at(21, 10, 20), at(21, 11)), ev('half', at(21, 9, 20), at(21, 11, 20)), ev('later', at(21, 14), at(21, 15)))
+		expect([b.over!.past, b.over!.running]).toEqual([true, false])
+		expect([b.starts!.running, b.starts!.done]).toEqual([true, 0])
+		expect(b.half!.running).toBe(true)
+		expect(b.half!.done).toBeCloseTo(50)
+		expect([b.later!.past, b.later!.running, b.later!.done]).toEqual([false, false, 0])
+	})
+	it('knows how much is over of what began yesterday or ends tomorrow', () => {
+		const b = boxes(ev('since', at(20, 20), at(21, 12)), ev('trip', at(21, 9), at(22, 9)))
+		const now = ribbon([], NOW).now!
+		for (const x of [b.since!, b.trip!]) {
+			expect(x.running).toBe(true)
+			expect(x.left + x.width * x.done / 100).toBeCloseTo(now)
+		}
+	})
+})

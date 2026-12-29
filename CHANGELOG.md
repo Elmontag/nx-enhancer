@@ -35,6 +35,9 @@
 * The start page uses wide windows: its content grows to 1800 pixels (before: 1280), the widgets
   grow with it.
 * A new event from Quick capture or the palette shows in Today at once.
+* Today marks the event that is running with a frame in the color of the current time, in every design,
+  and says so to screen readers. In the header, events that are over have only an outline left. For your
+  own CSS: `.nxe-rb__ev.is-now`, and `--nxe-done` on it holds how much of it has passed.
 * The calendar is calmer in every design: fine lines, today only tinted, days of other months
   without a grey block, titles of events before their times and longer ones cut off less often.
 * The start page is there at once when you come back to it: widgets, also those of other apps,

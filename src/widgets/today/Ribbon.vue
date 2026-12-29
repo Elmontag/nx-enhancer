@@ -37,6 +37,15 @@ const height = computed(() => props.height ?? baseHeight(view.value.lanes))
  */
 const meta = (e: CalEvent) => [spanText(e, props.now).replace(' – ', '–'), e.location].filter(Boolean).join(' · ')
 
+/**
+ * Time, title and, in words, that the event is running: not everyone sees the mark.
+ *
+ * @param b its box
+ * @param b.e the event
+ * @param b.running whether it is running
+ */
+const label = (b: { e: CalEvent, running: boolean }) => [spanText(b.e, props.now) + ' ' + b.e.title, b.running && t('running now')].filter(Boolean).join(', ')
+
 const box = ref<HTMLElement | null>(null)
 /** Brings the current time into view, with an hour of the past before it. */
 function toNow() {
@@ -68,11 +77,11 @@ watch(() => props.events, () => nextTick(toNow))
 				v-for="b in view.boxes"
 				:key="b.e.id"
 				class="nxe-rb__ev"
-				:class="{ 'is-past': b.past, 'is-tall': tall, 'is-before': b.before, 'is-after': b.after }"
+				:class="{ 'is-past': b.past, 'is-now': b.running, 'is-tall': tall, 'is-before': b.before, 'is-after': b.after }"
 				:href="href(b.e)"
-				:title="spanText(b.e, now) + ' ' + b.e.title"
-				:aria-label="spanText(b.e, now) + ' ' + b.e.title"
-				:style="{ left: `calc(${b.left}% + ${GAP}px)`, width: `calc(${b.width}% - ${2 * GAP}px)`, top: top + b.lane * lane + 'px', height: lane - 6 + 'px' }"><span>{{ b.e.title }}</span><small v-if="tall" class="nxe-rb__meta">{{ meta(b.e) }}</small></a>
+				:title="label(b)"
+				:aria-label="label(b)"
+				:style="{ left: `calc(${b.left}% + ${GAP}px)`, width: `calc(${b.width}% - ${2 * GAP}px)`, top: top + b.lane * lane + 'px', height: lane - 6 + 'px', '--nxe-done': b.running ? b.done + '%' : undefined }"><span>{{ b.e.title }}</span><small v-if="tall" class="nxe-rb__meta">{{ meta(b.e) }}</small></a>
 			<span
 				v-if="view.now !== null"
 				class="nxe-rb__now"

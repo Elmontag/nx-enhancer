@@ -268,11 +268,14 @@
 		&.is-before { border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
 		&.is-after { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
 		&.is-past { border-color: var(--nxe-w-line); background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); color: var(--nxe-w-muted) !important; }
+		// running: framed in the color of the current time. A frame, because designs paint the ground themselves
+		&.is-now { border-color: var(--nxe-w-dot); box-shadow: 0 0 0 1px var(--nxe-w-dot); font-weight: 600; }
 	}
 	&__now { position: absolute; z-index: 2; top: 20px; bottom: 0; margin-inline-start: -1px; border-inline-start: 2px solid var(--nxe-w-accent); pointer-events: none; &::before { content: ''; position: absolute; left: -6px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--nxe-w-accent); } }
 }
 // Today in the header: the day is a track, filled up to now, with its events below it.
-// For designs: .nxe-rb__track, its past .nxe-rb__track > i, the current time .nxe-rb__now
+// For designs: .nxe-rb__ev is over (.is-past), running (.is-now, --nxe-done: how much of it is behind) or to come;
+// .nxe-rb__track, its past .nxe-rb__track > i, the current time .nxe-rb__now
 .nxe-hero .nxe-widget {
 	--nxe-w-line: color-mix(in srgb, var(--nxe-head-ink) 24%, transparent);
 	--nxe-w-muted: var(--nxe-head-ink);
@@ -293,7 +296,10 @@
 		box-shadow: 0 0 0 1px var(--nxe-w-line);
 		small { color: var(--color-text-maxcontrast); }
 		&:hover { background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); }
-		&.is-past { background: color-mix(in srgb, var(--color-main-background) 45%, transparent); color: var(--color-main-text) !important; }
+		// what is over has no ground of its own any more, only its outline
+		&.is-past { background: none; color: var(--nxe-head-ink) !important; small { color: inherit; } }
+		&.is-past.is-tall span { font-weight: 400; }
+		&.is-now { box-shadow: 0 0 0 2px var(--nxe-w-dot); }
 		&.is-tall { justify-content: flex-start; padding: 9px 11px; gap: 2px; span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; font-weight: 600; line-height: 17px; white-space: normal; hyphens: auto; overflow-wrap: anywhere; } }
 	}
 	// the hint of Quick capture lies over what follows, so nothing moves while typing
