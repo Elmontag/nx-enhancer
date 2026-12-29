@@ -8,6 +8,10 @@
 
 ### Added
 
+* Own designs as files: "Import design" beside the templates takes a CSS file from the designer or
+  from another Nextcloud as a new own design and chooses it; "Export design" hands one out. Name and
+  base travel in the first line, and the designer can open the file again. Nothing that exists is
+  replaced.
 * Own designs can leave their rules to the app: a design made with the designer then holds
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
@@ -86,6 +90,7 @@
 
 ### Fixed
 
+* Phones in languages read from right to left: Today opens at the current time, not at the evening.
 * The logo in the app bar no longer blinks when changing apps: a logo that is shown in the color of
   the bar had its own colors for a second on every page, and was darker while the pages changed.
 * The page names the web app of the whole cloud before it has finished loading, no longer only once

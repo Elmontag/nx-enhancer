@@ -13,6 +13,10 @@ export interface OwnDesign { id: string, name: string, base: string, css: string
 
 /** As many as the server takes (Schema::OWN_DESIGNS_MAX). */
 export const OWN_MAX = 8
+/** Longest name the server takes. */
+const NAME_MAX = 60
+/** Longest CSS of a design in bytes (Schema::CUSTOM_CSS_MAX). */
+export const CSS_MAX = 2 * 1024 * 1024
 export const OWN_ID = /^own-[a-z0-9]{6,32}$/
 
 /**
@@ -35,12 +39,91 @@ export function ownDesigns(value: unknown): OwnDesign[] {
 export function newDesign(taken: OwnDesign[], base: string): OwnDesign {
 	const bytes = crypto.getRandomValues(new Uint8Array(6))
 	const id = 'own-' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+	return { id, name: freeName(taken, t('Own design')), base, css: '' }
+}
+
+/**
+ * The name itself, or with a number when a design has it already.
+ *
+ * @param taken designs that exist
+ * @param wanted name
+ */
+function freeName(taken: OwnDesign[], wanted: string): string {
 	const names = new Set(taken.map((d) => d.name))
-	let name = t('Own design')
+	let name = wanted
 	for (let i = 2; names.has(name); i++) {
-		name = t('Own design') + ' ' + i
+		name = wanted.slice(0, NAME_MAX - 3) + ' ' + i
 	}
-	return { id, name, base, css: '' }
+	return name
+}
+
+/** First line of an exported file: name and base, which the CSS itself does not know. */
+const HEAD = /^\uFEFF?\/\* nxe-design: (\{.*\}) \*\/\r?\n/
+/** The settings the designer writes into its files. */
+const DESIGNER = /^ \* nxs:(\{.*\})\r?$/m
+
+/**
+ * One value out of a line of JSON, '' when there is none.
+ *
+ * @param json text
+ * @param key name
+ */
+function textIn(json: string | undefined, key: string): string {
+	try {
+		const v = JSON.parse(json ?? '{}')?.[key]
+		return typeof v === 'string' ? v.trim() : ''
+	} catch {
+		return ''
+	}
+}
+
+/**
+ * An own design as a file: its CSS as it is, so the designer can still open it, below one line
+ * with name and base.
+ *
+ * @param design the own design
+ */
+export function designFile(design: OwnDesign): { name: string, text: string } {
+	const head = JSON.stringify({ name: design.name, base: design.base }).replaceAll('*/', '*\\/')
+	const name = design.name.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+	return { name: (name || 'design') + '.css', text: `/* nxe-design: ${head} */\n${design.css}` }
+}
+
+/**
+ * Name, base and CSS out of a file: exported here, made with the designer, or any stylesheet.
+ *
+ * @param text what is in the file
+ * @param file its name, for a stylesheet that does not say its own
+ * @param templates bundled templates; a base that is not among them counts as none
+ * @return null when there is no CSS in it
+ */
+export function readDesign(text: string, file: string, templates: Template[]): Omit<OwnDesign, 'id'> | null {
+	const head = HEAD.exec(text)?.[1]
+	const css = text.replace(HEAD, '').replace(/^\uFEFF/, '')
+	const made = DESIGNER.exec(css)?.[1]
+	try {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(css)
+		if (!sheet.cssRules.length) {
+			return null
+		}
+	} catch {
+		return null
+	}
+	// files of the designer are drawn on Wolkenblau
+	const base = head ? textIn(head, 'base') : made ? 'wolkenblau' : ''
+	const name = textIn(head, 'name') || textIn(made, 'name') || file.replace(/\.css$/i, '').trim()
+	return { name: name.slice(0, NAME_MAX), base: templates.some((x) => x.id === base) ? base : '', css }
+}
+
+/**
+ * A design from a file as a new own design; one of the same name stays as it is.
+ *
+ * @param taken designs that exist
+ * @param read what the file holds
+ */
+export function importedDesign(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>): OwnDesign {
+	return { ...newDesign(taken, read.base), css: read.css, name: freeName(taken, read.name || t('Own design')) }
 }
 
 /** Colours a picture of a design is drawn in; '' where unknown. */

@@ -5,10 +5,11 @@
 <script setup lang="ts">
 import type { OwnDesign, Template } from './design'
 
-import { Trash2 } from 'lucide-vue-next'
+import { FileDown, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import CssEditor from './CssEditor.vue'
+import { designFile } from './design'
 import { t } from '@/shared/l10n'
 
 /** Name, base template and CSS of one own design; saved together, deleted after asking once more. */
@@ -21,6 +22,16 @@ const draft = ref<OwnDesign>({ ...props.design })
 watch(() => JSON.stringify(props.design), () => { draft.value = { ...props.design } })
 const dirty = computed(() => (['name', 'base', 'css'] as const).some((k) => (draft.value[k] ?? '') !== (props.design[k] ?? '')) && draft.value.name.trim() !== '')
 const asking = ref(false)
+
+/** Hands the saved design out as a file, for the designer or another Nextcloud. */
+function download() {
+	const file = designFile(props.design)
+	const a = document.createElement('a')
+	a.href = URL.createObjectURL(new Blob([file.text], { type: 'text/css' }))
+	a.download = file.name
+	a.click()
+	setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 </script>
 
 <template>
@@ -56,6 +67,17 @@ const asking = ref(false)
 			@save="emit('save', { ...draft, name: draft.name.trim() })"
 			@discard="draft = { ...design }" />
 		<div class="nxe-own__remove">
+			<NcButton
+				v-if="!asking"
+				variant="tertiary"
+				:disabled="dirty || !design.css"
+				:title="dirty ? t('Save the design first') : undefined"
+				@click="download">
+				<template #icon>
+					<FileDown :size="16" />
+				</template>
+				{{ t('Export design') }}
+			</NcButton>
 			<NcButton v-if="!asking" variant="tertiary" @click="asking = true">
 				<template #icon>
 					<Trash2 :size="16" />

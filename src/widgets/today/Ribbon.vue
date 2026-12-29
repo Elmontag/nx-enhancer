@@ -51,7 +51,9 @@ const box = ref<HTMLElement | null>(null)
 function toNow() {
 	const el = box.value
 	if (el && view.value.now !== null && el.scrollWidth > el.clientWidth) {
-		el.scrollLeft = (view.value.now / 100) * el.scrollWidth - el.clientWidth * 0.2
+		const left = (view.value.now / 100) * el.scrollWidth - el.clientWidth * 0.2
+		// the bar runs from left to right in every language; read from the right, scrolling starts at its end
+		el.scrollLeft = getComputedStyle(el).direction === 'rtl' ? left - (el.scrollWidth - el.clientWidth) : left
 	}
 }
 onMounted(() => nextTick(toNow))

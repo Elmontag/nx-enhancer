@@ -21,7 +21,7 @@ changing what other apps do or what anybody is allowed to see.
 | Continuous playback | Music keeps playing while switching apps in the same tab; a mini player in the rail (on phones a strip above the bar) controls it. |
 | Dashboard | Calm header (weather, next event, status), widget sizes, Today as a timeline, Upcoming events, Tasks to tick off, Waiting for you, Continue, Quick capture, Storage; admin widgets in their own tab. |
 | Size of the interface | “Large” for touch screens and people who see less well. |
-| Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
+| Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS, imported and exported as files) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
 
 Every module can be switched off, limited to groups and preset for everyone; the
 administration decides which preferences people may change (“lock”).

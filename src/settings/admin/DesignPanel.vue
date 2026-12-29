@@ -7,7 +7,7 @@ import type { SaveState } from '../useConfig'
 import type { Colours, OwnDesign, Template } from './design'
 
 import { generateUrl } from '@nextcloud/router'
-import { Check, ExternalLink, Plus } from 'lucide-vue-next'
+import { Check, ExternalLink, FileUp, Plus } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
@@ -16,7 +16,7 @@ import CssEditor from './CssEditor.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { newDesign, OWN_MAX, ownDesigns, ownLook } from './design'
+import { CSS_MAX, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -96,6 +96,33 @@ async function add() {
 	const d = newDesign(own.value, base)
 	if (await store([...own.value, d])) {
 		await choose(d.id)
+	}
+}
+
+const picker = ref<HTMLInputElement>()
+const importError = ref('')
+
+/** A design from a file, as a new one and chosen right away; nothing that exists is replaced. */
+async function importFile() {
+	const file = picker.value?.files?.[0]
+	if (!file || !cfg.value) {
+		return
+	}
+	importError.value = ''
+	const read = file.size > CSS_MAX ? undefined : readDesign(await file.text().catch(() => ''), file.name, templates.value)
+	// the same file can be picked again
+	picker.value!.value = ''
+	if (!read) {
+		importError.value = read === null ? t('There is no CSS in this file.') : t('This file is too large. A design can have up to 2 MiB.')
+		return
+	}
+	const d = importedDesign(own.value, read)
+	if (await store([...own.value, d])) {
+		await choose(d.id)
+	} else {
+		// said here: the design open below has nothing to do with it
+		importError.value = cfg.value.errors.theme_own ?? ''
+		delete cfg.value.errors.theme_own
 	}
 }
 
@@ -197,7 +224,25 @@ async function saveSupplement() {
 					<span class="nxe-theme__plus"><Plus :size="24" aria-hidden="true" /></span>
 					<span class="nxe-theme__name">{{ t('Own design') }}</span>
 				</button>
+				<button
+					v-if="own.length < OWN_MAX"
+					type="button"
+					class="nxe-theme nxe-theme--import"
+					:title="t('A CSS file from the designer or from another Nextcloud')"
+					@click="picker?.click()">
+					<span class="nxe-theme__plus"><FileUp :size="24" aria-hidden="true" /></span>
+					<span class="nxe-theme__name">{{ t('Import design') }}</span>
+				</button>
 			</div>
+			<input
+				ref="picker"
+				type="file"
+				accept=".css,text/css"
+				hidden
+				@change="importFile">
+			<p v-if="importError" class="nxe-setting__error" role="alert">
+				{{ importError }}
+			</p>
 			<p v-if="cfg.errors.theme_template" class="nxe-setting__error" role="alert">
 				{{ cfg.errors.theme_template }}
 			</p>

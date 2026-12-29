@@ -6,7 +6,7 @@
 import type { OwnDesign, Template } from '@/settings/admin/design'
 
 import { describe, expect, it } from 'vitest'
-import { ownLook } from '@/settings/admin/design'
+import { designFile, importedDesign, ownLook, readDesign } from '@/settings/admin/design'
 
 const templates: Template[] = [
 	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917' },
@@ -56,5 +56,45 @@ describe('pictures of own designs', () => {
 		const css = ':root { --theme-scene: url("https://x.example/a.png"); --nxs-rail: url(//x.example/b); --nxs-card: var(--nxs-card); }'
 		expect(ownLook(own('schmiede', css), templates, nextcloud)).toMatchObject({ rail: '', card: '', scene: '' })
 		expect(ownLook(own('schmiede', '}}{ :root { --x'), templates, nextcloud).primary).toBe('#7A3B3B')
+	})
+})
+
+describe('designs as files', () => {
+	const bundled: Template[] = [...templates, { id: 'wolkenblau', name: 'Wolkenblau', description: '', primary: '', background: '' }]
+	const made = '/*\n * Meer – eigenes Design für NX Enhancer\n * nxs:{"name":"Meer","style":"frost"}\n */\n/* nxe-rules: base open */\n:root { --nxs-rail: #fff; }\n'
+
+	it('come back as they were exported, whatever the name is', () => {
+		for (const name of ['Mine', 'Ende */ a{color:red}', '"Zitat" \\ Ü', '…']) {
+			const d = { ...own('schmiede', made), name }
+			const file = designFile(d)
+			expect(file.text.indexOf('*/')).toBe(file.text.indexOf('\n') - 2)
+			expect(file.name).toMatch(/^[a-z0-9-]+\.css$/)
+			expect(readDesign(file.text, file.name, bundled)).toEqual({ name, base: 'schmiede', css: made })
+		}
+	})
+
+	it('of the designer bring their name and start from Wolkenblau', () => {
+		expect(readDesign(made, 'x.css', bundled)).toEqual({ name: 'Meer', base: 'wolkenblau', css: made })
+		expect(readDesign('\uFEFF' + made.replaceAll('\n', '\r\n'), 'x.css', bundled)).toMatchObject({ name: 'Meer', base: 'wolkenblau' })
+	})
+
+	it('any other stylesheet is named after its file and has no base', () => {
+		expect(readDesign('a { color: red }', 'Firma blau.CSS', bundled)).toEqual({ name: 'Firma blau', base: '', css: 'a { color: red }' })
+	})
+
+	it('unknown bases count as none, damaged lines do no harm, files without CSS are refused', () => {
+		expect(readDesign('/* nxe-design: {"name":"A","base":"../x"} */\na { color: red }', 'x.css', bundled)).toMatchObject({ name: 'A', base: '' })
+		expect(readDesign('/* nxe-design: {"name":1,} */\na { color: red }', 'x.css', bundled)).toMatchObject({ name: 'x', base: '' })
+		expect(readDesign('/* nxe-design: {"name":["A"]} */\na { color: red }', 'x.css', bundled)).toMatchObject({ name: 'x' })
+		expect(readDesign('just some text', 'x.css', bundled)).toBeNull()
+		expect(readDesign('', 'x.css', bundled)).toBeNull()
+	})
+
+	it('never replace a design of the same name, and stay within the length of names', () => {
+		const long = 'x'.repeat(60)
+		const taken = [{ ...own(''), name: 'Meer' }, { ...own(''), name: long }]
+		expect(importedDesign(taken, { name: 'Meer', base: '', css: 'a' })).toMatchObject({ name: 'Meer 2', css: 'a', id: expect.stringMatching(/^own-[0-9a-f]{12}$/) })
+		expect(importedDesign(taken, { name: long, base: '', css: '' }).name).toHaveLength(59)
+		expect(readDesign('a { color: red }', 'y'.repeat(90) + '.css', bundled)!.name).toHaveLength(60)
 	})
 })

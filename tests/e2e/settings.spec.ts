@@ -251,7 +251,7 @@ test('a person can switch the interface off for themselves', async ({ instance, 
 
 test('design: choosing a template serves it, custom CSS is validated', async ({ adminPage: page, as }) => {
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
-	const cards = page.locator('.nxe-theme:not(.nxe-theme--own, .nxe-theme--add)')
+	const cards = page.locator('.nxe-theme:not(.nxe-theme--own, .nxe-theme--add, .nxe-theme--import)')
 	// "None" plus every bundled template
 	await expect(cards).toHaveCount(1 + MANIFEST.length)
 	const before = await themeValues(page)
@@ -336,6 +336,44 @@ test('own designs: switching between them and the templates works, the supplemen
 		await editor.getByRole('button', { name: 'Delete “E2E design”' }).click()
 		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E design' })).toHaveCount(0)
 		await expect(page.locator('.nxe-theme', { hasText: 'Schmiede' })).toHaveAttribute('aria-checked', 'true')
+	} finally {
+		await putThemeBack(page, before)
+	}
+})
+
+test('designs as files: export, import beside the first one, and a refused file says why', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
+	await page.locator('.nxe-theme').first().waitFor()
+	const before = await themeValues(page)
+	const pick = (name: string, css: string) => page.locator('.nxe-design input[type=file]').setInputFiles({ name, mimeType: 'text/css', buffer: Buffer.from(css) })
+	try {
+		// a file as the designer writes it: name inside, base Wolkenblau, rules by name
+		await pick('any.css', '/*\n * E2E sea\n * nxs:{"name":"E2E sea"}\n */\n/* nxe-rules: base open */\n:root { --nxe-import-e2e: 1; }\n')
+		const own = page.locator('.nxe-theme--own', { hasText: 'E2E sea' })
+		await expect(own).toHaveAttribute('aria-checked', 'true')
+		const editor = page.locator('.nxe-own')
+		await expect(editor.getByLabel('Name')).toHaveValue('E2E sea')
+		await expect(editor.getByLabel('Starts from')).toHaveValue('wolkenblau')
+		await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--nxe-import-e2e').trim())).toBe('1')
+
+		const wait = page.waitForEvent('download')
+		await editor.getByRole('button', { name: 'Export design' }).click()
+		const file = await wait
+		expect(file.suggestedFilename()).toBe('e2e-sea.css')
+		const text = readFileSync(await file.path(), 'utf8')
+		expect(text).toContain('* nxs:{"name":"E2E sea"}')
+		await pick(file.suggestedFilename(), text)
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea 2' })).toHaveAttribute('aria-checked', 'true')
+		const list = (await themeValues(page)).theme_own as { name: string, base: string, css: string }[]
+		const [first, second] = list.slice(-2)
+		expect(second).toMatchObject({ base: first!.base, css: first!.css })
+
+		// what the server refuses changes nothing and is said beside the import
+		await pick('evil.css', 'a { background: url(https://evil.example/x.png) }')
+		await expect(page.locator('.nxe-design > .nxe-setting__error')).not.toBeEmpty()
+		await pick('empty.css', 'no css')
+		await expect(page.locator('.nxe-design > .nxe-setting__error')).toHaveText('There is no CSS in this file.')
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea' })).toHaveCount(2)
 	} finally {
 		await putThemeBack(page, before)
 	}
