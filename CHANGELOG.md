@@ -4,7 +4,7 @@
 -->
 # Changelog
 
-## Unreleased
+## 1.6.0 – 2026-12-29
 
 ### Added
 
@@ -26,7 +26,6 @@
   bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
   own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
   included designs uses it.
-
 * App names in the rail can also appear as a label beside the icon, which then stays as it is:
   "On hover, as a label" in the settings. Designs can ask for it with
   `--nxe-rail-names: tag`; it counts as long as "On hover" is set. For your own CSS: the label is
@@ -146,7 +145,6 @@
   of the viewer.
 * Calendar in the six designs: back, period and forward are one control instead of three
   boxes, and days of the months before and after are only hinted at.
-
 * Files on phones: the "New" button lay behind the app bar and could not be reached. It now
   floats above the bar (and above the mini player) at a size for a thumb.
 

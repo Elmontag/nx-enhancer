@@ -22,7 +22,7 @@
 - A larger interface is available for touch screens and for people who see less well.
 
 **Dashboard**
-- The header shows the greeting, the next event, the weather and the status, including a focus hour, with buttons for upload and search.
+- The header shows the greeting, the next event, the weather and the status, including a focus hour, with a search button and quick capture for events, tasks and notes. Today can stand there as well.
 - All widgets share one card style and come in four sizes. NX Enhancer adds Today (a timeline, followed by the next events when there is room), Upcoming events, Tasks, Waiting for you (forms, invitations, chats, notifications), Continue, Quick capture, Notes, Favorites and Storage. A widget is only offered when the app it uses is installed.
 
 **Install as an app**
@@ -33,7 +33,7 @@
 - Announcements appear at the top of every app, for everyone or for groups, with a start and an end date.
 - Administrators can share shortcuts with groups, also with their own pictures, and set the pinned apps per group, for example Photos and Calendar for a family and Files and Talk for an office.
 - Admin widgets have their own tab: quick actions, system health, security, log, design, accounts, storage of the cloud and messages to everyone.
-- Theme templates and own designs, based on a template with additional CSS, change the look. Wolkenblau is active after the installation. The design can be handed over to a group.
+- Theme templates and own designs, based on a template with additional CSS, change the look. Own designs can be put together in the designer on nxenhancer.de and are imported and exported as files. Wolkenblau is active after the installation. The design can be handed over to a group.
 
 **Privacy and security**
 - Data is loaded through the public APIs of Nextcloud with the permissions of the signed-in person. The server decides who sees announcements and shared shortcuts and checks every setting before saving it. NX Enhancer inserts content of other apps, such as titles of events or notifications, as text and never as HTML. Uploaded SVG pictures are cleaned of scripts and links before they are stored.
@@ -53,7 +53,7 @@ Rail, palette, shortcuts and media handling work with any app, also with apps NX
 - Eine größere Oberfläche steht für Touchscreens und für Menschen bereit, die schlechter sehen.
 
 **Dashboard**
-- Der Kopf zeigt die Begrüßung, den nächsten Termin, das Wetter und den Status samt Fokus-Stunde, dazu Knöpfe zum Hochladen und Suchen.
+- Der Kopf zeigt die Begrüßung, den nächsten Termin, das Wetter und den Status samt Fokus-Stunde, dazu einen Knopf zum Suchen und „Schnell notiert“ für Termine, Aufgaben und Notizen. Auch „Heute“ kann dort stehen.
 - Alle Widgets haben einen gemeinsamen Kartenstil und vier Größen. NX Enhancer bringt Heute (eine Zeitleiste, darunter bei Platz die nächsten Termine), Kommende Termine, Aufgaben, Wartet auf dich (Formulare, Einladungen, Chats, Mitteilungen), Weitermachen, Schnell notiert, Notizen, Favoriten und Speicher mit. Ein Widget wird nur angeboten, wenn die App installiert ist, auf die es zugreift.
 
 **Als App installieren**
@@ -64,14 +64,14 @@ Rail, palette, shortcuts and media handling work with any app, also with apps NX
 - Ankündigungen erscheinen oben in jeder App, für alle oder für Gruppen, mit Beginn und Ende.
 - Die Administration kann Lesezeichen mit Gruppen teilen, auch mit eigenen Bildern, und die angehefteten Apps je Gruppe festlegen, etwa Fotos und Kalender für eine Familie und Dateien und Talk für ein Büro.
 - Admin-Widgets haben einen eigenen Reiter: Schnellaktionen, Systemzustand, Sicherheit, Protokoll, Design, Konten, Speicher der Cloud und Nachrichten an alle.
-- Design-Vorlagen und eigene Designs aus einer Vorlage mit zusätzlichem CSS bestimmen das Aussehen. Nach der Installation ist Wolkenblau aktiv. Das Design lässt sich an eine Gruppe übergeben.
+- Design-Vorlagen und eigene Designs aus einer Vorlage mit zusätzlichem CSS bestimmen das Aussehen. Eigene Designs lassen sich im Designer auf nxenhancer.de zusammenstellen und als Datei importieren und exportieren. Nach der Installation ist Wolkenblau aktiv. Das Design lässt sich an eine Gruppe übergeben.
 
 **Datenschutz und Sicherheit**
 - Daten werden über die öffentlichen Schnittstellen von Nextcloud mit den Rechten der angemeldeten Person geladen. Wer Ankündigungen und geteilte Lesezeichen sieht, entscheidet der Server; er prüft außerdem jede Einstellung vor dem Speichern. Inhalte anderer Apps, etwa Titel von Terminen oder Mitteilungen, fügt NX Enhancer als Text ein, nie als HTML. Hochgeladene SVG-Bilder werden vor dem Speichern von Skripten und Verweisen bereinigt.
 - Mit ?nxe=off an einer Adresse erscheint die normale Oberfläche von Nextcloud. Ob Personen NX Enhancer dauerhaft für sich abschalten dürfen, entscheidet die Administration.
 
 Leiste, Palette, Lesezeichen und Medien funktionieren mit jeder App, auch mit Apps, die NX Enhancer nicht kennt.]]></description>
-	<version>1.5.0</version>
+	<version>1.6.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/Elmontag">Ludwig Montag</author>
 	<namespace>NxEnhancer</namespace>
@@ -80,7 +80,7 @@ Leiste, Palette, Lesezeichen und Medien funktionieren mit jeder App, auch mit Ap
 	</types>
 	<category>customization</category>
 	<category>dashboard</category>
-	<website>https://github.com/Elmontag/nx-enhancer</website>
+	<website>https://nxenhancer.de</website>
 	<bugs>https://github.com/Elmontag/nx-enhancer/issues</bugs>
 	<repository type="git">https://github.com/Elmontag/nx-enhancer.git</repository>
 	<screenshot>https://raw.githubusercontent.com/Elmontag/nx-enhancer/main/docs/screenshots/1-start-page.png</screenshot>
