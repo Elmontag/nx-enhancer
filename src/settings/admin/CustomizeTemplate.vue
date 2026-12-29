@@ -3,27 +3,45 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { Pencil } from 'lucide-vue-next'
+import { Code, ExternalLink } from 'lucide-vue-next'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { t } from '@/shared/l10n'
 
-/** Below the chosen template: the way to a copy of it, which the template survives unchanged. */
-defineProps<{ nextcloud?: boolean }>()
+/**
+ * Below the chosen template: the two ways to a design of one's own that begins with it, in the
+ * designer or with CSS. The template survives both unchanged. The designer does not know the look
+ * of Nextcloud itself.
+ */
+defineProps<{ designer?: string, css: boolean }>()
 const emit = defineEmits<{ (e: 'customize'): void }>()
 </script>
 
 <template>
-	<div class="nxe-customize">
-		<NcButton variant="primary" aria-describedby="nxe-customize-hint" @click="emit('customize')">
-			<template #icon>
-				<Pencil :size="18" />
-			</template>
-			{{ nextcloud ? t('Customize Nextcloud default') : t('Customize this template') }}
-		</NcButton>
-		<p id="nxe-customize-hint">
-			{{ nextcloud
-				? t('Makes a design that changes Nextcloud\'s own look with your CSS.')
-				: t('Makes a copy that you change with your own CSS. The template itself stays as it is.') }}
+	<div class="nxe-customize" role="group" aria-labelledby="nxe-customize-title">
+		<strong id="nxe-customize-title">{{ designer ? t('Customize this template') : t('Customize Nextcloud default') }}</strong>
+		<p>
+			{{ designer
+				? t('In the designer you begin with this template and change colours, picture and typeface without CSS. The template itself stays as it is.')
+				: t('Makes a design that changes Nextcloud\'s own look with your CSS.') }}
 		</p>
+		<div class="nxe-customize__ways">
+			<NcButton
+				v-if="designer"
+				variant="secondary"
+				:href="designer"
+				target="_blank"
+				rel="noopener noreferrer">
+				<template #icon>
+					<ExternalLink :size="18" />
+				</template>
+				{{ t('Open in the designer') }}
+			</NcButton>
+			<NcButton v-if="css" :variant="designer ? 'tertiary' : 'secondary'" @click="emit('customize')">
+				<template #icon>
+					<Code :size="18" />
+				</template>
+				{{ t('With your own CSS') }}
+			</NcButton>
+		</div>
 	</div>
 </template>

@@ -55,7 +55,7 @@ function download() {
 		</label>
 		<p class="nxe-own__origin">
 			{{ designer
-				? t('Made with the designer. To change it, export the design and open the file in the designer.')
+				? t('Made with the designer. To change it, export the design, open the file in the designer and import the new one here; it can replace this one.')
 				: template
 					? t('Customized copy of {name}. The template itself stays as it is.', { name: template })
 					: t('Your CSS changes Nextcloud\'s own look.') }}

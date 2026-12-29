@@ -10,8 +10,9 @@
 
 * Own designs as files: "Import design" beside the templates takes a CSS file from the designer or
   from another Nextcloud as a new own design and chooses it; "Export design" hands one out. Name and
-  base travel in the first line, and the designer can open the file again. Nothing that exists is
-  replaced. A button above the templates opens the designer on nxenhancer.de.
+  base travel in the first line, and the designer can open the file again. When a file looks like the
+  new version of a design you have, the app asks whether to replace it. A button above the templates
+  opens the designer on nxenhancer.de, with "Import design" beside it.
 * Own designs can leave their rules to the app: a design made with the designer then holds
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
@@ -37,10 +38,12 @@
 
 ### Changed
 
-* Design settings: "Customize this template" below the chosen template makes a copy to change with your own
-  CSS; the template itself is never touched. It replaces the card "Own design" and the choice "Starts
-  from", which is now the template you came from and can be changed under "Advanced". Designs made with
-  the designer always stand on Wolkenblau, on which they are drawn, and keep their CSS folded.
+* Design settings: "Customize this template" stands right below the chosen template. It opens the
+  designer with that template, or makes a copy to change with your own CSS; the template itself is
+  never touched. An own design is edited right below its card. This replaces the card "Own design"
+  and the choice "Starts from", which is now the template you came from and can be changed under
+  "Advanced". Designs made with the designer always stand on Wolkenblau, on which they are drawn,
+  and keep their CSS folded.
 * Quick capture stands in the header of the start page, where "Upload" was: an upload there gave no
   hint where the file would end up. The widget can be moved back among the others in the same place
   as Today. Dropping files on the header no longer uploads them.

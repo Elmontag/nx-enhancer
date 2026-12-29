@@ -18,7 +18,7 @@ import CustomizeTemplate from './CustomizeTemplate.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { CSS_MAX, designerUrl, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
+import { CSS_MAX, designerUrl, earlierVersion, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -59,7 +59,8 @@ const currentOwn = computed(() => own.value.find((d) => d.id === current.value))
 const currentName = computed(() => currentOwn.value?.name ?? templates.value.find((x) => x.id === current.value)?.name ?? t('Nextcloud default'))
 watch(currentName, (name) => emit('template', name), { immediate: true })
 watch(() => cfg.value?.state, (s) => s && emit('state', s))
-const designer = designerUrl(document.documentElement.lang)
+const language = document.documentElement.lang
+const designer = designerUrl(language)
 const theming = generateUrl('/settings/admin/theming')
 /** Read once per change, the CSS of a design can be large. */
 const looks = computed(() => new Map(own.value.map((d) => [d.id, ownLook(d, templates.value, nextcloud.value)])))
@@ -108,14 +109,19 @@ async function customize() {
 
 const picker = ref<HTMLInputElement>()
 const importError = ref('')
+type FromFile = Omit<OwnDesign, 'id'>
+/** A file that looks like a new version of a design that exists: the person decides. */
+const question = ref<{ read: FromFile, twin: OwnDesign }>()
+const questionBox = ref<HTMLElement>()
 
-/** A design from a file, as a new one and chosen right away; nothing that exists is replaced. */
+/** Reads the picked file; asks first when it may replace a design. */
 async function importFile() {
 	const file = picker.value?.files?.[0]
 	if (!file || !cfg.value) {
 		return
 	}
 	importError.value = ''
+	question.value = undefined
 	const read = file.size > CSS_MAX ? undefined : readDesign(await file.text().catch(() => ''), file.name, templates.value)
 	// the same file can be picked again
 	picker.value!.value = ''
@@ -123,13 +129,35 @@ async function importFile() {
 		importError.value = read === null ? t('There is no CSS in this file.') : t('This file is too large. A design can have up to 2 MiB.')
 		return
 	}
-	const d = importedDesign(own.value, read)
-	if (await store([...own.value, d])) {
+	const twin = earlierVersion(own.value, read, current.value)
+	if (twin) {
+		question.value = { read, twin }
+		await nextTick()
+		questionBox.value?.focus()
+	} else {
+		await take(read)
+	}
+}
+
+/**
+ * Stores what a file holds and chooses it right away.
+ *
+ * @param read what the file holds
+ * @param twin the design it takes the place of, which keeps its name here; none for a new one
+ */
+async function take(read: FromFile, twin?: OwnDesign) {
+	question.value = undefined
+	if (!twin && own.value.length >= OWN_MAX) {
+		importError.value = t('There are already {count} own designs. Delete one first.', { count: OWN_MAX })
+		return
+	}
+	const d = twin ? { ...twin, base: read.base, css: read.css } : importedDesign(own.value, read, templates.value)
+	if (await store(twin ? own.value.map((x) => (x.id === d.id ? d : x)) : [...own.value, d])) {
 		await choose(d.id)
 	} else {
 		// said here: the design open below has nothing to do with it
-		importError.value = cfg.value.errors.theme_own ?? ''
-		delete cfg.value.errors.theme_own
+		importError.value = cfg.value?.errors.theme_own ?? ''
+		delete cfg.value?.errors.theme_own
 	}
 }
 
@@ -173,19 +201,59 @@ async function saveSupplement() {
 				<div class="nxe-designer__text">
 					<strong>{{ t('Make your own design') }}</strong>
 					<p>{{ t('Put colours, picture and style together in the designer, save the file and import it here.') }}</p>
-					<NcButton
-						variant="primary"
-						:href="designer"
-						target="_blank"
-						rel="noopener noreferrer">
-						{{ t('Open the designer') }}
-						<template #icon>
-							<ExternalLink :size="18" />
-						</template>
-					</NcButton>
+					<div class="nxe-designer__steps">
+						<NcButton
+							variant="primary"
+							:href="designer"
+							target="_blank"
+							rel="noopener noreferrer">
+							<template #icon>
+								<ExternalLink :size="18" />
+							</template>
+							{{ t('Open the designer') }}
+						</NcButton>
+						<NcButton variant="secondary" :title="t('A CSS file from the designer or from another Nextcloud')" @click="picker?.click()">
+							<template #icon>
+								<FileUp :size="18" />
+							</template>
+							{{ t('Import design') }}
+						</NcButton>
+					</div>
+					<div
+						v-if="question"
+						ref="questionBox"
+						class="nxe-designer__question"
+						role="group"
+						tabindex="-1"
+						aria-labelledby="nxe-import-question">
+						<p id="nxe-import-question">
+							{{ t('You already have “{name}”. Is this file its new version?', { name: question.twin.name }) }}
+						</p>
+						<div class="nxe-designer__steps">
+							<NcButton variant="primary" @click="take(question.read, question.twin)">
+								{{ t('Replace') }}
+							</NcButton>
+							<NcButton v-if="own.length < OWN_MAX" variant="secondary" @click="take(question.read)">
+								{{ t('Add as a new design') }}
+							</NcButton>
+							<NcButton variant="tertiary" @click="question = undefined">
+								{{ t('Cancel') }}
+							</NcButton>
+						</div>
+					</div>
+					<p v-if="importError" class="nxe-setting__error" role="alert">
+						{{ importError }}
+					</p>
 				</div>
 			</div>
-			<div class="nxe-themes" role="radiogroup" :aria-label="t('Theme template')">
+			<input
+				ref="picker"
+				type="file"
+				accept=".css,text/css"
+				hidden
+				@change="importFile">
+			<!-- a group, not a radiogroup: what belongs to the chosen card stands right below it -->
+			<div class="nxe-themes" role="group" :aria-label="t('Theme template')">
 				<button
 					type="button"
 					class="nxe-theme"
@@ -201,7 +269,7 @@ async function saveSupplement() {
 						class="nxe-theme__check"
 						aria-hidden="true" />
 				</button>
-				<CustomizeTemplate v-if="current === '' && own.length < OWN_MAX" nextcloud @customize="customize" />
+				<CustomizeTemplate v-if="current === '' && own.length < OWN_MAX" css @customize="customize" />
 				<template v-for="tpl in templates" :key="tpl.id">
 					<button
 						type="button"
@@ -218,62 +286,47 @@ async function saveSupplement() {
 							class="nxe-theme__check"
 							aria-hidden="true" />
 					</button>
-					<CustomizeTemplate v-if="current === tpl.id && own.length < OWN_MAX" @customize="customize" />
+					<CustomizeTemplate
+						v-if="current === tpl.id"
+						:designer="designerUrl(language, tpl.id)"
+						:css="own.length < OWN_MAX"
+						@customize="customize" />
 				</template>
-				<button
-					v-for="d in own"
-					:key="d.id"
-					type="button"
-					class="nxe-theme nxe-theme--own"
-					role="radio"
-					:aria-checked="current === d.id"
-					@click="choose(d.id)">
-					<ThemeThumb
-						:primary="looks.get(d.id)!.primary"
-						:background="looks.get(d.id)!.background"
-						:rail="looks.get(d.id)!.rail"
-						:card="looks.get(d.id)!.card"
-						:scene="looks.get(d.id)!.scene"
-						:plain="!d.base" />
-					<span class="nxe-theme__name">{{ d.name }}</span>
-					<Check
+				<template v-for="d in own" :key="d.id">
+					<button
+						type="button"
+						class="nxe-theme nxe-theme--own"
+						role="radio"
+						:aria-checked="current === d.id"
+						@click="choose(d.id)">
+						<ThemeThumb
+							:primary="looks.get(d.id)!.primary"
+							:background="looks.get(d.id)!.background"
+							:rail="looks.get(d.id)!.rail"
+							:card="looks.get(d.id)!.card"
+							:scene="looks.get(d.id)!.scene"
+							:plain="!d.base" />
+						<span class="nxe-theme__name">{{ d.name }}</span>
+						<Check
+							v-if="current === d.id"
+							:size="18"
+							class="nxe-theme__check"
+							aria-hidden="true" />
+					</button>
+					<OwnDesignEditor
 						v-if="current === d.id"
-						:size="18"
-						class="nxe-theme__check"
-						aria-hidden="true" />
-				</button>
-				<button
-					v-if="own.length < OWN_MAX"
-					type="button"
-					class="nxe-theme nxe-theme--import"
-					:title="t('A CSS file from the designer or from another Nextcloud')"
-					@click="picker?.click()">
-					<span class="nxe-theme__plus"><FileUp :size="24" aria-hidden="true" /></span>
-					<span class="nxe-theme__name">{{ t('Import design') }}</span>
-				</button>
+						:ref="(e) => { editor = e as typeof editor }"
+						:design="d"
+						:templates="templates"
+						:error="cfg.errors.theme_own"
+						@save="save"
+						@remove="remove" />
+				</template>
 			</div>
-			<input
-				ref="picker"
-				type="file"
-				accept=".css,text/css"
-				hidden
-				@change="importFile">
-			<p v-if="importError" class="nxe-setting__error" role="alert">
-				{{ importError }}
-			</p>
 			<p v-if="cfg.errors.theme_template" class="nxe-setting__error" role="alert">
 				{{ cfg.errors.theme_template }}
 			</p>
 
-			<OwnDesignEditor
-				v-if="currentOwn"
-				ref="editor"
-				:key="currentOwn.id"
-				:design="currentOwn"
-				:templates="templates"
-				:error="cfg.errors.theme_own"
-				@save="save"
-				@remove="remove" />
 			<p v-if="!currentOwn && cfg.errors.theme_own" class="nxe-setting__error" role="alert">
 				{{ cfg.errors.theme_own }}
 			</p>

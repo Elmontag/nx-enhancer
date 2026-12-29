@@ -251,7 +251,7 @@ test('a person can switch the interface off for themselves', async ({ instance, 
 
 test('design: choosing a template serves it, custom CSS is validated', async ({ adminPage: page, as }) => {
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
-	const cards = page.locator('.nxe-theme:not(.nxe-theme--own, .nxe-theme--import)')
+	const cards = page.locator('.nxe-theme:not(.nxe-theme--own)')
 	// "None" plus every bundled template
 	await expect(cards).toHaveCount(1 + MANIFEST.length)
 	const before = await themeValues(page)
@@ -295,7 +295,9 @@ test('own designs: switching between them and the templates works, the supplemen
 		await card.click()
 		await expect.poll(served).toContain('theme template "Schmiede"')
 		const template = await served()
-		await page.getByRole('button', { name: 'Customize this template' }).click()
+		const ways = page.getByRole('group', { name: 'Customize this template' })
+		await expect(ways.getByRole('link', { name: 'Open in the designer' })).toHaveAttribute('href', 'https://nxenhancer.de/en/designer.html#standard-schmiede')
+		await ways.getByRole('button', { name: 'With your own CSS' }).click()
 		const own = page.locator('.nxe-theme--own').last()
 		await expect(own).toHaveAttribute('aria-checked', 'true')
 		const editor = page.locator('.nxe-own')
@@ -303,7 +305,7 @@ test('own designs: switching between them and the templates works, the supplemen
 		await expect(editor.getByLabel('Name')).toHaveValue('Schmiede (customized)')
 		await expect(editor).toContainText('Customized copy of Schmiede')
 		await expect(editor.getByLabel('Template beneath')).toBeHidden()
-		await expect(page.getByRole('button', { name: 'Customize this template' })).toHaveCount(0)
+		await expect(ways).toHaveCount(0)
 		await editor.getByLabel('Name').fill('E2E design')
 		// a plain :root, though the template sets the colour on :root:root
 		await editor.locator('textarea').fill(':root { --nxe-own-e2e: 1; --color-primary-element: #123456; }')
@@ -390,19 +392,37 @@ test('designs as files: export, import beside the first one, and a refused file 
 		expect(file.suggestedFilename()).toBe('e2e-sea.css')
 		const text = readFileSync(await file.path(), 'utf8')
 		expect(text).toContain('* nxs:{"name":"E2E sea"}')
+
+		// the same design again: asked first, nothing changes until then
+		const question = page.getByRole('group', { name: 'You already have “E2E sea”. Is this file its new version?' })
+		await pick(file.suggestedFilename(), text.replace('--nxe-import-e2e: 1', '--nxe-import-e2e: 2'))
+		await expect(question).toBeFocused()
+		await question.getByRole('button', { name: 'Cancel' }).click()
+		await expect(question).toHaveCount(0)
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea' })).toHaveCount(1)
+		// renamed here it is still found, and replacing keeps that name
+		await editor.getByLabel('Name').fill('E2E ocean')
+		await editor.getByRole('button', { name: 'Save design' }).click()
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E ocean' })).toHaveCount(1)
+		await pick('new.css', text.replace(/^.*\n/, '').replace('--nxe-import-e2e: 1', '--nxe-import-e2e: 2'))
+		await page.getByRole('button', { name: 'Replace', exact: true }).click()
+		await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--nxe-import-e2e').trim())).toBe('2')
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E ocean' })).toHaveAttribute('aria-checked', 'true')
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea' })).toHaveCount(0)
 		await pick(file.suggestedFilename(), text)
-		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea 2' })).toHaveAttribute('aria-checked', 'true')
+		await page.getByRole('button', { name: 'Add as a new design' }).click()
+		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea' })).toHaveAttribute('aria-checked', 'true')
 		const list = (await themeValues(page)).theme_own as { name: string, base: string, css: string }[]
 		const [first, second] = list.slice(-2)
 		expect(first!.base).toBe('wolkenblau')
-		expect(second).toMatchObject({ base: first!.base, css: first!.css })
+		expect(second).toMatchObject({ name: 'E2E sea', base: first!.base, css: first!.css.replace('--nxe-import-e2e: 2', '--nxe-import-e2e: 1') })
 
 		// what the server refuses changes nothing and is said beside the import
 		await pick('evil.css', 'a { background: url(https://evil.example/x.png) }')
-		await expect(page.locator('.nxe-design > .nxe-setting__error')).not.toBeEmpty()
+		await expect(page.locator('.nxe-designer .nxe-setting__error')).not.toBeEmpty()
 		await pick('empty.css', 'no css')
-		await expect(page.locator('.nxe-design > .nxe-setting__error')).toHaveText('There is no CSS in this file.')
-		await expect(page.locator('.nxe-theme--own', { hasText: 'E2E sea' })).toHaveCount(2)
+		await expect(page.locator('.nxe-designer .nxe-setting__error')).toHaveText('There is no CSS in this file.')
+		await expect(page.locator('.nxe-theme--own', { hasText: /E2E (?:sea|ocean)/ })).toHaveCount(2)
 	} finally {
 		await putThemeBack(page, before)
 	}
@@ -428,7 +448,7 @@ test('pictures of the designs show their own colours, not those of the active de
 		await expect.poll(() => colours(none)).toEqual(plain)
 
 		// an own design on no base looks like Nextcloud, too
-		await page.getByRole('button', { name: 'Customize this template' }).click()
+		await page.getByRole('button', { name: 'With your own CSS' }).click()
 		const own = page.locator('.nxe-theme--own').last()
 		const editor = page.locator('.nxe-own')
 		await editor.getByText('Advanced').click()

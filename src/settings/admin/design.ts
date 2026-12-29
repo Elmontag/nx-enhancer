@@ -21,8 +21,9 @@ export const CSS_MAX = 2 * 1024 * 1024
  * The designer on the website of NX Enhancer, in the language of the page: German or English.
  *
  * @param language language of the page, e.g. de_DE
+ * @param template bundled template to begin with; the designer has each of them as "standard-…"
  */
-export const designerUrl = (language: string) => `https://nxenhancer.de/${/^de\b|^de_/i.test(language) ? '' : 'en/'}designer.html`
+export const designerUrl = (language: string, template = '') => `https://nxenhancer.de/${/^de\b|^de_/i.test(language) ? '' : 'en/'}designer.html${template && '#standard-' + template}`
 export const OWN_ID = /^own-[a-z0-9]{6,32}$/
 
 /** The template the designer draws its designs on. */
@@ -136,13 +137,31 @@ export function readDesign(text: string, file: string, templates: Template[]): O
 }
 
 /**
- * A design from a file as a new own design; one of the same name stays as it is.
+ * A design from a file as a new own design; one of the same name stays as it is, and it never
+ * goes by the name of a bundled template.
  *
  * @param taken designs that exist
  * @param read what the file holds
+ * @param templates bundled templates
  */
-export function importedDesign(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>): OwnDesign {
-	return { ...newDesign(taken, read.base, read.name || t('Own design')), css: read.css }
+export function importedDesign(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>, templates: Template[]): OwnDesign {
+	const name = templates.some((x) => x.name === read.name) ? t('{name} (customized)', { name: read.name }) : read.name
+	return { ...newDesign(taken, read.base, name || t('Own design')), css: read.css }
+}
+
+/**
+ * The design a file is probably a new version of: the same name here, or the same name in the
+ * designer, which stays when a design is renamed here. Only a guess, so the person is asked.
+ *
+ * @param taken designs that exist
+ * @param read what the file holds
+ * @param current the chosen design, first in line when several match
+ */
+export function earlierVersion(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>, current: string): OwnDesign | undefined {
+	const inDesigner = (css: string) => textIn(DESIGNER.exec(css)?.[1], 'name')
+	const made = inDesigner(read.css)
+	const same = taken.filter((d) => d.name === read.name || (made !== '' && inDesigner(d.css) === made))
+	return same.find((d) => d.id === current) ?? same.find((d) => d.name === read.name) ?? same.at(-1)
 }
 
 /** Colours a picture of a design is drawn in; '' where unknown. */
@@ -194,7 +213,11 @@ function lightValues(css: string): (name: string) => string {
 	return read
 }
 
-/** #rgb widened to #rrggbb, '' for anything that is no plain colour. */
+/**
+ * #rgb widened to #rrggbb, '' for anything that is no plain colour.
+ *
+ * @param v value of a custom property
+ */
 const plainHex = (v: string) => !HEX.test(v) ? '' : v.length === 4 ? '#' + [...v.slice(1).toLowerCase()].map((c) => c + c).join('') : v.toLowerCase()
 
 /**

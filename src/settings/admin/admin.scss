@@ -181,18 +181,9 @@
 	}
 }
 
-// "import": the size of a card, quieter
-.nxe-theme--import {
-	color: var(--color-text-maxcontrast);
-	box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast);
-	background: none;
-	&:hover { color: var(--color-main-text); }
-}
-.nxe-theme__plus { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: 8px; border: 1px dashed var(--color-border-maxcontrast); }
-
 // the chosen own design: name, where it comes from, CSS
 .nxe-own {
-	margin: 12px 0 16px;
+	min-width: 0;
 	padding: 14px 16px;
 	border-radius: var(--border-radius-large, 12px);
 	background: var(--color-background-hover);
@@ -201,16 +192,15 @@
 	&__remove { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 }
 
-// the way to a copy of the chosen template: a row of its own right below that card, the cards after
-// it fill the gaps above
-.nxe-themes { grid-auto-flow: dense; }
+// what belongs to the chosen card takes a row of its own right below it, the cards after it fill the
+// gaps above
+.nxe-themes { grid-auto-flow: dense; > .nxe-customize, > .nxe-own { grid-column: 1 / -1; } }
 .nxe-customize {
-	grid-column: 1 / -1;
-	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
 	padding: 12px 14px;
 	border-radius: var(--border-radius-large, 12px);
 	background: var(--color-background-hover);
-	p { flex: 1 1 260px; margin: 0; color: var(--color-text-maxcontrast); }
+	p { margin: 2px 0 10px; }
+	&__ways { display: flex; flex-wrap: wrap; gap: 8px; }
 }
 
 .nxe-supplement { margin-top: 20px; }
@@ -243,6 +233,9 @@
 	> svg { flex: none; }
 	&__text { min-width: 0; line-height: 1.45; }
 	p { margin: 2px 0 12px; }
+	&__steps { display: flex; flex-wrap: wrap; gap: 8px; }
+	&__question { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--color-border-dark); outline: none; p { font-weight: 500; } }
+	.nxe-setting__error { margin: 12px 0 0; }
 }
 
 // main text colour: the primary colour is no text colour and may lack contrast on the page

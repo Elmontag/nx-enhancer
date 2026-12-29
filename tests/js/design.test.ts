@@ -6,7 +6,7 @@
 import type { OwnDesign, Template } from '@/settings/admin/design'
 
 import { describe, expect, it } from 'vitest'
-import { designerUrl, designFile, importedDesign, newDesign, ownDesigns, ownLook, readDesign } from '@/settings/admin/design'
+import { designerUrl, designFile, earlierVersion, importedDesign, newDesign, ownDesigns, ownLook, readDesign } from '@/settings/admin/design'
 
 const templates: Template[] = [
 	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917' },
@@ -67,6 +67,8 @@ describe('link to the designer', () => {
 		for (const l of ['en', 'den', 'fr', '']) {
 			expect(designerUrl(l)).toBe('https://nxenhancer.de/en/designer.html')
 		}
+		// the page hands on what looks like #standard-schmiede (designer.astro)
+		expect(designerUrl('de', 'schmiede')).toBe('https://nxenhancer.de/designer.html#standard-schmiede')
 	})
 })
 
@@ -113,11 +115,28 @@ describe('designs as files', () => {
 		expect(readDesign('', 'x.css', bundled)).toBeNull()
 	})
 
+	it('do not go by the name of a bundled template, which stands right beside them', () => {
+		expect(importedDesign([], { name: 'Schmiede', base: 'wolkenblau', css: made }, bundled).name).toBe('Schmiede (customized)')
+	})
+
+	it('find the design they are a new version of, also when it was renamed here', () => {
+		const read = { name: 'Meer', base: 'wolkenblau', css: made.replace('#fff', '#000') }
+		const a = { ...own('wolkenblau', made), id: 'own-aaaaaa', name: 'Our look' }, b = { ...a, id: 'own-bbbbbb' }, c = { ...own(''), id: 'own-cccccc', name: 'Meer' }
+		expect(earlierVersion([a, own('')], read, '')).toBe(a)
+		// several: the chosen one, else the one of the same name, else the latest
+		expect(earlierVersion([a, b, c], read, 'own-aaaaaa')).toBe(a)
+		expect(earlierVersion([a, b, c], read, 'schmiede')).toBe(c)
+		expect(earlierVersion([a, b], read, 'schmiede')).toBe(b)
+		expect(earlierVersion([own('', made.replaceAll('Meer', 'See'))], read, '')).toBeUndefined()
+		// stylesheets without a name of the designer do not match each other
+		expect(earlierVersion([own('', 'a { color: red }')], { name: 'x', base: '', css: 'b { color: red }' }, '')).toBeUndefined()
+	})
+
 	it('never replace a design of the same name, and stay within the length of names', () => {
 		const long = 'x'.repeat(60)
 		const taken = [{ ...own(''), name: 'Meer' }, { ...own(''), name: long }]
-		expect(importedDesign(taken, { name: 'Meer', base: '', css: 'a' })).toMatchObject({ name: 'Meer 2', css: 'a', id: expect.stringMatching(/^own-[0-9a-f]{12}$/) })
-		expect(importedDesign(taken, { name: long, base: '', css: '' }).name).toHaveLength(59)
+		expect(importedDesign(taken, { name: 'Meer', base: '', css: 'a' }, bundled)).toMatchObject({ name: 'Meer 2', css: 'a', id: expect.stringMatching(/^own-[0-9a-f]{12}$/) })
+		expect(importedDesign(taken, { name: long, base: '', css: '' }, bundled).name).toHaveLength(59)
 		expect(readDesign('a { color: red }', 'y'.repeat(90) + '.css', bundled)!.name).toHaveLength(60)
 	})
 })
