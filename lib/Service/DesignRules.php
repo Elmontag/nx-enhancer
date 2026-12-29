@@ -12,7 +12,7 @@ namespace OCA\NxEnhancer\Service;
 /**
  * Rules shipped with the app for own designs that hold only their values.
  *
- * A design made with the CSS assistant names the parts it needs in one line:
+ * A design made with the NX Enhancer designer names the parts it needs in one line:
  * "nxe-rules: base clear open" inside a comment. The rules are put in its place, so they are
  * kept up to date with the app instead of living as an old copy in every design. Designs that
  * bring all rules themselves have no such line and stay as they are.

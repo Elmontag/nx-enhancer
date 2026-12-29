@@ -8,7 +8,7 @@
 
 ### Added
 
-* Own designs can leave their rules to the app: a design made with the CSS assistant then holds
+* Own designs can leave their rules to the app: a design made with the designer then holds
   only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
   `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
   themselves work as before. The parts are `base`, `liquid`, `clear`, `open` and `edge`; the last one
@@ -90,6 +90,7 @@
 * Own designs: menus have one outline instead of two with different corners, their entries follow
   the corners of the menu, the keyboard focus stays inside, and the search in a selection has no
   second field around it. The date of overdue tasks is readable on dark designs.
+* Phones: the number of notifications in the "More" sheet was white on a pale red.
 * Phones: the cards of the start page no longer move when the header gets its content.
 * Quick capture and the palette read when an event ends: "Team tomorrow 2-3:30 pm", "14 bis 16 Uhr",
   "24.12.-27.12.", "Friday 9:00 to Sunday 17:00". Before, such events were saved for the whole day
@@ -113,12 +114,12 @@
   A card due “today” is due at the end of the day and no longer overdue at once.
 * The hint for the next entry in Quick capture was covered by the message about the last one; icons
   in the menus of Quick capture and Continue stand in line with their text.
-* App names that unfold in the rail look like the design they belong to: with designs of the CSS
-  assistant they were white menu panels with the corners of a card. They now take corners and
+* App names that unfold in the rail look like the design they belong to: with designs of the
+  designer they were white menu panels with the corners of a card. They now take corners and
   colour from the rail and the edge from the buttons, also for the active app, and no text shines
   through. Designs that leave their rules to the app get this by themselves; the others have to be
-  saved again from the assistant.
-* Files, with designs of the CSS assistant: the summary below the list (number and size) lies on
+  saved again from the designer.
+* Files, with own designs from the designer: the summary below the list (number and size) lies on
   the glass like the list itself, no longer on a white box.
 * Own designs are checked twice when they are saved: as they were sent and as they will be served.
   CSS that ends inside a comment, a text or `url()` is refused with a reason.

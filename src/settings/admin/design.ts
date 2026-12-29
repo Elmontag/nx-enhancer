@@ -110,7 +110,7 @@ export function ownLook(design: OwnDesign, templates: Template[], nextcloud: Col
 	const colour = (v: string) => COLOUR.test(v) ? v : ''
 	return {
 		primary: first(['--color-primary-element', '--color-primary'], plainHex) || base.primary,
-		// designs of the CSS assistant name their ground --theme-ground-plain
+		// own designs from the designer name their ground --theme-ground-plain
 		background: first(['--color-background-plain', '--theme-ground-plain'], plainHex) || base.background,
 		rail: first(['--nxs-rail'], colour),
 		card: first(['--nxs-card'], colour),
