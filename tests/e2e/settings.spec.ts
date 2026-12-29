@@ -65,7 +65,7 @@ test('every default can be locked from the settings page', async ({ adminPage: p
 			}
 		}
 		// every default people inherit, each on exactly one tile
-		expect(count).toBe(9)
+		expect(count).toBe(11)
 		await expect(page.locator('.nxe-setting__error')).toHaveCount(0)
 	} finally {
 		await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/config', { values: { locked_keys: [] } })

@@ -99,6 +99,14 @@ class SettingsServiceTest extends TestCase {
 		self::assertSame([], $this->s->userValues($u)['recent_pages']);
 	}
 
+	public function testRememberedPagesKeepNothingTyped(): void {
+		$t = static fn (string $p): string => \OCA\NxEnhancer\Controller\RecentController::trimmed($p);
+		self::assertSame('/index.php/apps/files/files/12?dir=%2FFotos&openfile=true', $t('/index.php/apps/files/files/12?dir=%2FFotos&openfile=true&query=secret'));
+		self::assertSame('/index.php/apps/mail/compose', $t('/index.php/apps/mail/compose?to=a%40b.example&subject=x&body=y'));
+		self::assertSame('/index.php/apps/music/#/album/3', $t('/index.php/apps/music/#/album/3?q=x'));
+		self::assertSame('/index.php/apps/calendar/timeGridWeek/now', $t('/index.php/apps/calendar/timeGridWeek/now'));
+	}
+
 	public function testResetRemovesOnlyOwnValues(): void {
 		$a = $this->tempUser('a')->getUID();
 		$b = $this->tempUser('b')->getUID();

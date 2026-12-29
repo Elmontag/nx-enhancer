@@ -90,6 +90,9 @@
 
 ### Fixed
 
+* Privacy: recently opened pages no longer keep what somebody typed. Apps put search terms or a whole
+  prepared mail into the address; now only the folder and the open file stay, and pages of a search are
+  not remembered. Entries kept by earlier versions are shortened as well.
 * Phones in languages read from right to left: Today opens at the current time, not at the evening.
 * The logo in the app bar no longer blinks when changing apps: a logo that is shown in the color of
   the bar had its own colors for a second on every page, and was darker while the pages changed.
