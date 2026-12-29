@@ -12,7 +12,7 @@
 //   (<dir>/schmiede.css, …; a file named differently from its template is given as source=id).
 //   Their rules have to match themes/frame.css; --frame takes over the rules of the import instead.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const DIR = 'themes'
@@ -33,6 +33,15 @@ const FRAME_HEAD = `/*
  */
 `
 const read = (f) => readFileSync(f, 'utf8')
+/** The text of a file, null when there is none. */
+const readIf = (f) => {
+	try {
+		return read(f)
+	} catch (e) {
+		if (e.code === 'ENOENT') return null
+		throw e
+	}
+}
 const json = (f, d) => writeFileSync(f, JSON.stringify(d, null, '\t') + '\n')
 const lines = (s) => s.split('\n').map((l) => l.trim()).filter((l) => l !== '')
 
@@ -69,23 +78,24 @@ function importAll(dir, args) {
 	const from = Object.fromEntries(args.filter((a) => a.includes('=')).map((a) => a.split('=').reverse()))
 	const manifest = JSON.parse(read(MANIFEST))
 	const parts = manifest
-		.map((t) => ({ t, file: join(dir, (from[t.id] ?? t.id) + '.css') }))
-		.filter(({ file }) => existsSync(file))
-		.map(({ t, file }) => ({ t, ...split(t.id, read(file)) }))
+		.map((t) => ({ t, css: readIf(join(dir, (from[t.id] ?? t.id) + '.css')) }))
+		.filter(({ css }) => css !== null)
+		.map(({ t, css }) => ({ t, ...split(t.id, css) }))
 	if (parts.length === 0) throw new Error('no templates in ' + dir)
 	for (const p of parts) {
 		if (p.rules !== parts[0].rules) throw new Error(`${p.id}: other rules than ${parts[0].id}`)
 	}
-	const own = existsSync(FRAME) && !force ? frameValues(read(FRAME)) : null
+	const before = force ? null : readIf(FRAME)
+	const own = before === null ? null : frameValues(before)
 	const common = {}
 	for (const mode of ['light', 'dark']) {
 		const all = parts[0][mode].filter((l) => isValue(l) && !ALWAYS_OWN.test(l) && parts.every((p) => p[mode].includes(l)))
 		common[mode] = own ? own[mode] : all
 	}
 	const frame = own ? null : buildFrame(parts[0], common)
-	if (own && !read(FRAME).endsWith(parts[0].rules)) throw new Error('the rules differ from themes/frame.css; use --frame to take them over')
+	if (own && !before.endsWith(parts[0].rules)) throw new Error('the rules differ from themes/frame.css; use --frame to take them over')
 	if (frame) writeFileSync(FRAME, frame)
-	const fonts = existsSync(FONTS) ? JSON.parse(read(FONTS)) : []
+	const fonts = JSON.parse(readIf(FONTS) ?? '[]')
 	mkdirSync(join(DIR, 'fonts'), { recursive: true })
 	for (const p of parts) {
 		for (const f of p.fonts) {
