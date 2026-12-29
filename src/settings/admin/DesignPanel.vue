@@ -7,13 +7,14 @@ import type { SaveState } from '../useConfig'
 import type { Colours, OwnDesign, Template } from './design'
 
 import { generateUrl } from '@nextcloud/router'
-import { Brush, Check, ExternalLink, FileUp, Plus } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { Brush, Check, ExternalLink, FileUp } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import Toggle from '../components/Toggle.vue'
 import CssEditor from './CssEditor.vue'
+import CustomizeTemplate from './CustomizeTemplate.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
@@ -92,12 +93,16 @@ async function store(list: OwnDesign[]): Promise<boolean> {
 	return ok
 }
 
-/** A new own design on the current template, chosen right away. */
-async function add() {
-	const base = templates.value.some((x) => x.id === current.value) ? current.value : (currentOwn.value?.base ?? '')
-	const d = newDesign(own.value, base)
+const editor = ref<InstanceType<typeof OwnDesignEditor>>()
+
+/** A copy of the chosen template to write CSS for, chosen right away; the template stays as it is. */
+async function customize() {
+	const d = newDesign(own.value, current.value, t('{name} (customized)', { name: currentName.value }))
 	if (await store([...own.value, d])) {
 		await choose(d.id)
+		await nextTick()
+		// the button is gone now
+		editor.value?.focus()
 	}
 }
 
@@ -196,23 +201,25 @@ async function saveSupplement() {
 						class="nxe-theme__check"
 						aria-hidden="true" />
 				</button>
-				<button
-					v-for="tpl in templates"
-					:key="tpl.id"
-					type="button"
-					class="nxe-theme"
-					role="radio"
-					:aria-checked="current === tpl.id"
-					:title="tpl.description"
-					@click="choose(tpl.id)">
-					<ThemeThumb :primary="tpl.primary" :background="tpl.background" />
-					<span class="nxe-theme__name">{{ tpl.name }}</span>
-					<Check
-						v-if="current === tpl.id"
-						:size="18"
-						class="nxe-theme__check"
-						aria-hidden="true" />
-				</button>
+				<CustomizeTemplate v-if="current === '' && own.length < OWN_MAX" nextcloud @customize="customize" />
+				<template v-for="tpl in templates" :key="tpl.id">
+					<button
+						type="button"
+						class="nxe-theme"
+						role="radio"
+						:aria-checked="current === tpl.id"
+						:title="tpl.description"
+						@click="choose(tpl.id)">
+						<ThemeThumb :primary="tpl.primary" :background="tpl.background" />
+						<span class="nxe-theme__name">{{ tpl.name }}</span>
+						<Check
+							v-if="current === tpl.id"
+							:size="18"
+							class="nxe-theme__check"
+							aria-hidden="true" />
+					</button>
+					<CustomizeTemplate v-if="current === tpl.id && own.length < OWN_MAX" @customize="customize" />
+				</template>
 				<button
 					v-for="d in own"
 					:key="d.id"
@@ -234,14 +241,6 @@ async function saveSupplement() {
 						:size="18"
 						class="nxe-theme__check"
 						aria-hidden="true" />
-				</button>
-				<button
-					v-if="own.length < OWN_MAX"
-					type="button"
-					class="nxe-theme nxe-theme--add"
-					@click="add">
-					<span class="nxe-theme__plus"><Plus :size="24" aria-hidden="true" /></span>
-					<span class="nxe-theme__name">{{ t('Own design') }}</span>
 				</button>
 				<button
 					v-if="own.length < OWN_MAX"
@@ -268,12 +267,16 @@ async function saveSupplement() {
 
 			<OwnDesignEditor
 				v-if="currentOwn"
+				ref="editor"
 				:key="currentOwn.id"
 				:design="currentOwn"
 				:templates="templates"
 				:error="cfg.errors.theme_own"
 				@save="save"
 				@remove="remove" />
+			<p v-if="!currentOwn && cfg.errors.theme_own" class="nxe-setting__error" role="alert">
+				{{ cfg.errors.theme_own }}
+			</p>
 
 			<Toggle
 				:modelValue="cfg.values.theme_login === true"

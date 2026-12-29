@@ -9,10 +9,13 @@ import { FileDown, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import CssEditor from './CssEditor.vue'
-import { designFile } from './design'
+import { designFile, fromDesigner } from './design'
 import { t } from '@/shared/l10n'
 
-/** Name, base template and CSS of one own design; saved together, deleted after asking once more. */
+/**
+ * Name and CSS of one own design; saved together, deleted after asking once more. The template
+ * beneath is known already and only an advanced matter; for designs of the designer it is fixed.
+ */
 const props = defineProps<{ design: OwnDesign, templates: Template[], error?: string }>()
 const emit = defineEmits<{ (e: 'save', d: OwnDesign): void, (e: 'remove'): void }>()
 
@@ -22,6 +25,11 @@ const draft = ref<OwnDesign>({ ...props.design })
 watch(() => JSON.stringify(props.design), () => { draft.value = { ...props.design } })
 const dirty = computed(() => (['name', 'base', 'css'] as const).some((k) => (draft.value[k] ?? '') !== (props.design[k] ?? '')) && draft.value.name.trim() !== '')
 const asking = ref(false)
+// as saved: while someone is typing, the field must not change its place
+const designer = computed(() => fromDesigner(props.design.css))
+const template = computed(() => props.templates.find((x) => x.id === draft.value.base)?.name)
+const nameField = ref<HTMLInputElement>()
+defineExpose({ focus: () => nameField.value?.focus() })
 
 /** Hands the saved design out as a file, for the designer or another Nextcloud. */
 function download() {
@@ -36,36 +44,45 @@ function download() {
 
 <template>
 	<div class="nxe-own">
-		<div class="nxe-own__row">
-			<label class="nxe-own__field">
-				<span class="nxe-setting__label">{{ t('Name') }}</span>
-				<input
-					v-model="draft.name"
-					class="nxe-select"
-					maxlength="60"
-					required>
-			</label>
-			<label class="nxe-own__field">
-				<span class="nxe-setting__label">{{ t('Starts from') }}</span>
-				<select v-model="draft.base" class="nxe-select">
-					<option value="">{{ t('None') }}</option>
-					<option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">{{ tpl.name }}</option>
-				</select>
-			</label>
-		</div>
-		<p class="nxe-setting__desc nxe-setting__desc--flush">
-			{{ draft.base
-				? t('Your CSS takes precedence over this template, and updates of the template still reach this design. Where the template uses !important, your CSS needs it as well.')
-				: t('Without a template, your CSS changes Nextcloud\'s own look.') }}
+		<label class="nxe-own__field">
+			<span class="nxe-setting__label">{{ t('Name') }}</span>
+			<input
+				ref="nameField"
+				v-model="draft.name"
+				class="nxe-select"
+				maxlength="60"
+				required>
+		</label>
+		<p class="nxe-own__origin">
+			{{ designer
+				? t('Made with the designer. To change it, export the design and open the file in the designer.')
+				: template
+					? t('Customized copy of {name}. The template itself stays as it is.', { name: template })
+					: t('Your CSS changes Nextcloud\'s own look.') }}
 		</p>
 		<CssEditor
 			:id="'nxe-css-' + design.id"
 			v-model="draft.css"
 			:dirty="dirty"
 			:error="error"
+			:folded="designer"
 			:saveLabel="t('Save design')"
 			@save="emit('save', { ...draft, name: draft.name.trim() })"
-			@discard="draft = { ...design }" />
+			@discard="draft = { ...design }">
+			<details v-if="!designer" class="nxe-fold">
+				<summary>{{ t('Advanced') }}</summary>
+				<label class="nxe-own__field">
+					<span class="nxe-setting__label">{{ t('Template beneath') }}</span>
+					<select v-model="draft.base" class="nxe-select">
+						<option value="">{{ t('None') }}</option>
+						<option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">{{ tpl.name }}</option>
+					</select>
+				</label>
+				<p class="nxe-setting__desc nxe-setting__desc--flush">
+					{{ t('What your CSS does not set comes from this template, with its updates. Where the template uses !important, your CSS needs it as well.') }}
+				</p>
+			</details>
+		</CssEditor>
 		<div class="nxe-own__remove">
 			<NcButton
 				v-if="!asking"

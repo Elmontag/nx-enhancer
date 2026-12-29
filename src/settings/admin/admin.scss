@@ -181,8 +181,8 @@
 	}
 }
 
-// "own design" and "import": the size of a card, quieter
-.nxe-theme--add, .nxe-theme--import {
+// "import": the size of a card, quieter
+.nxe-theme--import {
 	color: var(--color-text-maxcontrast);
 	box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast);
 	background: none;
@@ -190,19 +190,31 @@
 }
 .nxe-theme__plus { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: 8px; border: 1px dashed var(--color-border-maxcontrast); }
 
-// the chosen own design: name, base, CSS
+// the chosen own design: name, where it comes from, CSS
 .nxe-own {
 	margin: 12px 0 16px;
 	padding: 14px 16px;
 	border-radius: var(--border-radius-large, 12px);
 	background: var(--color-background-hover);
-	&__row { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 10px; }
-	&__field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 0; }
+	&__field { display: flex; flex-direction: column; gap: 4px; max-width: 420px; .nxe-select { width: 100%; box-sizing: border-box; } }
+	&__origin { margin: 8px 0 12px; }
 	&__remove { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 }
 
-.nxe-supplement {
-	margin-top: 20px;
+// the way to a copy of the chosen template: a row of its own right below that card, the cards after
+// it fill the gaps above
+.nxe-themes { grid-auto-flow: dense; }
+.nxe-customize {
+	grid-column: 1 / -1;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+	padding: 12px 14px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-background-hover);
+	p { flex: 1 1 260px; margin: 0; color: var(--color-text-maxcontrast); }
+}
+
+.nxe-supplement { margin-top: 20px; }
+.nxe-supplement, .nxe-fold {
 	> summary {
 		display: flex; align-items: center; gap: 8px;
 		min-height: 44px;
@@ -235,5 +247,5 @@
 
 // main text colour: the primary colour is no text colour and may lack contrast on the page
 .nxe-linkout { display: inline-flex; align-items: center; gap: 4px; color: var(--color-main-text); text-decoration: underline; text-underline-offset: 3px; &:hover { text-decoration-thickness: 2px; } }
-.nxe-setting__desc--flush { margin-inline-start: 0; }
+.nxe-setting__desc.nxe-setting__desc--flush { margin-inline-start: 0; }
 

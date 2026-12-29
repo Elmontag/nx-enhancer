@@ -47,6 +47,19 @@ class OwnDesignTest extends TestCase {
 		self::assertTrue($themes->version() !== $v1);
 	}
 
+	public function testDesignsOfTheDesignerStandOnWolkenblau(): void {
+		$themes = Server::get(ThemeService::class);
+		$made = "/*\n * Meer\n * nxs:{\"name\":\"Meer\"}\n */\n:root { --own-test: 1; }";
+		foreach (['schmiede', '', 'gone'] as $base) {
+			$this->store([$this->design(['base' => $base, 'css' => $made])], self::ID);
+			self::assertSame('wolkenblau', $themes->ownDesign(self::ID)['base']);
+			self::assertTrue(str_contains($themes->css(), 'theme template "Wolkenblau"'));
+		}
+		// written by hand: as stored
+		$this->store([$this->design(['css' => '/* nxs:{ */ a { color: red }'])], self::ID);
+		self::assertSame('schmiede', $themes->ownDesign(self::ID)['base']);
+	}
+
 	public function testOwnDesignIsBasePlusOwnCssPlusSupplement(): void {
 		$themes = Server::get(ThemeService::class);
 		$this->store([$this->design()], self::ID, '.s { color: red }');

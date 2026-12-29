@@ -6,7 +6,7 @@
 import type { OwnDesign, Template } from '@/settings/admin/design'
 
 import { describe, expect, it } from 'vitest'
-import { designerUrl, designFile, importedDesign, ownLook, readDesign } from '@/settings/admin/design'
+import { designerUrl, designFile, importedDesign, newDesign, ownDesigns, ownLook, readDesign } from '@/settings/admin/design'
 
 const templates: Template[] = [
 	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917' },
@@ -76,17 +76,29 @@ describe('designs as files', () => {
 
 	it('come back as they were exported, whatever the name is', () => {
 		for (const name of ['Mine', 'Ende */ a{color:red}', '"Zitat" \\ Ü', '…']) {
-			const d = { ...own('schmiede', made), name }
+			const d = { ...own('schmiede', ':root { --nxs-rail: #fff; }\n'), name }
 			const file = designFile(d)
 			expect(file.text.indexOf('*/')).toBe(file.text.indexOf('\n') - 2)
 			expect(file.name).toMatch(/^[a-z0-9-]+\.css$/)
-			expect(readDesign(file.text, file.name, bundled)).toEqual({ name, base: 'schmiede', css: made })
+			expect(readDesign(file.text, file.name, bundled)).toEqual({ name, base: 'schmiede', css: d.css })
 		}
 	})
 
 	it('of the designer bring their name and start from Wolkenblau', () => {
 		expect(readDesign(made, 'x.css', bundled)).toEqual({ name: 'Meer', base: 'wolkenblau', css: made })
 		expect(readDesign('\uFEFF' + made.replaceAll('\n', '\r\n'), 'x.css', bundled)).toMatchObject({ name: 'Meer', base: 'wolkenblau' })
+	})
+
+	it('of the designer stand on Wolkenblau whatever was stored or exported, all others keep their base', () => {
+		const stored = [own('schmiede', made), own('', made.replaceAll('\n', '\r\n')), own('schmiede', 'a { color: red }'), own('', '/* nxs:{ */')]
+		expect(ownDesigns(stored).map((d) => d.base)).toEqual(['wolkenblau', 'wolkenblau', 'schmiede', ''])
+		expect(readDesign(designFile(own('schmiede', made)).text, 'x.css', bundled)).toMatchObject({ name: 'Mine', base: 'wolkenblau' })
+	})
+
+	it('a customized template is an empty design on it, with a name of its own', () => {
+		const first = newDesign([], 'schmiede', 'Schmiede (customized)')
+		expect(first).toMatchObject({ name: 'Schmiede (customized)', base: 'schmiede', css: '' })
+		expect(newDesign([first], 'schmiede', 'Schmiede (customized)').name).toBe('Schmiede (customized) 2')
 	})
 
 	it('any other stylesheet is named after its file and has no base', () => {

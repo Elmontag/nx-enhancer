@@ -37,6 +37,10 @@
 
 ### Changed
 
+* Design settings: "Customize this template" below the chosen template makes a copy to change with your own
+  CSS; the template itself is never touched. It replaces the card "Own design" and the choice "Starts
+  from", which is now the template you came from and can be changed under "Advanced". Designs made with
+  the designer always stand on Wolkenblau, on which they are drawn, and keep their CSS folded.
 * Quick capture stands in the header of the start page, where "Upload" was: an upload there gave no
   hint where the file would end up. The widget can be moved back among the others in the same place
   as Today. Dropping files on the header no longer uploads them.

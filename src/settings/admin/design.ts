@@ -25,8 +25,19 @@ export const CSS_MAX = 2 * 1024 * 1024
 export const designerUrl = (language: string) => `https://nxenhancer.de/${/^de\b|^de_/i.test(language) ? '' : 'en/'}designer.html`
 export const OWN_ID = /^own-[a-z0-9]{6,32}$/
 
+/** The template the designer draws its designs on. */
+const DESIGNER_BASE = 'wolkenblau'
+
 /**
- * Own designs out of the stored value; anything malformed is left out.
+ * Whether CSS was made with the designer: it writes its settings into a line of its own.
+ *
+ * @param css CSS of a design
+ */
+export const fromDesigner = (css: string) => /^ \* nxs:\{/m.test(css)
+
+/**
+ * Own designs out of the stored value; anything malformed is left out. Those of the designer stand
+ * on the template they are drawn on, whatever is stored (as in ThemeService::ownDesigns()).
  *
  * @param value theme_own as the server sends it
  */
@@ -34,18 +45,21 @@ export function ownDesigns(value: unknown): OwnDesign[] {
 	return (Array.isArray(value) ? value : [])
 		.filter((d): d is Record<string, unknown> => typeof d === 'object' && d !== null && OWN_ID.test(String(d.id)))
 		.map((d) => ({ id: String(d.id), name: String(d.name ?? ''), base: String(d.base ?? ''), css: String(d.css ?? '') }))
+		.map((d) => (fromDesigner(d.css) ? { ...d, base: DESIGNER_BASE } : d))
 }
 
 /**
- * A new own design on the given base, with a name not yet taken.
+ * A new own design on the given base, with a name not yet taken. The template is only named, never
+ * changed.
  *
  * @param taken designs that exist
  * @param base bundled template to start from, '' for none
+ * @param name what it is called
  */
-export function newDesign(taken: OwnDesign[], base: string): OwnDesign {
+export function newDesign(taken: OwnDesign[], base: string, name: string): OwnDesign {
 	const bytes = crypto.getRandomValues(new Uint8Array(6))
 	const id = 'own-' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
-	return { id, name: freeName(taken, t('Own design')), base, css: '' }
+	return { id, name: freeName(taken, name), base, css: '' }
 }
 
 /**
@@ -116,8 +130,7 @@ export function readDesign(text: string, file: string, templates: Template[]): O
 	} catch {
 		return null
 	}
-	// files of the designer are drawn on Wolkenblau
-	const base = head ? textIn(head, 'base') : made ? 'wolkenblau' : ''
+	const base = fromDesigner(css) ? DESIGNER_BASE : textIn(head, 'base')
 	const name = textIn(head, 'name') || textIn(made, 'name') || file.replace(/\.css$/i, '').trim()
 	return { name: name.slice(0, NAME_MAX), base: templates.some((x) => x.id === base) ? base : '', css }
 }
@@ -129,7 +142,7 @@ export function readDesign(text: string, file: string, templates: Template[]): O
  * @param read what the file holds
  */
 export function importedDesign(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>): OwnDesign {
-	return { ...newDesign(taken, read.base), css: read.css, name: freeName(taken, read.name || t('Own design')) }
+	return { ...newDesign(taken, read.base, read.name || t('Own design')), css: read.css }
 }
 
 /** Colours a picture of a design is drawn in; '' where unknown. */

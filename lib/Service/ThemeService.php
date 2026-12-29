@@ -27,6 +27,9 @@ use OCP\IL10N;
 class ThemeService {
 	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/D';
 	private const NEXTCLOUD_BLUE = '#00679e';
+	/** The line the designer writes its settings into, and the template its designs are drawn on. */
+	private const FROM_DESIGNER = '/^ \* nxs:\{/m';
+	private const DESIGNER_BASE = 'wolkenblau';
 	/** Block of a template file → mark in the frame that it replaces. */
 	private const PARTS = [':root' => 'root', '.light' => 'light', '.dark' => 'dark'];
 
@@ -130,6 +133,7 @@ class ThemeService {
 	/**
 	 * Own designs of the administration: a bundled template as base (or none) plus own CSS. They are
 	 * chosen like a template, so switching between all of them works; the supplement CSS applies to each.
+	 * Those of the designer always stand on the template they are drawn on (as in design.ts).
 	 *
 	 * @return array<string, array{id: string, name: string, base: string, css: string}>
 	 */
@@ -139,8 +143,10 @@ class ThemeService {
 			if (!is_array($d) || !is_string($d['id'] ?? null) || preg_match(Schema::OWN_DESIGN_PATTERN, $d['id']) !== 1) {
 				continue;
 			}
-			$base = is_string($d['base'] ?? null) && $this->template($d['base']) !== null ? $d['base'] : '';
-			$out[$d['id']] = ['id' => $d['id'], 'name' => (string)($d['name'] ?? ''), 'base' => $base, 'css' => is_string($d['css'] ?? null) ? $d['css'] : ''];
+			$css = is_string($d['css'] ?? null) ? $d['css'] : '';
+			$base = preg_match(self::FROM_DESIGNER, $css) === 1 ? self::DESIGNER_BASE : ($d['base'] ?? null);
+			$base = is_string($base) && $this->template($base) !== null ? $base : '';
+			$out[$d['id']] = ['id' => $d['id'], 'name' => (string)($d['name'] ?? ''), 'base' => $base, 'css' => $css];
 		}
 		return $out;
 	}
