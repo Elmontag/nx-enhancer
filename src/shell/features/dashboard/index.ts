@@ -11,7 +11,7 @@ import LayoutDialog from './LayoutDialog.vue'
 import { mountCut } from './cut'
 import { columnsFor, packRows, place } from './grid'
 import { fillHead } from './head'
-import { guess, recallRow, rememberRows, reserve, rowKey, whenLoaded } from './heights'
+import { guess, headKey, recallRow, rememberRows, reserve, rowKey, whenLoaded } from './heights'
 import { ADMIN_WIDGETS, markPanels, panels, setPlaces, sizeOf } from './panels'
 import { autoRefresh, markRefresh, rememberItems } from './refresh'
 import { NC } from '@/shared/compat'
@@ -132,6 +132,8 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		}
 	})
 
+	let releaseHead = () => {}
+	let keepHead = () => {}
 	if (state.features.hero) {
 		const host = document.createElement('div')
 		host.className = 'nxe-hero-root'
@@ -154,12 +156,23 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 				},
 			}),
 		}).mount(host)
+		// the header keeps its height from last time until everything is there, like the rows below
+		const head = () => headKey(dash.dataset.nxeTab ?? '')
+		const least = recallRow(head(), 1)?.[0] ?? 0
+		host.style.minHeight = least ? least + 'px' : ''
+		releaseHead = () => { host.style.minHeight = '' }
+		keepHead = () => {
+			const px = host.querySelector<HTMLElement>('.nxe-hero')?.offsetHeight
+			if (px) {
+				rememberRows({ [head()]: [px] })
+			}
+		}
 		// The scene behind the page ends below the header, however high that is. One custom
 		// property on <html> is all the theme and the styles need (--theme-head-h).
 		const measure = () => {
 			const hero = host.querySelector<HTMLElement>('.nxe-hero')
 			if (hero) {
-				document.documentElement.style.setProperty('--nxe-head-h', Math.round(hero.offsetHeight) + 'px')
+				document.documentElement.style.setProperty('--nxe-head-h', Math.round(Math.max(hero.offsetHeight, parseFloat(host.style.minHeight) || 0)) + 'px')
 			}
 		}
 		new ResizeObserver(measure).observe(host)
@@ -174,10 +187,17 @@ export function mountDashboard(state: ShellState, openPalette: (() => void) | nu
 		new ResizeObserver(schedule).observe(box)
 		whenLoaded(box, () => panels().filter((p) => p.offsetParent !== null), () => {
 			loaded = true
+			releaseHead()
 			layout()
 			keepHeights()
+			keepHead()
 		})
-		window.addEventListener('pagehide', keepHeights)
+		window.addEventListener('pagehide', () => {
+			keepHeights()
+			if (loaded) {
+				keepHead()
+			}
+		})
 	}
 	dash.style.setProperty('--nxe-cap', CAP + 'px')
 	onDomChange(() => {

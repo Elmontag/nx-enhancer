@@ -305,6 +305,18 @@ test.describe('with a mouse', () => {
 	})
 })
 
+test('the page offers the whole cloud from the start, not its app alone', async ({ as }) => {
+	const { page } = await as('user')
+	// before the page is through with loading: whoever installs then must not get "Dashboard"
+	await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+		(window as unknown as { nxeManifest?: string | null }).nxeManifest = document.querySelector('link[rel="manifest"]')?.getAttribute('href')
+	}, { capture: true, once: true }))
+	for (const path of ['/apps/dashboard/', '/apps/files/']) {
+		await page.goto(path)
+		await expect.poll(() => page.evaluate(() => (window as unknown as { nxeManifest?: string }).nxeManifest), path).toMatch(/\/apps\/nxenhancer\/manifest\.webmanifest$/)
+	}
+})
+
 test('the manifest of the whole cloud: installable with a PNG icon, shortcuts of the pinned apps', async ({ as, instance }) => {
 	const { page } = await as('user')
 	await open(page, '/apps/files/')

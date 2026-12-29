@@ -71,9 +71,23 @@
   stylesheet: browsers keep them when the design changes, and the stylesheet of a template
   with its own fonts is 35 to 58 % smaller. Own designs can use these fonts by name,
   and Montserrat as well.
+* Today: the bar grows for everything that begins or ends today outside of its hours. An event
+  across midnight counts only with its end that is today, runs to the edge of the bar and names
+  the other day. An event over several days no longer stretches the bar to 24 hours; on the days
+  in between it stands in the all-day line, which now says until when something lasts.
 
 ### Fixed
 
+* The logo in the app bar no longer blinks when changing apps: a logo that is shown in the color of
+  the bar had its own colors for a second on every page, and was darker while the pages changed.
+* The page names the web app of the whole cloud before it has finished loading, no longer only once
+  everything stands. Until then browsers could offer to install the open app alone ("Dashboard").
+* Own designs with the rules of the app: apps that are only a frame, such as Element, were covered
+  by the empty sheet that stands in while an app loads.
+* Own designs: menus have one outline instead of two with different corners, their entries follow
+  the corners of the menu, the keyboard focus stays inside, and the search in a selection has no
+  second field around it. The date of overdue tasks is readable on dark designs.
+* Phones: the cards of the start page no longer move when the header gets its content.
 * Quick capture and the palette read when an event ends: "Team tomorrow 2-3:30 pm", "14 bis 16 Uhr",
   "24.12.-27.12.", "Friday 9:00 to Sunday 17:00". Before, such events were saved for the whole day
   or for one hour. "4 pm" and "15.30 Uhr" count as times as well, "3:30 pm" is no longer at night,

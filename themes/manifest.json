@@ -6,7 +6,7 @@
 		"primary": "#00679E",
 		"background": "#0B6AA8",
 		"fonts": [],
-		"hash": "b156bfcb18b2"
+		"hash": "86eefeb020d5"
 	},
 	{
 		"id": "schmiede",
@@ -18,7 +18,7 @@
 			"Instrument Sans",
 			"Cinzel"
 		],
-		"hash": "50ba7fe6fd91"
+		"hash": "f744eb7118cf"
 	},
 	{
 		"id": "bronze",
@@ -30,7 +30,7 @@
 			"Instrument Sans",
 			"Cinzel"
 		],
-		"hash": "3ddfa2387459"
+		"hash": "6b3e06353809"
 	},
 	{
 		"id": "nachtwald",
@@ -42,7 +42,7 @@
 			"Instrument Sans",
 			"Cinzel"
 		],
-		"hash": "a66456de8e0f"
+		"hash": "f738d3ac1fb5"
 	},
 	{
 		"id": "sternwarte",
@@ -54,7 +54,7 @@
 			"Instrument Sans",
 			"Cinzel"
 		],
-		"hash": "ea5c7f5839e8"
+		"hash": "33b65ed4eaed"
 	},
 	{
 		"id": "grenzland",
@@ -66,6 +66,6 @@
 			"Grenzland Text",
 			"Grenzland Titel"
 		],
-		"hash": "be37966ea07b"
+		"hash": "76023363542d"
 	}
 ]

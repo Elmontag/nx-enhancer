@@ -6,6 +6,7 @@
 import type { Row } from './grid'
 
 import { getCurrentUser } from '@nextcloud/auth'
+import { shorten } from '@/shared/shorten'
 
 /**
  * Keeps the place of every row free while its cards still load, so nothing moves on the start
@@ -28,26 +29,22 @@ const LOADING = '.loading-icon, .icon-loading, .icon-loading-small, [aria-busy="
 type Tracks = number[]
 
 /**
- * Short number for a text, so that the storage tells nothing about the widgets in use.
- *
- * @param text what to shorten
- */
-function hash(text: string): string {
-	let h = 5381
-	for (let i = 0; i < text.length; i++) {
-		h = (Math.imul(h, 33) ^ text.charCodeAt(i)) >>> 0
-	}
-	return h.toString(36)
-}
-
-/**
  * Name of a row: its cards with their sizes, for this window width and account.
  *
  * @param row the cells
  * @param id id of a card
  */
 export function rowKey<T>(row: Row<T>, id: (item: T) => string): string {
-	return hash([getCurrentUser()?.uid ?? '', window.innerWidth, ...row.map((c) => c.width + c.items.map((x) => x.size + id(x.item)).join('+'))].join('|'))
+	return shorten([getCurrentUser()?.uid ?? '', window.innerWidth, ...row.map((c) => c.width + c.items.map((x) => x.size + id(x.item)).join('+'))].join('|'))
+}
+
+/**
+ * Name of the header: what stands in it (next event, Quick capture, Today) arrives late as well.
+ *
+ * @param tab open tab, only administrators have two
+ */
+export function headKey(tab: string): string {
+	return shorten([getCurrentUser()?.uid ?? '', window.innerWidth, 'head', tab].join('|'))
 }
 
 /**

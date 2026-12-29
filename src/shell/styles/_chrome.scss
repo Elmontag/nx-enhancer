@@ -41,10 +41,16 @@ html:not(meta)[data-nxe][data-nxe~="app_title"] [data-nxe-title]::before {
 }
 
 // One-color logo requested by the theme
-#{$on}.nxe-logo-mono #header #nextcloud .logo {
+@mixin logo-mono($mask) {
 	background: var(--nxe-ink) !important;
 	// the ink is already right; Nextcloud's inversion for bright backgrounds would undo it
 	filter: none !important;
-	mask: var(--nxe-logo) center / contain no-repeat;
+	mask: $mask center / contain no-repeat;
 	opacity: .9;
+}
+#{$on}.nxe-logo-mono #header #nextcloud .logo { @include logo-mono(var(--nxe-logo)); }
+// The same before any script ran (features/logo.ts sets the class), so the logo does not change
+// its look on every page. Only where the address is known; browsers without style queries wait.
+@container style(--theme-logo-mono: 1) and (style(--nxe-logo) or style(--image-logoheader) or style(--image-logo)) {
+	#{$on} #header #nextcloud .logo { @include logo-mono(var(--nxe-logo, var(--image-logoheader, var(--image-logo)))); }
 }

@@ -105,6 +105,11 @@ class PageListener implements IEventListener {
 		// from the first paint; removing it (emergency off switch) restores the original.
 		$flags = array_keys(array_filter($state['features']));
 		PageMarks::add('nxenhancer-shell', implode(' ', $flags));
+		if ($state['features']['rail'] ?? false) {
+			// The first picture waits for the header, a few lines further down: without it the change of
+			// pages would have no picture of the new bar and show the logo twice (styles/_swap.scss)
+			Util::addHeader('link', ['rel' => 'expect', 'href' => '#header', 'blocking' => 'render']);
+		}
 		Util::addTranslations(Application::APP_ID);
 		Util::addStyle(Application::APP_ID, 'nxenhancer-shell');
 		if ($state['features']['media'] ?? false) {

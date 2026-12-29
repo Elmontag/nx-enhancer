@@ -536,9 +536,12 @@ textarea {
   padding: 4px !important;
 }
 .v-popper--theme-dropdown.v-popper__popper .v-popper__arrow-container { display: none; }
+/* die Hülle darum hat bei Nextcloud einen eigenen Radius und Schatten, beides stünde an den Ecken heraus */
+.v-popper--theme-dropdown.v-popper__popper .v-popper__wrapper { border-radius: 14px !important; box-shadow: none !important; filter: none !important; }
+.v-popper--theme-dropdown.v-popper__popper .action > :is(button, a):focus-visible { outline-offset: -2px !important; }
 .action-item__popper ul, .action-item__popper .action-item__menu { padding: 0 !important; }
 :is(.action-button, .action-link, .action-router, .action-checkbox, .action-radio) {
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   min-height: 36px !important;
   padding-inline-end: 12px !important;
 }
@@ -550,6 +553,8 @@ textarea {
 :is(.action-button, .action-link, .action-router) :is(.action-button__icon, .action-link__icon, .material-design-icon) {
   color: var(--color-text-maxcontrast);
 }
+/* Aufgaben: überfällige Termine sind fest dunkelrot, auf dunklem Grund kaum zu lesen */
+.task-item .date--overdue, .task-item .date--overdue * { color: var(--color-error-text) !important; }
 .action-separator { border-bottom-color: var(--theme-hairline) !important; margin: 4px 8px !important; }
 .action-text { color: var(--color-text-maxcontrast); }
 /* gewählter Eintrag in Auswahlmenüs */

@@ -17,7 +17,7 @@ import { mountGlide } from './features/glide'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
 import { watchLogout } from './features/logout'
-import { useOwnManifest } from './features/manifest'
+import { useOwnManifest, useOwnManifestEarly } from './features/manifest'
 import { enableContinuity, isPage } from './features/media/navigate'
 import { isStaged, listenToStage, resumeStage, stageOwner } from './features/media/stage'
 import { initMedia, stopAllMedia } from './features/media/store'
@@ -60,7 +60,13 @@ async function boot() {
 		off()
 		return
 	}
+	if (!isStaged()) {
+		useOwnManifestEarly()
+	}
 	const f = state.features
+	if (f.rail) {
+		applyMonoLogo(false)
+	}
 	const start = f.rail ? await waitFor<HTMLElement>(NC.headerStart, 8000) : null
 	if (f.rail && !start) {
 		off('header not found')

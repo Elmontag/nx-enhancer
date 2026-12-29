@@ -74,6 +74,7 @@ html.nxe-dash #app-dashboard .panel:nth-child(4n + 3) { --nxs-card-tint: var(--n
   box-shadow: var(--nxs-edge), var(--nxs-shadow-float) !important;
 }
 #header .header-menu__content { background: transparent !important; }
+.v-popper__popper:not(.v-popper--theme-tooltip, .v-popper--theme-nc-tooltip-9) .v-popper__wrapper { border-radius: var(--nxs-r-card) !important; box-shadow: none !important; filter: none !important; }
 .modal-container :is(.app-settings__navigation, .app-settings__content, .navigation-list) { background: transparent !important; }
 .modal-mask:not(.modal-mask--opaque) { background-color: var(--nxs-scrim) !important; }
 .modal-mask--opaque.modal-mask--light { background-color: var(--color-main-background) !important; }
@@ -129,7 +130,7 @@ html:not(:has(> head > meta[name="theme-bg"])) body#body-login { background: var
 .left-sidebar-button :is(.left-sidebar-button__text, .button-vue__text) { font-weight: var(--nxs-w-nav, 500) !important; }
 .left-sidebar-button--active :is(.left-sidebar-button__text, .button-vue__text) { font-weight: var(--nxs-w-active, 600) !important; }
 .app-navigation .list-item-content__name :is(.text, span) { font-weight: inherit; }
-:is(.input-field__input, .app-navigation input:is([type=text], [type=search]), .app-content-list input:is([type=text], [type=search]), .vs__dropdown-toggle, .native-datetime-picker--input, .native-datetime-picker input) { border-radius: var(--nxs-r-field) !important; padding-inline-start: max(10px, calc(var(--nxs-r-field) * .75)); }
+:is(.input-field__input, .app-navigation input:is([type=text], [type=search]):not(.vs__search, .vs__dropdown-toggle *), .app-content-list input:is([type=text], [type=search]):not(.vs__search, .vs__dropdown-toggle *), .vs__dropdown-toggle, .native-datetime-picker--input, .native-datetime-picker input) { border-radius: var(--nxs-r-field) !important; padding-inline-start: max(10px, calc(var(--nxs-r-field) * .75)); }
 .input-field--leading-icon .input-field__input { padding-inline-start: 38px !important; }
 .nxe-cap, .nxe-newbar { border-radius: calc(var(--nxs-r-field) + 4px) !important; }
 .nxe-cap :is(.nxe-cap__sel .button-vue, .nxe-cap__go) { border-radius: var(--nxs-r-field) !important; }
@@ -176,12 +177,15 @@ input:is([type=checkbox], [type=radio], [type=range]), progress { --color-primar
   background: var(--nxs-sel) !important; box-shadow: var(--nxs-sel-edge) !important; color: var(--color-main-text) !important;
 }
 :is(.navigation-list__link, .action > :is(button, a), .vs__dropdown-option) { border-radius: var(--nxs-r-btn) !important; transition: background-color var(--nxs-fast) ease; }
+.v-popper__popper .action > :is(button, a), .vs__dropdown-option { border-radius: min(18px, max(4px, calc(var(--nxs-r-card) - 4px))) !important; }
+.v-popper__popper .action > :is(button, a):focus-visible { outline-offset: -2px !important; }
 .navigation-list__link { font-weight: var(--nxs-w-nav, 500) !important; } .navigation-list__link--active { font-weight: var(--nxs-w-active, 600) !important; }
 :is(.navigation-list__link, .action > :is(button, a)):is(:hover, :focus-visible), .vs__dropdown-option--highlight { background: var(--nxs-hover) !important; color: var(--color-main-text) !important; }
 :is(progress, .progress-bar) { --color-background-dark: var(--nxs-active); border-radius: 99px !important; }
 .files-list__row-action-sharing-status .button-vue__text, .app-sidebar .button-vue--tertiary { color: var(--theme-accent) !important; }
 :is(.nxe-modules__list, .nxe-detail) { background: var(--nxs-panel) !important; border-color: transparent !important; box-shadow: var(--nxs-edge), var(--nxs-shadow) !important; }
 .app-content-list, .app-content-details { background-color: transparent !important; }
+.task-item .date--overdue, .task-item .date--overdue * { color: var(--color-error-text) !important; }
 .dashboard-column__header, .task-item__body, .app-tasks .app-content .header, .splitpanes__splitter, .contact-header-avatar__photo { background-color: transparent !important; }
 .contact-header-avatar__photo { border-radius: 50%; }
 #content.app-office > #office { flex: 1 1 auto; width: 100% !important; min-width: 0; }
@@ -232,8 +236,9 @@ html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu
 @keyframes nxs-rise { from { opacity: 0; translate: 0 var(--nxs-rise, 10px); } }
 @keyframes nxs-out { to { opacity: 0; } }
 @keyframes nxs-hold { to { opacity: 1; } }
+@keyframes nxs-wait { from, to { opacity: 0; } }
 @media (min-width: 1025px) {
-  body > :is(#content, #content-vue):not(.app-dashboard, :has(.app-content, #app-content, .app-navigation, #app-navigation, #app-dashboard))::before {
+  body > :is(#content, #content-vue):not(.app-dashboard, :has(.app-content, #app-content, .app-navigation, #app-navigation, #app-dashboard, > :is(iframe, embed, object, canvas), > :not(h1, :empty, script, style, template, input)))::before {
     content: ''; position: absolute; inset: 0 0 0 300px; background: var(--nxs-panel); border-radius: 0 var(--nxs-r-frame) var(--nxs-r-frame) 0;
   }
 }
@@ -272,7 +277,9 @@ html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { --header-menu
   html::view-transition-old(nxe-page), html::view-transition-old(*.nxe-card) { animation: nxs-out var(--nxs-swap) ease-out both; }
   html::view-transition-old(nxe-rail) { animation: nxs-hold 4s both; }
   html:has(.nxe-rail)::view-transition-old(nxe-rail) { animation: nxs-out 120ms ease-out both; }
-  html::view-transition-new(nxe-rail) { animation: none; }
+  html::view-transition-new(nxe-rail) { animation: nxs-wait 4s both; }
+  html:has(.nxe-rail)::view-transition-new(nxe-rail) { animation: nxs-in 120ms ease-out both; }
+  html::view-transition-old(nxe-rail), html::view-transition-new(nxe-rail) { mix-blend-mode: plus-lighter; }
   .app-navigation > *, #app-navigation > *, .app-content > *, #app-content > * { animation: nxs-in var(--nxs-swap) ease-out backwards; }
 }
 @media (prefers-reduced-motion: reduce) { :is(.panel, .button-vue, .nxe-btn, .nxe-btn2, .nxe-chip, .nxe-rail__item) { transition: none !important; translate: none !important; scale: none !important; } }

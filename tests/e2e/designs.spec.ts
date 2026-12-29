@@ -157,6 +157,30 @@ test('an own design of values gets the rules from the app; unfolded names match 
 	}
 })
 
+test('the empty sheet shown while an app loads never covers an app that is only a frame', async ({ adminPage: page }) => {
+	await open(page, '/apps/files/')
+	const before = await values(page)
+	try {
+		expect((await api(page, 'PUT', THEME, { values: { theme_own: [...before.theme_own as unknown[], { id: OWN, name: 'E2E frame', base: 'wolkenblau', css: '/* nxe-rules: base open */\n:root, body { --nxs-panel: rgb(1, 2, 3); }' }] } })).status).toBe(200)
+		expect((await api(page, 'PUT', THEME, { values: { theme_template: OWN } })).status).toBe(200)
+		await expect.poll(async () => (await served(page)).includes('--nxs-panel: rgb(1, 2, 3)'), { timeout: 20_000 }).toBe(true)
+		await open(page, '/apps/files/')
+		const sheet = (inner: string) => page.evaluate((html) => {
+			const c = document.querySelector('body > :is(#content, #content-vue)')!
+			c.innerHTML = '<h1 class="hidden-visually">App</h1>' + html
+			return getComputedStyle(c, '::before').content !== 'none'
+		}, inner)
+		expect(await sheet(''), 'while loading').toBe(true)
+		expect(await sheet('<div id="content"></div>'), 'while loading, with a place to mount').toBe(true)
+		expect(await sheet('<iframe></iframe>'), 'Element, external sites').toBe(false)
+		expect(await sheet('<div><p>An app of its own kind</p></div>')).toBe(false)
+		expect(await sheet('<div class="app-content"></div>')).toBe(false)
+	} finally {
+		await api(page, 'PUT', THEME, { values: { theme_template: before.theme_template } })
+		await putThemeBack(page, before)
+	}
+})
+
 test('an own design leaves room for an announcement and the edge to the person, and marks the open app at the edge', async ({ adminPage: page }) => {
 	const CONFIG = 'apps/nxenhancer/api/v1/admin/config', MINE = 'apps/nxenhancer/api/v1/user/config'
 	await open(page, '/apps/files/')
