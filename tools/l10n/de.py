@@ -501,6 +501,7 @@ DE = {
 "Standard": "Standard",
 "Starting apps for {name}": "Start-Apps für {name}",
 "Starting apps per group": "Start-Apps je Gruppe",
+"Only a starting point, all other apps stay within reach. To block an app, use “Limit to groups” under Apps in Nextcloud.": "Nur eine Vorauswahl, alle anderen Apps bleiben erreichbar. Den Zugriff sperrst du in Nextcloud unter Apps mit „Auf Gruppen beschränken“.",
 "Status changed.": "Status geändert.",
 "Storage used": "Belegter Speicher",
 "Subject": "Betreff",
@@ -613,6 +614,7 @@ PLURALS = {
 "Sent to %n account.": ["An %n Konto gesendet.", "An %n Konten gesendet."],
 }
 DE_FORMAL = {
+"Only a starting point, all other apps stay within reach. To block an app, use “Limit to groups” under Apps in Nextcloud.": "Nur eine Vorauswahl, alle anderen Apps bleiben erreichbar. Den Zugriff sperren Sie in Nextcloud unter Apps mit „Auf Gruppen beschränken“.",
 "Your changes to “{name}” are not saved yet.": "Ihre Änderungen an „{name}“ sind noch nicht gespeichert.",
 "There is no board you can add cards to. Create one in Deck first.": "Es gibt kein Board, dem Sie Karten hinzufügen können. Legen Sie zuerst eines in Deck an.",
 "The board “{place}” has no list yet. Create one in Deck first.": "Das Board „{place}“ hat noch keine Liste. Legen Sie zuerst eine in Deck an.",

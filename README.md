@@ -23,8 +23,12 @@ changing what other apps do or what anybody is allowed to see.
 | Size of the interface | “Large” for touch screens and people who see less well. |
 | Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS, imported and exported as files) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
 
-Every module can be switched off, limited to groups and preset for everyone; the
-administration decides which preferences people may change (“lock”).
+Every module can be switched off and preset for everyone; the administration decides which
+preferences people may change (“lock”) and can limit the whole interface to groups.
+
+NX Enhancer never blocks an app. Starting apps and shared shortcuts per group are only a starting
+point; every app stays within reach. To block an app, use “Limit to groups” under Apps in Nextcloud:
+the server then refuses it, and NX Enhancer leaves it out of the rail, the palette and the widgets.
 
 ## Security model
 

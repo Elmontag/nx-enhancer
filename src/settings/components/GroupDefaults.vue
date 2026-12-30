@@ -55,6 +55,9 @@ function move(i: number, d: number) {
 <template>
 	<div class="nxe-records">
 		<p class="nxe-setting__desc nxe-records__empty">
+			{{ t('Only a starting point, all other apps stay within reach. To block an app, use “Limit to groups” under Apps in Nextcloud.') }}
+		</p>
+		<p class="nxe-setting__desc nxe-records__empty">
 			{{ t('Someone in several groups gets the first matching one. Everybody else gets the general starting set above.') }}
 		</p>
 		<div v-for="(g, i) in modelValue" :key="g.group" class="nxe-groupdef">

@@ -288,6 +288,7 @@ OC.L10N.register(
  "On hover, as a label": "Beim Überfahren, als Schild",
  "On your start page": "Auf deiner Startseite",
  "Online": "Online",
+ "Only a starting point, all other apps stay within reach. To block an app, use “Limit to groups” under Apps in Nextcloud.": "Nur eine Vorauswahl, alle anderen Apps bleiben erreichbar. Den Zugriff sperrst du in Nextcloud unter Apps mit „Auf Gruppen beschränken“.",
  "Only you can see them. They let you continue on another device where you left off.": "Nur du siehst sie. Damit machst du auf einem anderen Gerät dort weiter, wo du aufgehört hast.",
  "Open": "Öffnen",
  "Open in the designer": "Im Designer öffnen",

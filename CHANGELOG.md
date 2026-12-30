@@ -51,6 +51,9 @@
 * Design settings: the pictures of the designs show day and night side by side, with the scene of the
   template. Before, most templates looked almost black there, though they are light by day. A line
   above them says that the choice applies to everyone right away.
+* Starting apps per group: the page says that they are only a starting point, and where Nextcloud
+  blocks an app. The descriptions claimed that single modules can be limited to groups; that is true
+  for the whole interface only.
 * Own designs: choosing another design asks first when there are unsaved changes; until now what was
   typed was gone without a word. It also survives a look at another module, what the server refuses
   stays in the field, and the browser asks before the page is left.
