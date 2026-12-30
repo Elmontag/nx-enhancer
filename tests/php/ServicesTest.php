@@ -46,6 +46,12 @@ class ServicesTest extends TestCase {
 			self::assertTrue($css !== '' && stripos($css, '@import') === false && preg_match('#url\(\s*["\']?(https?:)?//#i', $css) !== 1, "template $id stays local");
 			self::assertTrue(preg_match('~/\* @(root|light|dark) \*/~', $css) === 0 && !str_contains($css, '@font-face'), "template $id fills the frame, fonts are linked");
 			self::assertSame(1, substr_count($css, '--color-main-background-rgb: ' . $this->background($css)), "template $id: day colors once");
+			$look = $themes->look($id);
+			foreach (['light', 'dark'] as $mode) {
+				self::assertSame(['primary', 'background', 'rail', 'card', 'scene'], array_keys(array_filter($look[$mode])), "template $id, $mode: a complete picture");
+				self::assertTrue(preg_match('/^url\("data:image\/svg\+xml,[^"]+"\)$/', $look[$mode]['scene']) === 1, "template $id, $mode: scene");
+			}
+			self::assertTrue($look['light']['card'] !== $look['dark']['card'], "template $id: day and night differ");
 		}
 		self::assertSame(null, $themes->template('../manifest'));
 		Server::get(SettingsService::class)->setAdmin(['theme_template' => ''], ['theme_template']);

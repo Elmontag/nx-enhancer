@@ -380,6 +380,14 @@ test('designs as files: export, import beside the first one, and a refused file 
 		await expect(editor.getByLabel('Name')).toHaveValue('E2E sea')
 		// its template is fixed and nothing to ask about, the CSS opens on demand
 		await expect(editor).toContainText('Made with the designer')
+		// what the file brought is in view and said
+		const notice = editor.getByText('The imported design now applies to everyone.')
+		await expect(notice).toBeFocused()
+		await expect(own).toBeInViewport({ ratio: 1 })
+		await expect(notice).toBeInViewport()
+		// and the designer opens it with its settings
+		const settings = Buffer.from('{"name":"E2E sea"}').toString('base64url')
+		await expect(editor.getByRole('link', { name: 'Edit in the designer' })).toHaveAttribute('href', 'https://nxenhancer.de/en/designer.html#design=' + settings)
 		await expect(editor.getByText('Advanced')).toHaveCount(0)
 		await expect(editor.locator('textarea')).toBeHidden()
 		await editor.getByText('Show the CSS').click()
@@ -428,13 +436,72 @@ test('designs as files: export, import beside the first one, and a refused file 
 	}
 })
 
+test('own designs: unsaved changes are never lost without asking', async ({ adminPage: page }) => {
+	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
+	await page.locator('.nxe-theme').first().waitFor()
+	const before = await themeValues(page)
+	const bronze = page.getByRole('radio', { name: 'Bronze', exact: true })
+	const own = page.getByRole('radio', { name: 'Bronze (customized)' })
+	const field = page.locator('.nxe-own textarea')
+	const dialog = page.getByRole('dialog', { name: 'Save changes?' })
+	const saved = () => expect(page.locator('.nxe-save')).toContainText('Saved')
+	try {
+		await expect(page.getByText('The design you choose applies to everyone right away.')).toBeVisible()
+		await bronze.click()
+		await page.getByRole('button', { name: 'With your own CSS' }).click()
+		await field.fill(':root { --nxe-draft-e2e: 1; }')
+
+		// another card: nothing happens until it is decided
+		await bronze.click()
+		await expect(dialog).toContainText('Your changes to “Bronze (customized)” are not saved yet.')
+		await dialog.getByRole('button', { name: 'Cancel' }).click()
+		await expect(dialog).toHaveCount(0)
+		await expect(own).toHaveAttribute('aria-checked', 'true')
+		await expect(field).toHaveValue(':root { --nxe-draft-e2e: 1; }')
+
+		// what the server refuses stays in the field, and the page stays with it
+		await field.fill('@import url(https://evil.example/x.css);')
+		await bronze.click()
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(page.locator('.nxe-own .nxe-setting__error')).toContainText('@import')
+		await expect(field).toHaveValue('@import url(https://evil.example/x.css);')
+		await expect(own).toHaveAttribute('aria-checked', 'true')
+
+		// a look at another module keeps the text
+		await field.fill(':root { --nxe-draft-e2e: 2; }')
+		await page.locator('.nxe-module__open', { hasText: 'App title' }).click()
+		await expect(field).toHaveCount(0)
+		await page.evaluate(() => { location.hash = 'design' })
+		await expect(field).toHaveValue(':root { --nxe-draft-e2e: 2; }')
+
+		await bronze.click()
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+		await expect(bronze).toHaveAttribute('aria-checked', 'true')
+		await saved()
+		await own.click()
+		await expect(field).toHaveValue(':root { --nxe-draft-e2e: 2; }')
+
+		// dropped on purpose
+		await field.fill(':root { --nxe-draft-e2e: 3; }')
+		await bronze.click()
+		await dialog.getByRole('button', { name: 'Discard' }).click()
+		await expect(bronze).toHaveAttribute('aria-checked', 'true')
+		await saved()
+		await own.click()
+		await expect(field).toHaveValue(':root { --nxe-draft-e2e: 2; }')
+		await saved()
+	} finally {
+		await putThemeBack(page, before)
+	}
+})
+
 test('pictures of the designs show their own colours, not those of the active design', async ({ adminPage: page }) => {
 	await page.goto('/index.php/settings/admin/nxenhancer?forceLanguage=en#design')
 	await page.locator('.nxe-theme').first().waitFor()
 	const before = await themeValues(page)
 	const nextcloud = (await api(page, 'GET', 'apps/nxenhancer/api/v1/admin/theme')).json?.ocs?.data?.nextcloud as { primary: string, background: string }
 	const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
-	const colours = (card: Locator) => card.locator('.nxe-thumb').evaluate((el) => ({
+	const colours = (card: Locator, night = false) => card.locator('.nxe-thumb__look').nth(night ? 1 : 0).evaluate((el) => ({
 		background: getComputedStyle(el).backgroundColor,
 		primary: getComputedStyle(el.querySelector('.nxe-thumb__hero')!).backgroundColor,
 	}))
@@ -446,6 +513,10 @@ test('pictures of the designs show their own colours, not those of the active de
 		const plain = { background: rgb(nextcloud.background), primary: rgb(nextcloud.primary) }
 		const none = page.locator('.nxe-theme').first()
 		await expect.poll(() => colours(none)).toEqual(plain)
+		// a template by day and by night, as it is and not as the colours it recommends
+		const card = page.locator('.nxe-theme', { hasText: 'Bronze' })
+		expect(await colours(card)).toEqual({ background: rgb('#f2f0eb'), primary: rgb('#8a6a3f') })
+		expect(await colours(card, true)).toEqual({ background: rgb('#231f19'), primary: rgb('#86663a') })
 
 		// an own design on no base looks like Nextcloud, too
 		await page.getByRole('button', { name: 'With your own CSS' }).click()

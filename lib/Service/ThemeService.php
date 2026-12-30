@@ -88,16 +88,48 @@ class ThemeService {
 	private static function compose(string $css, string $frame): string {
 		$marks = [];
 		foreach (self::PARTS as $block => $mark) {
-			$open = "\n" . $block . " {\n";
-			$start = strpos($css, $open);
-			$end = $start === false ? false : strpos($css, "\n}", $start);
-			if ($start === false || $end === false) {
+			$values = self::block($css, $block);
+			if ($values === null) {
 				return '';
 			}
-			$start += strlen($open);
-			$marks['/* @' . $mark . ' */'] = trim(substr($css, $start, $end - $start));
+			$marks['/* @' . $mark . ' */'] = $values;
 		}
 		return substr($css, 0, (int)strpos($css, '*/') + 2) . "\n" . strtr($frame, $marks);
+	}
+
+	/** The values in one block of a template file, null if it is not there. */
+	private static function block(string $css, string $block): ?string {
+		$open = "\n" . $block . " {\n";
+		$start = strpos($css, $open);
+		$end = $start === false ? false : strpos($css, "\n}", $start);
+		return $end === false ? null : trim(substr($css, $start + strlen($open), $end - $start - strlen($open)));
+	}
+
+	/**
+	 * What a small picture of a template is drawn in, by day and by night, out of the template
+	 * itself. Reads its file, so only for the page that shows the pictures.
+	 *
+	 * @return array{light: array<string, string>, dark: array<string, string>}
+	 */
+	public function look(string $id): array {
+		$t = $this->template($id);
+		$css = $t === null ? '' : (string)@file_get_contents($this->dir() . '/' . $t['file']);
+		$scenes = self::block($css, ':root') ?? '';
+		$value = static fn (string $block, string $name): string => preg_match('/^\s*' . $name . ':\s*(.+);$/m', $block, $m) === 1 ? $m[1] : '';
+		$out = [];
+		foreach (['light' => 'day', 'dark' => 'night'] as $mode => $time) {
+			$values = self::block($css, '.' . $mode) ?? '';
+			$rail = self::color($value($values, '--theme-chrome'));
+			$out[$mode] = [
+				'primary' => self::color($value($values, '--color-primary-element')),
+				'background' => self::color($value($values, '--theme-ground-plain')),
+				// the scene shows through the app bar
+				'rail' => $rail === '' ? '' : $rail . '80',
+				'card' => self::color($value($values, '--color-main-background')),
+				'scene' => $value($scenes, '--theme-scene-' . $time),
+			];
+		}
+		return $out;
 	}
 
 	/**

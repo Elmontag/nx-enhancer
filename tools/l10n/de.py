@@ -48,7 +48,14 @@ DE = {
 "In the designer you begin with this template and change colours, picture and typeface without CSS. The template itself stays as it is.": "Im Designer beginnst du mit dieser Vorlage und änderst Farben, Bild und Schrift ohne CSS. Die Vorlage selbst bleibt unverändert.",
 "Open in the designer": "Im Designer öffnen",
 "With your own CSS": "Mit eigenem CSS",
-"Made with the designer. To change it, export the design, open the file in the designer and import the new one here; it can replace this one.": "Im Designer erstellt. Zum Ändern das Design exportieren, die Datei im Designer öffnen und die neue hier importieren; sie kann dieses Design ersetzen.",
+"Made with the designer. Change it there, save the file and import it above; it can replace this design.": "Im Designer erstellt. Dort ändern, die Datei speichern und oben importieren; sie kann dieses Design ersetzen.",
+"Made with the designer, with a picture or typeface of your own. To change it, export the design, open the file in the designer and import the new one above; it can replace this design.": "Im Designer erstellt, mit eigenem Bild oder eigener Schrift. Zum Ändern das Design exportieren, die Datei im Designer öffnen und die neue oben importieren; sie kann dieses Design ersetzen.",
+"Edit in the designer": "Im Designer bearbeiten",
+"The imported design now applies to everyone.": "Das importierte Design gilt jetzt für alle.",
+"The design you choose applies to everyone right away.": "Das gewählte Design gilt sofort für alle.",
+"Discard": "Verwerfen",
+"Save changes?": "Änderungen speichern?",
+"Your changes to “{name}” are not saved yet.": "Deine Änderungen an „{name}“ sind noch nicht gespeichert.",
 "You already have “{name}”. Is this file its new version?": "„{name}“ gibt es schon. Ist diese Datei die neue Fassung davon?",
 "Replace": "Ersetzen",
 "Add as a new design": "Als neues Design anlegen",
@@ -606,6 +613,7 @@ PLURALS = {
 "Sent to %n account.": ["An %n Konto gesendet.", "An %n Konten gesendet."],
 }
 DE_FORMAL = {
+"Your changes to “{name}” are not saved yet.": "Ihre Änderungen an „{name}“ sind noch nicht gespeichert.",
 "There is no board you can add cards to. Create one in Deck first.": "Es gibt kein Board, dem Sie Karten hinzufügen können. Legen Sie zuerst eines in Deck an.",
 "The board “{place}” has no list yet. Create one in Deck first.": "Das Board „{place}“ hat noch keine Liste. Legen Sie zuerst eine in Deck an.",
 "There is no calendar you can add events to.": "Es gibt keinen Kalender, in den Sie Termine eintragen können.",

@@ -3,19 +3,21 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import type { OwnDesign, Template } from '@/settings/admin/design'
+import type { Look, OwnDesign, Template } from '@/settings/admin/design'
 
 import { describe, expect, it } from 'vitest'
-import { designerUrl, designFile, earlierVersion, importedDesign, newDesign, ownDesigns, ownLook, readDesign } from '@/settings/admin/design'
+import { designerEditUrl, designerUrl, designFile, earlierVersion, importedDesign, newDesign, ownDesigns, ownLooks, plainLooks, readDesign } from '@/settings/admin/design'
 
+const day: Look = { primary: '#7A3B3B', background: '#F1EDEB', rail: '#f2f1ee80', card: '#fafaf8', scene: 'url("data:image/svg+xml,day")' }
+const night: Look = { primary: '#A65A50', background: '#241E1B', rail: '#100f0d80', card: '#171614', scene: 'url("data:image/svg+xml,night")' }
 const templates: Template[] = [
-	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917' },
+	{ id: 'schmiede', name: 'Schmiede', description: '', primary: '#7A3B3B', background: '#1B1917', light: day, dark: night },
 ]
 const nextcloud = { primary: '#00679e', background: '#00679e' }
 const own = (base: string, css = ''): OwnDesign => ({ id: 'own-abcdef', name: 'Mine', base, css })
 
-function ownColours(...a: Parameters<typeof ownLook>) {
-	const { primary, background } = ownLook(...a)
+function ownColours(...a: Parameters<typeof ownLooks>) {
+	const { primary, background } = ownLooks(...a).light
 	return { primary, background }
 }
 
@@ -24,8 +26,9 @@ describe('pictures of own designs', () => {
 		expect(ownColours(own(''), templates, nextcloud)).toEqual(nextcloud)
 	})
 
-	it('take the colours of their base', () => {
-		expect(ownColours(own('schmiede'), templates, nextcloud)).toEqual({ primary: '#7A3B3B', background: '#1B1917' })
+	it('take the picture of their base, by day and by night', () => {
+		expect(ownLooks(own('schmiede'), templates, nextcloud)).toEqual({ light: day, dark: night })
+		expect(ownLooks(own(''), templates, nextcloud)).toEqual(plainLooks(nextcloud))
 	})
 
 	it('a base that is gone counts as none', () => {
@@ -37,25 +40,33 @@ describe('pictures of own designs', () => {
 		expect(ownColours(own('schmiede', css), templates, nextcloud)).toEqual({ primary: '#aabbcc', background: '#0a0b0c' })
 	})
 
+	it('the night takes what counts always and what counts by night', () => {
+		const at = (css: string) => ownLooks(own('schmiede', css), templates, nextcloud).dark
+		expect(at(':root { --color-primary-element: #abc; }').primary).toBe('#aabbcc')
+		expect(at('[data-theme-light] { --color-primary-element: #abc; }').primary).toBe(night.primary)
+		expect(at(':root { --color-primary-element: #abc; } @media (prefers-color-scheme: dark) { :root, [data-theme-default] { --color-primary-element: #123456; } }').primary).toBe('#123456')
+		expect(at('[data-theme-dark] { --color-primary-element: #123456; } @media (max-width: 600px) { :root { --color-primary-element: #ffffff; } }').primary).toBe('#123456')
+	})
+
 	it('--color-primary stands in for --color-primary-element', () => {
 		expect(ownColours(own('', ':root{--color-primary:#ff0000}'), templates, nextcloud).primary).toBe('#ff0000')
 	})
 
 	it('ignores values that are no plain colour, and comments', () => {
 		const css = '/* --color-primary-element: #ffffff; */ :root { --color-primary-element: var(--x); --color-background-plain: rgb(1 2 3); }'
-		expect(ownColours(own('schmiede', css), templates, nextcloud)).toEqual({ primary: '#7A3B3B', background: '#1B1917' })
+		expect(ownColours(own('schmiede', css), templates, nextcloud)).toEqual({ primary: day.primary, background: day.background })
 	})
 
 	it('designs of the CSS assistant: ground, bar, cards and picture through their own names', () => {
 		const pic = 'url("data:image/svg+xml,%3Csvg xmlns=\'x\' transform=\'scale(2)\'/%3E")'
 		const css = `:root { --theme-scene-day: ${pic}; } :root, [data-theme-default] { --theme-scene: var(--theme-scene-day); --theme-ground-plain: #f3f7fa; --nxs-rail: rgba(255, 255, 255, 0.4); --nxs-card: #fff; }`
-		expect(ownLook(own('schmiede', css), templates, nextcloud)).toEqual({ primary: '#7A3B3B', background: '#f3f7fa', rail: 'rgba(255, 255, 255, 0.4)', card: '#fff', scene: pic })
+		expect(ownLooks(own('schmiede', css), templates, nextcloud).light).toEqual({ primary: '#7A3B3B', background: '#f3f7fa', rail: 'rgba(255, 255, 255, 0.4)', card: '#fff', scene: pic })
 	})
 
 	it('never loads anything from elsewhere and survives broken CSS', () => {
 		const css = ':root { --theme-scene: url("https://x.example/a.png"); --nxs-rail: url(//x.example/b); --nxs-card: var(--nxs-card); }'
-		expect(ownLook(own('schmiede', css), templates, nextcloud)).toMatchObject({ rail: '', card: '', scene: '' })
-		expect(ownLook(own('schmiede', '}}{ :root { --x'), templates, nextcloud).primary).toBe('#7A3B3B')
+		expect(ownLooks(own('schmiede', css), templates, nextcloud).light).toEqual(day)
+		expect(ownLooks(own('schmiede', '}}{ :root { --x'), templates, nextcloud).light.primary).toBe('#7A3B3B')
 	})
 })
 
@@ -70,10 +81,27 @@ describe('link to the designer', () => {
 		// the page hands on what looks like #standard-schmiede (designer.astro)
 		expect(designerUrl('de', 'schmiede')).toBe('https://nxenhancer.de/designer.html#standard-schmiede')
 	})
+
+	it('takes the settings of a design along, under the name it has here', () => {
+		const made = (settings: string, rest = '') => ({ ...own('wolkenblau', `/*\n * nxs:${settings}\n */\n:root { --a: 1; }\n${rest}`), name: 'Gletscher (angepasst) für ÄÖ' })
+		const url = designerEditUrl('de', made('{"name":"Gletscher","primary":"#85ced1"}'))
+		// the same address stands in the tests of the designer (designer/test/all.test.js)
+		expect(url).toBe('https://nxenhancer.de/designer.html#design=eyJuYW1lIjoiR2xldHNjaGVyIChhbmdlcGFzc3QpIGbDvHIgw4TDliIsInByaW1hcnkiOiIjODVjZWQxIn0')
+		const inside = (d: OwnDesign) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(designerEditUrl('de', d).split('=')[1]!.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))))
+		// a name the designer would change stays the one in the file, by which it is recognised as well
+		for (const name of ['A/B', 'x'.repeat(41), 'Sea “one”']) {
+			expect(inside({ ...made('{"name":"Gletscher"}'), name }).name).toBe('Gletscher')
+		}
+		// these need the file
+		expect(designerEditUrl('de', own('schmiede', ':root { --a: 1; }'))).toBe('')
+		expect(designerEditUrl('de', made('{broken}'))).toBe('')
+		expect(designerEditUrl('de', made('{"name":"A"}', ':root { --theme-scene-day: url("data:image/webp;base64,AAAA"); }'))).toBe('')
+		expect(designerEditUrl('de', made('{"name":"A","font":"eigen"}', "@font-face { font-family: 'Eigene Schrift'; }"))).toBe('')
+	})
 })
 
 describe('designs as files', () => {
-	const bundled: Template[] = [...templates, { id: 'wolkenblau', name: 'Wolkenblau', description: '', primary: '', background: '' }]
+	const bundled: Template[] = [...templates, { id: 'wolkenblau', name: 'Wolkenblau', description: '', primary: '', background: '', light: day, dark: night }]
 	const made = '/*\n * Meer – eigenes Design für NX Enhancer\n * nxs:{"name":"Meer","style":"frost"}\n */\n/* nxe-rules: base open */\n:root { --nxs-rail: #fff; }\n'
 
 	it('come back as they were exported, whatever the name is', () => {

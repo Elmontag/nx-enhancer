@@ -5,8 +5,15 @@
 
 import { t } from '@/shared/l10n'
 
-/** A bundled template as the server describes it. */
-export interface Template { id: string, name: string, description: string, primary: string, background: string }
+/** Colours a picture of a design is drawn in; '' where unknown. */
+export interface Colours { primary: string, background: string }
+
+/** The whole picture, by day or by night; '' where a design says nothing. */
+export interface Look extends Colours { rail: string, card: string, scene: string }
+export interface Looks { light: Look, dark: Look }
+
+/** A bundled template as the server describes it: the colours it recommends, and how it looks. */
+export interface Template extends Colours, Looks { id: string, name: string, description: string }
 
 /** An own design: a bundled template as base (or none) plus own CSS. */
 export interface OwnDesign { id: string, name: string, base: string, css: string }
@@ -24,6 +31,36 @@ export const CSS_MAX = 2 * 1024 * 1024
  * @param template bundled template to begin with; the designer has each of them as "standard-…"
  */
 export const designerUrl = (language: string, template = '') => `https://nxenhancer.de/${/^de\b|^de_/i.test(language) ? '' : 'en/'}designer.html${template && '#standard-' + template}`
+
+/** The settings the designer writes into its files. */
+const DESIGNER = /^ \* nxs:(\{.*\})\r?$/m
+/** Names the designer keeps as they are. */
+const DESIGNER_NAME = /^[\p{L}\p{N}.,&()+-](?:[\p{L}\p{N} .,&()+-]{0,38}[\p{L}\p{N}.,&()+-])?$/u
+/** An own picture or typeface: too large for an address, the designer needs the file. */
+const DESIGNER_DATA = /--theme-scene-day: url\("data:image\/(?:webp|jpeg|png);|font-family: 'Eigene Schrift'/
+
+/**
+ * Address that opens a design made with the designer there again, its settings behind the "#":
+ * browsers never send that part to the website. '' when it takes the file.
+ *
+ * @param language language of the page
+ * @param design the own design
+ */
+export function designerEditUrl(language: string, design: OwnDesign): string {
+	const made = DESIGNER.exec(design.css)?.[1] ?? ''
+	if (!made || made.length > 4000 || DESIGNER_DATA.test(design.css)) {
+		return ''
+	}
+	try {
+		// under the name it has here, so its file is recognised as the new version
+		const settings = { ...JSON.parse(made), ...(DESIGNER_NAME.test(design.name) && { name: design.name }) }
+		const text = String.fromCharCode(...new TextEncoder().encode(JSON.stringify(settings)))
+		return designerUrl(language) + '#design=' + btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+	} catch {
+		return ''
+	}
+}
+
 export const OWN_ID = /^own-[a-z0-9]{6,32}$/
 
 /** The template the designer draws its designs on. */
@@ -80,8 +117,6 @@ function freeName(taken: OwnDesign[], wanted: string): string {
 
 /** First line of an exported file: name and base, which the CSS itself does not know. */
 const HEAD = /^\uFEFF?\/\* nxe-design: (\{.*\}) \*\/\r?\n/
-/** The settings the designer writes into its files. */
-const DESIGNER = /^ \* nxs:(\{.*\})\r?$/m
 
 /**
  * One value out of a line of JSON, '' when there is none.
@@ -164,36 +199,46 @@ export function earlierVersion(taken: OwnDesign[], read: Omit<OwnDesign, 'id'>, 
 	return same.find((d) => d.id === current) ?? same.find((d) => d.name === read.name) ?? same.at(-1)
 }
 
-/** Colours a picture of a design is drawn in; '' where unknown. */
-export interface Colours { primary: string, background: string }
-
-/** What the CSS of an own design tells on top; '' where it says nothing. */
-export interface Look extends Colours { rail: string, card: string, scene: string }
+/**
+ * Nextcloud without any design: bar and cards on the background colour, which is the same day
+ * and night.
+ *
+ * @param colours its colours
+ */
+export function plainLooks(colours: Colours): Looks {
+	return {
+		light: { ...colours, rail: '#ffffff', card: 'rgba(255, 255, 255, .92)', scene: '' },
+		dark: { ...colours, rail: '#171717', card: 'rgba(23, 23, 23, .92)', scene: '' },
+	}
+}
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 /** Colours only, nothing that could load something. */
 const COLOUR = /^(?:#[0-9a-f]{3,8}|transparent|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color|color-mix)a?\([^;{}"'\\]*\))$/i
 /** Pictures inside the file only. */
 const PICTURE = /^url\((?:"data:image\/[a-z+]+[;,][^"\\]*"|'data:image\/[a-z+]+[;,][^'\\]*'|data:image\/[a-z+]+[;,][^"'()\\\s]*)\)$/i
-/** Selectors that stand for the page in the light look: :root, body, [data-theme-light], … */
-const PAGE = /^(?:(?::root|html|body|\[data-theme-(?:default|light)\]|\[data-themes[*~]?=["']?(?:default|light)["']?\])\s*)+$/i
+/** Selectors that stand for the page in one look: :root, body, [data-theme-light], … */
+const page = (look: string) => new RegExp(`^(?:(?::root|html|body|\\[data-theme-(?:default|${look})\\]|\\[data-themes[*~]?=["']?(?:default|${look})["']?\\])\\s*)+$`, 'i')
+const PAGE = { light: page('light'), dark: page('dark') }
 
 /**
- * The custom properties a stylesheet gives the page in the light look, references resolved.
- * The browser reads the CSS itself, without applying it anywhere; blocks for the dark look
- * and for certain screens are left out.
+ * The custom properties a stylesheet gives the page in one look, references resolved. The
+ * browser reads the CSS itself, without applying it anywhere; blocks for the other look and
+ * for certain screens are left out.
  *
  * @param css stylesheet
+ * @param look light or dark
  * @return reads one property, '' when it is not there
  */
-function lightValues(css: string): (name: string) => string {
+function pageValues(css: string, look: keyof Looks): (name: string) => string {
 	const found = new Map<string, string>()
-	try {
-		const sheet = new CSSStyleSheet()
-		sheet.replaceSync(css)
-		for (const rule of Array.from(sheet.cssRules)) {
-			const { selectorText, style } = rule as CSSStyleRule
-			if (!selectorText?.split(',').some((x) => PAGE.test(x.trim()))) {
+	const collect = (rules: CSSRuleList) => {
+		for (const rule of Array.from(rules)) {
+			const { selectorText, style, media, cssRules } = rule as CSSStyleRule & CSSMediaRule
+			if (look === 'dark' && /^\(prefers-color-scheme:\s*dark\)$/i.test(media?.mediaText ?? '')) {
+				collect(cssRules)
+			}
+			if (!selectorText?.split(',').some((x) => PAGE[look].test(x.trim()))) {
 				continue
 			}
 			for (const name of Array.from(style)) {
@@ -202,6 +247,11 @@ function lightValues(css: string): (name: string) => string {
 				}
 			}
 		}
+	}
+	try {
+		const sheet = new CSSStyleSheet()
+		sheet.replaceSync(css)
+		collect(sheet.cssRules)
 	} catch {
 		// not readable: drawn like its base
 	}
@@ -221,24 +271,35 @@ function lightValues(css: string): (name: string) => string {
 const plainHex = (v: string) => !HEX.test(v) ? '' : v.length === 4 ? '#' + [...v.slice(1).toLowerCase()].map((c) => c + c).join('') : v.toLowerCase()
 
 /**
- * How an own design looks, for its picture: what its CSS says for the light look, else its base,
- * else Nextcloud's own colours. Never those of the design that is active right now.
+ * How an own design looks, for its picture: what its CSS says, else its base, else Nextcloud's
+ * own colours. Never those of the design that is active right now.
  *
  * @param design the own design
  * @param templates bundled templates
  * @param nextcloud Nextcloud's colours without any design
  */
-export function ownLook(design: OwnDesign, templates: Template[], nextcloud: Colours): Look {
-	const base = templates.find((x) => x.id === design.base) ?? nextcloud
-	const value = lightValues(design.css)
+export function ownLooks(design: OwnDesign, templates: Template[], nextcloud: Colours): Looks {
+	const base = templates.find((x) => x.id === design.base) ?? plainLooks(nextcloud)
+	return { light: ownLook(design.css, 'light', base.light), dark: ownLook(design.css, 'dark', base.dark) }
+}
+
+/**
+ * One half of the picture.
+ *
+ * @param css CSS of the design
+ * @param look light or dark
+ * @param base what it stands on
+ */
+function ownLook(css: string, look: keyof Looks, base: Look): Look {
+	const value = pageValues(css, look)
 	const first = (names: string[], ok: (v: string) => string) => names.map((n) => ok(value(n))).find(Boolean) ?? ''
 	const colour = (v: string) => COLOUR.test(v) ? v : ''
 	return {
 		primary: first(['--color-primary-element', '--color-primary'], plainHex) || base.primary,
 		// own designs from the designer name their ground --theme-ground-plain
 		background: first(['--color-background-plain', '--theme-ground-plain'], plainHex) || base.background,
-		rail: first(['--nxs-rail'], colour),
-		card: first(['--nxs-card'], colour),
-		scene: first(['--theme-scene'], (v) => PICTURE.test(v) ? v : ''),
+		rail: first(['--nxs-rail'], colour) || base.rail,
+		card: first(['--nxs-card'], colour) || base.card,
+		scene: first(['--theme-scene'], (v) => PICTURE.test(v) ? v : '') || base.scene,
 	}
 }

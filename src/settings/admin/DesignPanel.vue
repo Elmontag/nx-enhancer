@@ -10,6 +10,7 @@ import { generateUrl } from '@nextcloud/router'
 import { Brush, Check, ExternalLink, FileUp } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import Toggle from '../components/Toggle.vue'
@@ -18,7 +19,8 @@ import CustomizeTemplate from './CustomizeTemplate.vue'
 import OwnDesignEditor from './OwnDesignEditor.vue'
 import ThemeThumb from './ThemeThumb.vue'
 import { useConfig } from '../useConfig'
-import { CSS_MAX, designerUrl, earlierVersion, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLook, readDesign } from './design'
+import { CSS_MAX, designerEditUrl, designerUrl, earlierVersion, importedDesign, newDesign, OWN_MAX, ownDesigns, ownLooks, plainLooks, readDesign } from './design'
+import { draftOf, keepDraft } from './drafts'
 import { ocs } from '@/shared/api'
 import { t } from '@/shared/l10n'
 import { refreshTheme } from '@/shared/liveTheme'
@@ -45,13 +47,16 @@ onMounted(async () => {
 		templates.value = (d.templates ?? []).filter((x) => /^[a-z0-9-]{1,64}$/.test(x.id))
 		nextcloud.value = { primary: String(d.nextcloud?.primary ?? ''), background: String(d.nextcloud?.background ?? '') }
 		cfg.value = useConfig(PATH, d.values)
-		supplement.value = supplementSaved.value = String(d.values.theme_custom_css ?? '')
+		supplementSaved.value = String(d.values.theme_custom_css ?? '')
+		supplement.value = draftOf<string>('supplement') ?? supplementSaved.value
 	} catch {
 		failed.value = true
 	} finally {
 		loading.value = false
 	}
 })
+
+watch([supplement, supplementSaved], ([typed, saved]) => keepDraft('supplement', typed === saved ? undefined : typed))
 
 const own = computed(() => ownDesigns(cfg.value?.values.theme_own))
 const current = computed(() => String(cfg.value?.values.theme_template ?? ''))
@@ -63,12 +68,53 @@ const language = document.documentElement.lang
 const designer = designerUrl(language)
 const theming = generateUrl('/settings/admin/theming')
 /** Read once per change, the CSS of a design can be large. */
-const looks = computed(() => new Map(own.value.map((d) => [d.id, ownLook(d, templates.value, nextcloud.value)])))
+const looks = computed(() => new Map(own.value.map((d) => [d.id, ownLooks(d, templates.value, nextcloud.value)])))
+const editUrls = computed(() => new Map(own.value.map((d) => [d.id, designerEditUrl(language, d)])))
+const editor = ref<InstanceType<typeof OwnDesignEditor>>()
+/** The design a file has just brought, until another one is chosen. */
+const arrived = ref('')
+/** Asks about the unsaved changes of the open design; what to do afterwards. */
+const asking = ref(false)
+const unsaved = ref({ name: '', then: () => {} })
+
+/**
+ * Goes on right away, or asks first when the open design has unsaved changes.
+ *
+ * @param then what takes the open design off the page
+ */
+function leave(then: () => void) {
+	if (editor.value?.changed) {
+		unsaved.value = { name: currentName.value, then }
+		asking.value = true
+	} else {
+		then()
+	}
+}
+
+/**
+ * The answer: saves or drops the changes, then goes on. What the server refuses stays open.
+ *
+ * @param keep whether to save them
+ */
+async function decide(keep: boolean) {
+	if (keep && !await save(editor.value!.draft)) {
+		return
+	}
+	editor.value?.discard()
+	unsaved.value.then()
+}
+/** As buttons of the dialog, which then closes itself; taken away while it fades in, it fails. */
+const answers = computed(() => [
+	{ label: t('Cancel') },
+	{ label: t('Discard'), variant: 'secondary' as const, callback: () => { decide(false) } },
+	{ label: t('Save'), variant: 'primary' as const, disabled: !editor.value?.dirty, callback: () => { decide(true) } },
+])
 
 /**
  * @param id template or own design, '' for none
  */
 async function choose(id: string) {
+	arrived.value = ''
 	await cfg.value?.set('theme_template', id, true)
 	if (!cfg.value?.errors.theme_template) {
 		show()
@@ -93,8 +139,6 @@ async function store(list: OwnDesign[]): Promise<boolean> {
 	}
 	return ok
 }
-
-const editor = ref<InstanceType<typeof OwnDesignEditor>>()
 
 /** A copy of the chosen template to write CSS for, chosen right away; the template stays as it is. */
 async function customize() {
@@ -135,8 +179,18 @@ async function importFile() {
 		await nextTick()
 		questionBox.value?.focus()
 	} else {
-		await take(read)
+		leave(() => take(read))
 	}
+}
+
+/**
+ * The answer to the question whether a file is a new version.
+ *
+ * @param replace whether it takes the place of the design that exists
+ */
+function answer(replace: boolean) {
+	const { read, twin } = question.value!
+	leave(() => take(read, replace ? twin : undefined))
 }
 
 /**
@@ -153,7 +207,13 @@ async function take(read: FromFile, twin?: OwnDesign) {
 	}
 	const d = twin ? { ...twin, base: read.base, css: read.css } : importedDesign(own.value, read, templates.value)
 	if (await store(twin ? own.value.map((x) => (x.id === d.id ? d : x)) : [...own.value, d])) {
+		editor.value?.discard()
 		await choose(d.id)
+		if (current.value === d.id) {
+			arrived.value = d.id
+			await nextTick()
+			editor.value?.present()
+		}
 	} else {
 		// said here: the design open below has nothing to do with it
 		importError.value = cfg.value?.errors.theme_own ?? ''
@@ -164,14 +224,16 @@ async function take(read: FromFile, twin?: OwnDesign) {
 /**
  * @param d the changed design
  */
-function save(d: OwnDesign) {
-	store(own.value.map((x) => (x.id === d.id ? d : x)))
+function save(d: OwnDesign): Promise<boolean> {
+	const named = { ...d, name: d.name.trim() }
+	return store(own.value.map((x) => (x.id === d.id ? named : x)))
 }
 
 /** Deletes the chosen own design; its base takes over, so the look changes as little as possible. */
 async function remove() {
 	const d = currentOwn.value
 	if (d) {
+		editor.value?.discard()
 		await choose(d.base)
 		if (!cfg.value?.errors.theme_template) {
 			await store(own.value.filter((x) => x.id !== d.id))
@@ -230,10 +292,10 @@ async function saveSupplement() {
 							{{ t('You already have “{name}”. Is this file its new version?', { name: question.twin.name }) }}
 						</p>
 						<div class="nxe-designer__steps">
-							<NcButton variant="primary" @click="take(question.read, question.twin)">
+							<NcButton variant="primary" @click="answer(true)">
 								{{ t('Replace') }}
 							</NcButton>
-							<NcButton v-if="own.length < OWN_MAX" variant="secondary" @click="take(question.read)">
+							<NcButton v-if="own.length < OWN_MAX" variant="secondary" @click="answer(false)">
 								{{ t('Add as a new design') }}
 							</NcButton>
 							<NcButton variant="tertiary" @click="question = undefined">
@@ -252,16 +314,23 @@ async function saveSupplement() {
 				accept=".css,text/css"
 				hidden
 				@change="importFile">
+			<p id="nxe-themes-hint" class="nxe-themes__hint">
+				{{ t('The design you choose applies to everyone right away.') }}
+			</p>
 			<!-- a group, not a radiogroup: what belongs to the chosen card stands right below it -->
-			<div class="nxe-themes" role="group" :aria-label="t('Theme template')">
+			<div
+				class="nxe-themes"
+				role="group"
+				:aria-label="t('Theme template')"
+				aria-describedby="nxe-themes-hint">
 				<button
 					type="button"
 					class="nxe-theme"
 					role="radio"
 					:aria-checked="current === ''"
 					:title="t('Nextcloud default look')"
-					@click="choose('')">
-					<ThemeThumb :primary="nextcloud.primary" :background="nextcloud.background" plain />
+					@click="leave(() => choose(''))">
+					<ThemeThumb :looks="plainLooks(nextcloud)" />
 					<span class="nxe-theme__name">{{ t('Nextcloud default') }}</span>
 					<Check
 						v-if="current === ''"
@@ -277,8 +346,8 @@ async function saveSupplement() {
 						role="radio"
 						:aria-checked="current === tpl.id"
 						:title="tpl.description"
-						@click="choose(tpl.id)">
-						<ThemeThumb :primary="tpl.primary" :background="tpl.background" />
+						@click="leave(() => choose(tpl.id))">
+						<ThemeThumb :looks="tpl" />
 						<span class="nxe-theme__name">{{ tpl.name }}</span>
 						<Check
 							v-if="current === tpl.id"
@@ -298,14 +367,8 @@ async function saveSupplement() {
 						class="nxe-theme nxe-theme--own"
 						role="radio"
 						:aria-checked="current === d.id"
-						@click="choose(d.id)">
-						<ThemeThumb
-							:primary="looks.get(d.id)!.primary"
-							:background="looks.get(d.id)!.background"
-							:rail="looks.get(d.id)!.rail"
-							:card="looks.get(d.id)!.card"
-							:scene="looks.get(d.id)!.scene"
-							:plain="!d.base" />
+						@click="current !== d.id && leave(() => choose(d.id))">
+						<ThemeThumb :looks="looks.get(d.id)!" />
 						<span class="nxe-theme__name">{{ d.name }}</span>
 						<Check
 							v-if="current === d.id"
@@ -318,6 +381,8 @@ async function saveSupplement() {
 						:ref="(e) => { editor = e as typeof editor }"
 						:design="d"
 						:templates="templates"
+						:designer="editUrls.get(d.id)"
+						:arrived="arrived === d.id"
 						:error="cfg.errors.theme_own"
 						@save="save"
 						@remove="remove" />
@@ -349,6 +414,13 @@ async function saveSupplement() {
 					@save="saveSupplement"
 					@discard="supplement = supplementSaved" />
 			</details>
+
+			<NcDialog
+				v-model:open="asking"
+				:name="t('Save changes?')"
+				:message="t('Your changes to “{name}” are not saved yet.', { name: unsaved.name })"
+				size="small"
+				:buttons="answers" />
 		</template>
 	</div>
 </template>
