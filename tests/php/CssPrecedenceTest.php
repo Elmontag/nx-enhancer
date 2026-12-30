@@ -73,7 +73,7 @@ class CssPrecedenceTest extends TestCase {
 	public function testTemplatesNeverOutweighTheRaise(): void {
 		// RAISE adds three ids; a template selector with three or more would win again
 		foreach (Server::get(ThemeService::class)->templates() as $t) {
-			$css = preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents(__DIR__ . '/../../themes/' . $t['file'])) ?? '';
+			$css = preg_replace('~/\*.*?\*/~s', '', Server::get(ThemeService::class)->templateCss($t['id'])) ?? '';
 			preg_match_all('~(?:^|[{};])\s*([^{};@]+)\{~', $css, $m);
 			foreach ($m[1] as $list) {
 				foreach (explode(',', preg_replace('~\([^)]*\)~', '', $list) ?? '') as $selector) {

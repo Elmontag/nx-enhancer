@@ -23,7 +23,7 @@ use OCP\IUser;
  */
 class ShortcutIconService {
 	public const MAX_BYTES = 2097152;
-	public const ID_PATTERN = '/^[a-f0-9]{32}$/';
+	public const ID_PATTERN = '/^[a-f0-9]{32}$/D';
 	private const FOLDER = 'shortcut-icons';
 	/** Longest side of a stored picture in pixels */
 	private const SIDE = 128;

@@ -101,7 +101,7 @@ export const TILES: Tile[] = [
 	},
 	{ id: 'actions', group: 'navigation', icon: Zap, ...feature('actions'), presets: [], editors: [] },
 	{ id: 'continuity', group: 'navigation', icon: History, ...feature('continuity'), presets: ['recent_sync'], editors: [] },
-	{ id: 'dashboard', group: 'start', icon: LayoutDashboard, ...feature('dashboard'), presets: ['dashboard_hero', 'hero_edge'], editors: [] },
+	{ id: 'dashboard', group: 'start', icon: LayoutDashboard, ...feature('dashboard'), presets: ['dashboard_hero', 'hero_edge', 'today_place', 'capture_place'], editors: [] },
 	{ id: 'widgets', group: 'start', icon: Puzzle, ...feature('widgets'), presets: [], editors: [] },
 	{
 		id: 'announcements',

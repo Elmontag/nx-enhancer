@@ -70,26 +70,8 @@ test('one picture behind the page, opaque cards without glass, same head for all
 	await expect(page.locator('.panel[data-nxe-id="nxenhancer-today"] .panel--header .nxe-ph__more')).toBeVisible()
 })
 
-test('header tools: upload into Files without overwriting, focus hour', async ({ userPage: page }) => {
+test('header tools: focus hour', async ({ userPage: page }) => {
 	await open(page, '/apps/dashboard/')
-	const name = 'nxe-e2e-upload-' + Date.now() + '.txt'
-	const input = page.locator('.nxe-hero input[type="file"]')
-	await input.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('one') })
-	await expect(page.locator('.nxe-hero__status')).toContainText(/1 file uploaded/)
-	await input.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('two') })
-	await expect(page.locator('.nxe-hero__status')).toContainText(/1 file uploaded/)
-	const files = await page.evaluate(async (name) => {
-		const w = window as unknown as { OC: { getCurrentUser: () => { uid: string }, requestToken: string } }
-		const base = `/remote.php/dav/files/${encodeURIComponent(w.OC.getCurrentUser().uid)}/`
-		const get = async (n: string) => (await fetch(base + encodeURIComponent(n), { headers: { requesttoken: w.OC.requestToken } })).text()
-		const second = name.replace('.txt', ' (2).txt')
-		const out = [await get(name), await get(second)]
-		for (const n of [name, second]) {
-			await fetch(base + encodeURIComponent(n), { method: 'DELETE', headers: { requesttoken: w.OC.requestToken } })
-		}
-		return out
-	}, name)
-	expect(files).toEqual(['one', 'two'])
 	const state = page.locator('.nxe-hero__state > button')
 	await state.click()
 	await page.getByRole('menuitem', { name: 'Focus for 1 hour' }).click()
@@ -97,6 +79,77 @@ test('header tools: upload into Files without overwriting, focus hour', async ({
 	await state.click()
 	await page.getByRole('menuitem', { name: 'End focus' }).click()
 	await expect(page.locator('.nxe-hero__state .nxe-state')).not.toHaveAttribute('data-status', 'dnd')
+})
+
+test('Today in the header: chosen in the dialog, an event captured above shows on it at once, back to a card', async ({ userPage: page }) => {
+	const USER = 'apps/nxenhancer/api/v1/user/config'
+	const noon = new Date()
+	noon.setHours(12, 0, 0, 0)
+	await page.clock.setFixedTime(noon)
+	await open(page, '/apps/dashboard/')
+	const title = 'E2E Kopf ' + Date.now()
+	const today = page.locator('[data-nxe-widget="nxenhancer-today"]')
+	const place = async (label: string) => {
+		await page.locator('.nxe-hero__more > button').click()
+		await page.getByRole('menuitem', { name: 'Customize widgets' }).click()
+		const radio = page.locator('.nxe-cust [data-widget="nxenhancer-today"]').getByRole('radio', { name: label })
+		await radio.check({ force: true })
+		await page.locator('.nxe-cust').getByRole('button', { name: 'Apply' }).click()
+		await expect(page.locator('.nxe-cust')).toBeHidden()
+	}
+	try {
+		// from the start: Quick capture in the header, Today a card
+		await expect(page.locator('.nxe-hero [data-nxe-widget="nxenhancer-capture"]')).toBeVisible()
+		await expect(page.locator('.panel [data-nxe-widget="nxenhancer-today"]')).toBeVisible()
+		await place('In the header')
+		await expect(page.locator('.nxe-hero [data-nxe-widget="nxenhancer-today"] .nxe-rb__track')).toBeVisible()
+		await expect(page.locator('.panel[data-nxe-id="nxenhancer-today"]')).toBeHidden()
+
+		const w = page.locator('[data-nxe-widget="nxenhancer-capture"]')
+		await w.locator('.nxe-cap__sel button').first().click()
+		await page.getByRole('menuitemradio', { name: 'Event' }).click()
+		await w.locator('#nxe-capture-text').fill(title + ' today 2-3:30 pm')
+		await w.locator('#nxe-capture-text').press('Enter')
+		await expect(w.locator('.nxe-cap__hint')).toContainText('Event saved')
+		await expect(today.locator('.nxe-rb__ev', { hasText: title })).toContainText('2:00')
+
+		await page.reload()
+		await expect(page.locator('.nxe-hero .nxe-rb__ev', { hasText: title })).toBeVisible()
+		await place('Medium')
+		await expect(page.locator('.panel[data-nxe-id="nxenhancer-today"] .nxe-rb__ev', { hasText: title })).toBeVisible()
+		await expect(page.locator('.nxe-hero .nxe-rb')).toHaveCount(0)
+		await expect(page.locator('.panel[data-nxe-id="nxenhancer-today"] .nxe-ph__more')).toBeVisible()
+	} finally {
+		await api(page, 'PUT', USER, { values: { today_place: null, dashboard_sizes: {}, capture_kind: '' } })
+		await page.evaluate(async (title) => {
+			const w = window as unknown as { OC: { requestToken: string, getCurrentUser: () => { uid: string } } }
+			const headers = { requesttoken: w.OC.requestToken, Depth: '1' }
+			const home = `/remote.php/dav/calendars/${encodeURIComponent(w.OC.getCurrentUser().uid)}/personal/`
+			const r = await fetch(home, { method: 'REPORT', headers, body: '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"/></c:comp-filter></c:filter></c:calendar-query>' })
+			for (const x of new DOMParser().parseFromString(await r.text(), 'application/xml').getElementsByTagNameNS('DAV:', 'response')) {
+				if (x.textContent!.includes(title)) {
+					await fetch(x.getElementsByTagNameNS('DAV:', 'href')[0]!.textContent!, { method: 'DELETE', headers })
+				}
+			}
+		}, title)
+	}
+})
+
+test('the administration sets the place of Today for everyone and can lock it', async ({ adminPage: admin, userPage: page }) => {
+	const ADMIN = 'apps/nxenhancer/api/v1/admin/config'
+	await open(admin, '/apps/files/')
+	const before = (await api(admin, 'GET', ADMIN)).json.ocs.data.values as Record<string, unknown>
+	try {
+		await api(admin, 'PUT', ADMIN, { values: { today_place: 'header', locked_keys: ['today_place'] } })
+		await open(page, '/apps/dashboard/')
+		await expect(page.locator('.nxe-hero [data-nxe-widget="nxenhancer-today"]')).toBeVisible()
+		await page.locator('.nxe-hero__more > button').click()
+		await page.getByRole('menuitem', { name: 'Customize widgets' }).click()
+		await expect(page.locator('.nxe-cust [data-widget="nxenhancer-today"] input[type="radio"]')).toHaveCount(1)
+		await expect(page.locator('.nxe-cust [data-widget="nxenhancer-capture"] input[type="radio"]')).toHaveCount(5)
+	} finally {
+		await api(admin, 'PUT', ADMIN, { values: { today_place: before.today_place, locked_keys: before.locked_keys } })
+	}
 })
 
 test('the header menu lies above the cards, also above the now line of Today (phone)', async ({ userPage: page }) => {
@@ -215,8 +268,77 @@ test('app names unfold on hover and stay out of the way of the keyboard', async 
 	await expect.poll(async () => (await pill.boundingBox())!.width).toBeGreaterThan(box.width + 20)
 	await expect(pill).toHaveAttribute('aria-hidden', 'true')
 	await expect(pill).toHaveAttribute('tabindex', '-1')
+	// the open name speaks for the app: marks of the entry below do not shine through
+	await expect(item).toHaveClass(/is-named/)
+	expect(await item.evaluate((e) => getComputedStyle(e, '::before').opacity)).toBe('0')
 	await page.mouse.move(700, 500)
 	await expect(pill).toHaveCount(0)
+})
+
+test('as a label the name stands beside the icon, which stays as it is', async ({ userPage: page }) => {
+	await open(page, '/apps/files/')
+	// a design asks for it; the setting itself is checked with the others in settings.spec.ts
+	await page.addStyleTag({ content: ':root { --nxe-rail-names: tag }' })
+	await page.evaluate(() => window.dispatchEvent(new Event('nxe:theme')))
+	const item = page.locator('.nxe-rail__list .nxe-rail__item:not(.is-active)').first()
+	const box = (await item.boundingBox())!
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+	const tag = page.locator('.nxe-tag.is-open')
+	await expect(tag).toHaveText((await item.locator('.nxe-rail__label').textContent())!)
+	await expect(tag).toHaveCSS('opacity', '1')
+	await expect(page.locator('.nxe-pill')).toHaveCount(0)
+	await expect(item).not.toHaveClass(/is-named/)
+	const label = (await page.locator('.nxe-tag__t').boundingBox())!
+	expect(label.x, 'clear of the icon').toBeGreaterThan(box.x + box.width)
+	expect(Math.abs(label.y + label.height / 2 - box.y - box.height / 2), 'level with it').toBeLessThan(1)
+	// the pointer may go to the label without losing it, and a click there opens the app
+	await page.mouse.move(label.x + 10, label.y + label.height / 2, { steps: 8 })
+	await page.waitForTimeout(400)
+	await expect(tag).toHaveCount(1)
+	const href = await item.getAttribute('href')
+	await page.mouse.click(label.x + 10, label.y + label.height / 2)
+	await page.waitForURL((u) => u.href.includes(href!))
+})
+
+test('a second visit shows the last content at once, without a loading state', async ({ userPage: page }) => {
+	await page.addInitScript(() => {
+		const w = window as unknown as { nxeSpinners: number }
+		w.nxeSpinners = 0
+		const look = () => {
+			w.nxeSpinners += document.querySelectorAll('.nxe-wb__state .loading-icon').length
+			requestAnimationFrame(look)
+		}
+		look()
+	})
+	const body = page.locator('[data-nxe-widget="nxenhancer-storage"] .nxe-wb')
+	await open(page, '/apps/dashboard/')
+	await expect(body).toBeVisible()
+	await expect(page.locator('.nxe-wb__state .loading-icon')).toHaveCount(0)
+	// answers now take their time: what is on screen can only be the remembered content
+	await page.route(/\/apps\/nxenhancer\/api\/|\/remote\.php\/dav\//, async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 3000))
+		await route.continue().catch(() => undefined)
+	})
+	await open(page, '/apps/dashboard/')
+	await expect(body).toBeVisible()
+	expect(await page.evaluate(() => (window as unknown as { nxeSpinners: number }).nxeSpinners)).toBe(0)
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+test('cards cut by a low window fade out, quick capture has one frame', async ({ userPage: page }) => {
+	await page.setViewportSize({ width: 1440, height: 700 })
+	await open(page, '/apps/dashboard/')
+	const cut = page.locator('.panel[data-nxe-cut]')
+	await expect(cut.first()).toBeVisible()
+	expect(await cut.first().evaluate((e) => getComputedStyle(e).maskImage)).toContain('gradient')
+	const field = page.locator('#nxe-capture-text')
+	await field.fill('Buy milk')
+	expect(await field.evaluate((e) => [getComputedStyle(e).boxShadow, getComputedStyle(e).borderTopWidth])).toEqual(['none', '0px'])
+	await expect(page.locator('.nxe-cap__go')).toBeVisible()
+	await field.fill('')
+	await expect(page.locator('.nxe-cap__go')).toHaveCount(0)
+	await page.setViewportSize({ width: 1440, height: 2400 })
+	await expect(cut).toHaveCount(0)
 })
 
 test('widget sizes can be changed, are saved and reset', async ({ userPage: page }) => {

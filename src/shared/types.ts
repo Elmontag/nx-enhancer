@@ -14,7 +14,11 @@ export interface NavApp {
 	active: boolean
 }
 
-export type Size = 'h' | 's' | 'm' | 'l'
+/** h = flat, then a third, two thirds, a whole row; t = in the header, never stored as a size (Place) */
+export type Size = 't' | 'h' | 's' | 'm' | 'l'
+
+/** A widget as a card of its own or in the header of the start page */
+export type Place = 'card' | 'header'
 
 export interface ShellState {
 	/** running focus hour, from the person's settings */
@@ -37,7 +41,7 @@ export interface ShellState {
 		/** display flags */
 		large: boolean
 		labels: boolean
-		/** app names unfold beside the rail icon on hover */
+		/** app names show up on hover: display.names says how */
 		names: boolean
 		/** no theme template and no custom CSS: Nextcloud's own background stays */
 		bare: boolean
@@ -48,6 +52,10 @@ export interface ShellState {
 	firstRun: boolean
 	paletteProviders: string[]
 	dashboardSizes: Record<string, Size>
+	/** Widgets that can stand in the header, and where they do */
+	dashboardPlaces?: Record<string, Place>
+	/** Settings of those places the administration has locked */
+	dashboardFixed?: string[]
 	apps: NavApp[]
 	canOptOut: boolean
 	/** The person may choose a background of their own in Nextcloud */
@@ -57,7 +65,7 @@ export interface ShellState {
 	/** Ids this person dismissed that still exist */
 	dismissedAnnouncements: string[]
 	shortcuts: { own: Shortcut[], shared: Shortcut[], inRail: boolean }
-	display: { density: 'comfortable' | 'large', names: 'never' | 'hover' | 'always' }
+	display: { density: 'comfortable' | 'large', names: 'never' | 'hover' | 'tag' | 'always' }
 	/** Which apps are enabled for this person (for actions that depend on them) */
 	enabledApps: Record<string, boolean>
 }
@@ -110,11 +118,14 @@ export interface UserPatch {
 	shortcuts?: Array<Pick<Shortcut, 'id' | 'title' | 'url' | 'icon'>>
 	recent_pages?: RecentPage[]
 	capture_kind?: string
+	capture_board?: number
 	inbox_hidden?: Array<{ k: string, at: number }>
 	inbox_seen?: number
 	focus?: Array<{ until: number, prev: string, msg?: string }>
 	line_icons?: boolean | null
 	media_continue?: boolean | null
 	dashboard_hero?: boolean | null
+	today_place?: Place | null
+	capture_place?: Place | null
 	toasts_bottom?: boolean | null
 }

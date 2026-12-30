@@ -16,12 +16,12 @@ use OCP\Config\ValueType;
  * The single source of truth for every setting of the app.
  */
 final class Schema {
-	public const APP_ID_PATTERN = '/^[a-z0-9_.-]{1,64}$/';
-	public const PROVIDER_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/';
-	public const WIDGET_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/';
+	public const APP_ID_PATTERN = '/^[a-z0-9_.-]{1,64}$/D';
+	public const PROVIDER_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/D';
+	public const WIDGET_PATTERN = '/^[A-Za-z0-9_.:-]{1,64}$/D';
 	public const FEATURES = ['rail', 'palette', 'media', 'dashboard', 'widgets', 'app_title', 'toasts', 'announcements', 'shortcuts', 'actions', 'continuity'];
-	public const ID_PATTERN = '/^[a-z0-9]{6,32}$/';
-	public const GROUP_ID_PATTERN = '/^[^\x00-\x1F\x7F]{1,255}$/u';
+	public const ID_PATTERN = '/^[a-z0-9]{6,32}$/D';
+	public const GROUP_ID_PATTERN = '/^[^\x00-\x1F\x7F]{1,255}$/Du';
 	public const SHORTCUT_ICONS = ['link', 'folder', 'calendar', 'book', 'users', 'home', 'cart', 'heart', 'star', 'briefcase', 'school', 'chat', 'file', 'image', 'music', 'list'];
 	public const CUSTOM_CSS_MAX = 2097152;
 	public const OWN_DESIGNS_MAX = 8;
@@ -29,9 +29,12 @@ final class Schema {
 	public const MS_MAX = 4102444800000;
 	/** own designs are told apart from bundled templates by their prefix */
 	public const OWN_DESIGN_PREFIX = 'own-';
-	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/';
+	public const OWN_DESIGN_PATTERN = '/^own-[a-z0-9]{6,32}$/D';
 	/** Keys with scope PRESET; part of the schema itself (locked_keys), so it cannot be derived from all(). A test keeps both in step. */
-	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync'];
+	public const PRESETS = ['line_icons', 'media_continue', 'dashboard_hero', 'toasts_bottom', 'ui_density', 'rail_names', 'hero_edge', 'rail_shortcuts', 'recent_sync', 'today_place', 'capture_place'];
+
+	/** A widget as a card of its own or in the header of the start page */
+	public const PLACES = ['card', 'header'];
 
 	/** @var array<string, Setting>|null */
 	private static ?array $settings = null;
@@ -60,10 +63,12 @@ final class Schema {
 			new Setting('media_continue', ValueType::BOOL, true, Scope::PRESET, 'Keep audio playing while switching apps in the same tab', section: 'media'),
 			// dashboard
 			new Setting('dashboard_hero', ValueType::BOOL, true, Scope::PRESET, 'Show the dashboard header with greeting and quick actions', section: 'dashboard'),
+			new Setting('today_place', ValueType::STRING, 'card', Scope::PRESET, 'Where the Today widget stands on the start page', ['enum' => self::PLACES], section: 'dashboard'),
+			new Setting('capture_place', ValueType::STRING, 'header', Scope::PRESET, 'Where the Quick capture widget stands on the start page', ['enum' => self::PLACES], section: 'dashboard'),
 			new Setting('toasts_bottom', ValueType::BOOL, true, Scope::PRESET, 'Show notifications toasts next to the rail', section: 'dashboard'),
 			// display (simpler interface for families, older people, touch screens)
 			new Setting('ui_density', ValueType::STRING, 'comfortable', Scope::PRESET, 'Size of the interface', ['enum' => ['comfortable', 'large']], section: 'display'),
-			new Setting('rail_names', ValueType::STRING, 'hover', Scope::PRESET, 'App names in the rail', ['enum' => ['never', 'hover', 'always']], section: 'display'),
+			new Setting('rail_names', ValueType::STRING, 'hover', Scope::PRESET, 'App names in the rail', ['enum' => ['never', 'hover', 'tag', 'always']], section: 'display'),
 			new Setting('hero_edge', ValueType::STRING, 'theme', Scope::PRESET, 'Edge below the dashboard header (theme: as the template says)', ['enum' => ['theme', 'soft', 'hard']], section: 'display'),
 			// announcements (administration → everyone or groups)
 			new Setting('announcements', ValueType::ARRAY, [], Scope::ADMIN, 'Announcements shown across all apps', [
@@ -154,6 +159,7 @@ final class Schema {
 			], lazy: true, section: 'user'),
 			// state of widgets; on the server, so it follows the person to every device and survives a logout
 			new Setting('capture_kind', ValueType::STRING, '', Scope::USER, 'Kind last chosen in Quick capture', ['enum' => ['', 'note', 'task', 'card', 'event']], section: 'user'),
+			new Setting('capture_board', ValueType::INT, 0, Scope::USER, 'Deck board for cards from Quick capture, 0 for the first own one', ['min' => 0, 'max' => 9007199254740991], section: 'user'),
 			new Setting('inbox_hidden', ValueType::ARRAY, [], Scope::USER, 'Entries hidden in Waiting for you, with the time (ms)', [
 				'maxItems' => 300,
 				'uniqueBy' => 'k',

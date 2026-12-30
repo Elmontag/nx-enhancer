@@ -44,11 +44,11 @@ describe('answers shared between widgets', () => {
 describe('setup checks', () => {
 	it('run once at a time, from the cache, and anew when asked for', async () => {
 		const axios = (await import('@nextcloud/axios')).default
-		const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: { system: { a: { name: 'Cron', severity: 'success', description: '<b>ok</b>' } } } })
+		const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: { system: { a: { name: 'Cron', severity: 'success', description: '<b>ok</b> more<br><scr<script>ipt>' } } } })
 		const { setupChecks } = await import('@/widgets/admin/server')
 		sessionStorage.clear()
 		const [one] = await Promise.all([setupChecks(), setupChecks()])
-		expect(one).toEqual([{ name: 'Cron', severity: 'success', description: 'ok' }])
+		expect(one).toEqual([{ name: 'Cron', severity: 'success', description: 'ok morescript>' }])
 		await setupChecks()
 		expect(get).toHaveBeenCalledTimes(1)
 		await setupChecks(true)

@@ -29,13 +29,32 @@ export function deviceKind(w = window.innerWidth, h = window.innerHeight, coarse
 	return Math.min(w, h) < 600 ? 'phone' : 'tablet'
 }
 
+/** What may stay of a query; the same list as RecentController::KEEP. */
+const KEEP = ['dir', 'fileid', 'openfile', 'opendetails', 'view']
+
 /**
- * Pages worth remembering: real pages of an app, not settings, not the dashboard.
+ * The address without what somebody typed: apps put search terms or a whole prepared
+ * mail into the query. Only the folder and the open file stay. The server does the same.
+ *
+ * @param path
+ */
+export function trimmedPath(path: string): string {
+	const u = new URL(path, 'https://x.invalid')
+	for (const k of [...u.searchParams.keys()]) {
+		if (!KEEP.includes(k)) {
+			u.searchParams.delete(k)
+		}
+	}
+	return u.pathname + u.search + u.hash.replace(/\?.*$/, '')
+}
+
+/**
+ * Pages worth remembering: real pages of an app, not settings, not the dashboard, not a search.
  *
  * @param path
  */
 export function worthKeeping(path: string): boolean {
-	return /\/(index\.php\/)?(apps|f)\//.test(path) && !/\/apps\/(dashboard|nxenhancer|logout)(\/|$)/.test(path) && path.length <= 1024
+	return /\/(index\.php\/)?(apps|f)\//.test(path) && !/\/apps\/(dashboard|nxenhancer|logout)(\/|$)/.test(path) && !/^[^?]*\/search([/?#]|$)|#.*\bsearch\b/.test(path) && path.length <= 1024
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -47,7 +66,7 @@ let last = ''
 function schedule() {
 	clearTimeout(timer)
 	timer = setTimeout(() => {
-		const path = currentPage()
+		const path = trimmedPath(currentPage())
 		if (path === last || !worthKeeping(path) || document.hidden) {
 			return
 		}

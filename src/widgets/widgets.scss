@@ -8,6 +8,9 @@
 
 .nxe-ph { @include refresh.button; }
 
+// Nextcloud's menus leave the room around an icon to the icon itself
+.nxe-menu-icon { flex: none; align-self: center; margin: 0 calc((var(--default-clickable-area, 34px) - 16px) / 2) !important; }
+
 .nxe-widget, .nxe-ph {
 	--nxe-w-line: var(--theme-hairline, color-mix(in srgb, var(--color-main-text) 12%, transparent));
 	--nxe-w-muted: var(--color-text-maxcontrast);
@@ -261,9 +264,49 @@
 		small { font-size: 12px; font-weight: 400; color: var(--nxe-w-muted); font-variant-numeric: tabular-nums; }
 		&:hover { background: color-mix(in srgb, var(--nxe-w-accent) 26%, var(--color-main-background)); }
 		&:focus-visible { outline: 2px solid var(--color-main-text); z-index: 3; }
+		// it began before today or goes on after it: straight at the edge of the bar
+		&.is-before { border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
+		&.is-after { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
 		&.is-past { border-color: var(--nxe-w-line); background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); color: var(--nxe-w-muted) !important; }
+		// running: framed in the color of the current time. A frame, because designs paint the ground themselves
+		&.is-now { border-color: var(--nxe-w-dot); box-shadow: 0 0 0 1px var(--nxe-w-dot); font-weight: 600; }
 	}
 	&__now { position: absolute; z-index: 2; top: 20px; bottom: 0; margin-inline-start: -1px; border-inline-start: 2px solid var(--nxe-w-accent); pointer-events: none; &::before { content: ''; position: absolute; left: -6px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--nxe-w-accent); } }
+}
+// Today in the header: the day is a track, filled up to now, with its events below it.
+// For designs: .nxe-rb__ev is over (.is-past), running (.is-now, --nxe-done: how much of it is behind) or to come;
+// .nxe-rb__track, its past .nxe-rb__track > i, the current time .nxe-rb__now
+.nxe-hero .nxe-widget {
+	--nxe-w-line: color-mix(in srgb, var(--nxe-head-ink) 24%, transparent);
+	--nxe-w-muted: var(--nxe-head-ink);
+	color: var(--nxe-head-ink);
+	.nxe-allday { margin-bottom: 10px; a { color: inherit; } }
+	.nxe-wb__state { min-height: 0; padding: 0; }
+	.nxe-today { flex: none; }
+	.nxe-rb { margin: 0; padding: 0; border-radius: 4px; scrollbar-width: none; &:focus-visible { outline-color: currentColor; } }
+	.nxe-rb__in { min-width: 760px; @media (max-width: 640px) { min-width: calc(1100px * var(--nxe-rb-span, 1)); } }
+	.nxe-rb__g { bottom: auto; height: 20px; border: 0; small { left: 0; font-weight: 600; transform: translateX(-50%); } &:first-child small { transform: none; } &:nth-last-child(1 of .nxe-rb__g) small { transform: translateX(-100%); } }
+	.nxe-rb__track { position: absolute; top: 24px; left: 0; right: 0; height: 6px; border-radius: 3px; background: var(--nxe-w-line); overflow: hidden; i { display: block; height: 100%; border-radius: inherit; background: currentColor; } }
+	.nxe-rb__now { top: 27px; bottom: auto; width: 0; height: 0; margin: 0; border: 0; &::before { left: -8px; top: -8px; width: 16px; height: 16px; box-sizing: border-box; border: 3px solid var(--color-main-background); background: var(--nxe-w-dot); } small { position: absolute; bottom: 9px; left: 0; padding: 0 8px; border-radius: 9px; background: var(--color-main-background); color: var(--color-main-text); font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; transform: translateX(-50%); } }
+	.nxe-rb__ev {
+		padding: 4px 11px;
+		border: 0;
+		border-radius: 10px;
+		background: var(--color-main-background);
+		box-shadow: 0 0 0 1px var(--nxe-w-line);
+		small { color: var(--color-text-maxcontrast); }
+		&:hover { background: color-mix(in srgb, var(--color-main-text) 6%, var(--color-main-background)); }
+		// what is over has no ground of its own any more, only its outline
+		&.is-past { background: none; color: var(--nxe-head-ink) !important; small { color: inherit; } }
+		&.is-past.is-tall span { font-weight: 400; }
+		&.is-now { box-shadow: 0 0 0 2px var(--nxe-w-dot); }
+		&.is-tall { justify-content: flex-start; padding: 9px 11px; gap: 2px; span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: none; font-weight: 600; line-height: 17px; white-space: normal; hyphens: auto; overflow-wrap: anywhere; } }
+	}
+	// the hint of Quick capture lies over what follows, so nothing moves while typing
+	.nxe-cap-w { position: relative; }
+	.nxe-cap { height: 40px; }
+	.nxe-cap__sel :is(.button-vue, button), .nxe-cap__go { height: 32px !important; }
+	.nxe-cap__hint { position: absolute; z-index: 3; top: calc(100% + 4px); inset-inline: 0 auto; max-width: 100%; box-sizing: border-box; margin: 0; padding: 3px 10px; border-radius: 8px; background: var(--color-main-background); color: var(--color-main-text); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
 }
 // the stage below the all-day line: as low as the bar, more where the card has room to spare
 .nxe-today {
@@ -280,7 +323,7 @@
 }
 .panel[data-nxe-size="m"] .nxe-rb__in, .panel[data-nxe-size="l"] .nxe-rb__in { min-width: 0; }
 .panels[data-nxe-cols="1"] .nxe-rb__in { min-width: 680px; }
-.nxe-allday { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 13px; span { color: var(--nxe-w-muted); } a { color: var(--color-main-text); font-weight: 500; text-decoration: none; &:hover { text-decoration: underline; } } }
+.nxe-allday { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; font-size: 13px; span { color: var(--nxe-w-muted); } a { color: var(--color-main-text); font-weight: 500; text-decoration: none; &:hover { text-decoration: underline; } } small { margin-inline-start: 5px; font-size: inherit; font-weight: 400; } }
 .nxe-day { font-size: 15px; font-weight: 700; color: var(--nxe-w-accent); font-variant-numeric: tabular-nums; }
 
 // Continue: one row of preview tiles
@@ -382,7 +425,24 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 	background: var(--color-main-background);
 	box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast, var(--color-border));
 	&:focus-within { box-shadow: inset 0 0 0 2px var(--color-main-text); }
-	kbd { flex: none; padding: 1px 6px; border-radius: 5px; font: 12px/18px var(--font-face-monospace, ui-monospace, monospace); color: var(--nxe-w-muted); background: var(--color-background-dark); }
+}
+// only there once something is typed: until then the line belongs to the text
+.nxe-cap__go {
+	flex: none;
+	display: grid !important;
+	place-items: center;
+	width: 32px !important;
+	height: 32px !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 8px !important;
+	background: var(--color-primary-element) !important;
+	color: var(--color-primary-element-text) !important;
+	cursor: pointer;
+	&:hover { background: var(--color-primary-element-hover) !important; }
+	&:focus-visible { outline: 2px solid var(--color-main-text) !important; outline-offset: 1px; }
 }
 .nxe-cap__sel {
 	flex: none;
@@ -413,11 +473,12 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 	box-shadow: none !important;
 }
 .nxe-cap__hint { margin: -4px 0 0; font-size: 13px; color: var(--nxe-w-muted); &:empty { display: none; } a { color: var(--color-main-text); text-decoration: underline; } }
+.nxe-cap__said { transition: opacity .4s ease; &.is-fading { opacity: 0; } }
 
 // Favorites
 .nxe-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .panel[data-nxe-size="l"] .nxe-tiles { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-.nxe-tile {
+.nxe-fav {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -599,7 +660,7 @@ textarea.nxe-input { resize: vertical; min-height: 70px; height: auto; padding: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.nxe-item, .nxe-item__x, .nxe-file, .nxe-details summary svg { transition: none; }
+	.nxe-item, .nxe-item__x, .nxe-file, .nxe-cap__said, .nxe-details summary svg { transition: none; }
 }
 
 // Panel head icons: the dashboard renders the widget's iconClass as an empty span

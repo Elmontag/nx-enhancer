@@ -143,12 +143,13 @@
 	&:focus-visible { outline: 2px solid var(--color-primary-element); }
 	svg { flex: none; color: var(--color-text-maxcontrast); }
 }
+// same colors as the number in the app bar; the ones for errors are a pale ground in Nextcloud
 .nxe-sheet__n {
 	min-width: 20px;
 	padding: 1px 7px;
 	border-radius: 10px;
-	background: var(--color-error, #d1414d);
-	color: #fff;
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
 	font-size: 12px;
 	line-height: 18px;
 	text-align: center;

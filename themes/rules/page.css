@@ -1,0 +1,10 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/kartenblatt.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard { grid-template-rows: auto auto 1fr; padding-bottom: 0 !important; }
+html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard > .panels { grid-row: 3; align-content: start; gap: 20px; margin-top: 0 !important; padding: 28px var(--nxe-side) 56px !important; background: var(--nxs-page, var(--nxs-panel)); border-radius: var(--nxs-r-page, 40px) 0 0 0; }
+[dir="rtl"] html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard > .panels, html.nxe-dash:not([data-nxe-edge="hard"])[dir="rtl"] #app-dashboard > .panels { border-radius: 0 var(--nxs-r-page, 40px) 0 0; }
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard > .panels { border-radius: 28px 28px 0 0; padding: 20px var(--nxe-side) !important; gap: 12px; }
+}

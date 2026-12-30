@@ -1,0 +1,16 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/leiste.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+@media (min-width: 641px) and (pointer: fine), (min-width: 641px) and (pointer: none), (min-width: 641px) and (orientation: landscape) {
+  html:not([data-nxe~="labels"], [data-nxe~="large"]) body { --nxe-rail-w: 88px; }
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { inset: 12px; border-radius: var(--nxs-r-bar, 34px); background: var(--nxs-bar, var(--nxs-card)); box-shadow: var(--nxs-edge), var(--nxs-shadow); }
+  html:is([data-nxe~="labels"], [data-nxe~="large"]):has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { inset: 12px 2px; border-radius: 24px; }
+}
+@media (min-width: 641px) and (pointer: coarse) and (orientation: landscape) {
+  html:not([data-nxe~="labels"], [data-nxe~="large"]) body { --nxe-rail-w: 84px; }
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header::after { inset: 12px 2px; border-radius: 24px; }
+}
+@media (min-width: 641px) and (min-height: 561px) and (pointer: fine), (min-width: 641px) and (min-height: 561px) and (pointer: none), (min-width: 641px) and (min-height: 561px) and (orientation: landscape) {
+  html:has(meta[name="nxenhancer-shell"][content~="rail"]) #header { padding: 24px 0 22px; }
+}

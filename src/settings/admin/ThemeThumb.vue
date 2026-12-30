@@ -3,53 +3,38 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { Look, Looks } from './design'
 
 /**
- * A small picture of the interface in the colours of a design: rail, header, cards.
- * plain: Nextcloud's own look, light rail and cards on the background colour.
+ * A small picture of the interface in the colours of a design, by day on the left and by night on
+ * the right: rail, header, cards.
  */
-const props = defineProps<{ primary: string, background: string, plain?: boolean }>()
+defineProps<{ looks: Looks }>()
 
-const hex = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '')
 /**
- * Relative luminance of a #rrggbb colour (WCAG).
+ * What is not known keeps the colours of the page, which may already wear a design.
  *
- * @param c colour
+ * @param look one half
  */
-function luminance(c: string): number {
-	const [r, g, b] = [1, 3, 5].map((i) => {
-		const v = parseInt(c.slice(i, i + 2), 16) / 255
-		return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-	})
-	return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+function style(look: Look) {
+	return Object.fromEntries((['primary', 'background', 'rail', 'card', 'scene'] as const)
+		.filter((k) => look[k])
+		.map((k) => [`--thumb-${k}`, look[k]]))
 }
-const style = computed(() => {
-	const bg = hex(props.background)
-	const primary = hex(props.primary)
-	if (!bg || !primary) {
-		// no colours known: drawn from the page, which may already wear a design
-		return {}
-	}
-	if (props.plain) {
-		return { '--thumb-bg': bg, '--thumb-rail': '#fff', '--thumb-primary': primary, '--thumb-card': 'rgba(255, 255, 255, .92)' }
-	}
-	const dark = luminance(bg) < 0.18
-	return {
-		'--thumb-bg': bg,
-		'--thumb-rail': `color-mix(in srgb, ${bg} 70%, black)`,
-		'--thumb-primary': primary,
-		'--thumb-card': dark ? `color-mix(in srgb, ${bg} 82%, white)` : 'rgba(255, 255, 255, .92)',
-	}
-})
 </script>
 
 <template>
-	<span class="nxe-thumb" :style="style" aria-hidden="true">
-		<span class="nxe-thumb__rail"><i /><i /><i /></span>
-		<span class="nxe-thumb__main">
-			<span class="nxe-thumb__hero" />
-			<span class="nxe-thumb__cards"><i /><i /><i /></span>
+	<span class="nxe-thumb" aria-hidden="true">
+		<span
+			v-for="mode in (['light', 'dark'] as const)"
+			:key="mode"
+			class="nxe-thumb__look"
+			:style="style(looks[mode])">
+			<span class="nxe-thumb__rail"><i /><i /><i /></span>
+			<span class="nxe-thumb__main">
+				<span class="nxe-thumb__hero" />
+				<span class="nxe-thumb__cards"><i /><i /><i /></span>
+			</span>
 		</span>
 	</span>
 </template>

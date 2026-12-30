@@ -44,6 +44,14 @@ class ServicesTest extends TestCase {
 			self::assertTrue(preg_match('/^[a-z0-9-]{1,64}$/', $id) === 1);
 			$css = $themes->templateCss($id);
 			self::assertTrue($css !== '' && stripos($css, '@import') === false && preg_match('#url\(\s*["\']?(https?:)?//#i', $css) !== 1, "template $id stays local");
+			self::assertTrue(preg_match('~/\* @(root|light|dark) \*/~', $css) === 0 && !str_contains($css, '@font-face'), "template $id fills the frame, fonts are linked");
+			self::assertSame(1, substr_count($css, '--color-main-background-rgb: ' . $this->background($css)), "template $id: day colors once");
+			$look = $themes->look($id);
+			foreach (['light', 'dark'] as $mode) {
+				self::assertSame(['primary', 'background', 'rail', 'card', 'scene'], array_keys(array_filter($look[$mode])), "template $id, $mode: a complete picture");
+				self::assertTrue(preg_match('/^url\("data:image\/svg\+xml,[^"]+"\)$/', $look[$mode]['scene']) === 1, "template $id, $mode: scene");
+			}
+			self::assertTrue($look['light']['card'] !== $look['dark']['card'], "template $id: day and night differ");
 		}
 		self::assertSame(null, $themes->template('../manifest'));
 		Server::get(SettingsService::class)->setAdmin(['theme_template' => ''], ['theme_template']);
@@ -51,6 +59,31 @@ class ServicesTest extends TestCase {
 		Server::get(SettingsService::class)->setAdmin(['theme_template' => $ids[0]], ['theme_template']);
 		self::assertTrue($v1 !== $themes->version(), 'version changes with the theme');
 		self::assertTrue($themes->hasTheme());
+	}
+
+	private function background(string $css): string {
+		preg_match('/--color-main-background-rgb: ([\d, ]+);/', $css, $m);
+		return $m[1] . ';';
+	}
+
+	public function testFontsAreLinkedForWhoeverUsesThem(): void {
+		$themes = Server::get(ThemeService::class);
+		$settings = Server::get(SettingsService::class);
+		$settings->setAdmin(['theme_template' => 'wolkenblau', 'theme_custom_css' => ''], ['theme_template', 'theme_custom_css']);
+		self::assertSame([], $themes->fonts(), 'system font only');
+		self::assertTrue(!str_contains($themes->css(), '@font-face'));
+		$settings->setAdmin(['theme_custom_css' => "h1 { font-family: 'Cinzel'; }"], ['theme_custom_css']);
+		self::assertSame(['Cinzel'], array_column($themes->fonts(), 'family'), 'own CSS uses a font of the app by name');
+		$settings->setAdmin(['theme_template' => 'schmiede', 'theme_custom_css' => ''], ['theme_template', 'theme_custom_css']);
+		self::assertSame(['Instrument Sans', 'Cinzel'], array_column($themes->fonts(), 'family'));
+		$settings->setAdmin(['theme_custom_css' => '@font-face { font-family: "Cinzel"; src: url(data:font/woff2;base64,AAAA) }'], ['theme_custom_css']);
+		self::assertSame(['Instrument Sans'], array_column($themes->fonts(), 'family'), 'a font the own CSS brings itself is not replaced');
+		$settings->setAdmin(['theme_custom_css' => ''], ['theme_custom_css']);
+		foreach ($themes->fonts() as $f) {
+			self::assertTrue(str_contains($themes->css(), 'url("' . $f['url'] . '")'), 'same address in stylesheet and preload');
+			$file = dirname(__DIR__, 2) . '/themes/fonts/' . basename((string)parse_url($f['url'], PHP_URL_PATH));
+			self::assertSame('wOF2', substr((string)file_get_contents($file), 0, 4));
+		}
 	}
 
 	public function testRenamedTemplatesStayChosenAndDescriptionsAreTranslated(): void {

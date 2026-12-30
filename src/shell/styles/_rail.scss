@@ -62,6 +62,8 @@
 		background: var(--nxe-dot);
 	}
 	&:focus-visible { outline: 2px solid var(--nxe-ink) !important; outline-offset: 1px; }
+	// while the name is open it speaks for the item: no mark, badge or dot next to or below it
+	&.is-named::before, &.is-named > :is(.nxe-badge, .nxe-dot, .nxe-rail__shared) { opacity: 0 !important; }
 }
 .nxe-rail__sep {
 	flex: none;
@@ -136,6 +138,12 @@
 	}
 }
 
+// The lens over the rail exists only with designs that ask for it (features/rail/lens.ts) and is drawn by them.
+// Registered, so that its place can be animated. Not inherited: the lens and the layer in it each carry it,
+// otherwise every icon in the lens would be styled anew for every frame.
+@property --nxe-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.nxe-lens { display: none; }
+
 // Name on hover: grows out of the icon to the right, over the page, without moving anything.
 // The surface stays until the name is folded back, so the text never stands on the bare scene.
 .nxe-pill {
@@ -163,8 +171,51 @@
 	cursor: pointer;
 	transition: max-width 200ms ease-out;
 	&.is-open { max-width: 280px; z-index: 11; }
+	// the active app keeps its mark, inside the name
+	&.is-active::before { content: ''; position: absolute; left: 4px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--nxe-dot); }
 	&__i { flex: none; display: grid; place-items: center; width: var(--nxe-pill); height: 100%; }
 	&__t { padding-inline-end: 17px; overflow: hidden; text-overflow: ellipsis; }
 	&__n { flex: none; min-width: 20px; margin-inline: -5px 12px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: var(--color-primary-element); color: var(--color-primary-element-text); font-size: 12px; line-height: 20px; text-align: center; }
+	@media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+// Name on hover as a label beside the icon, which stays as it is. The element starts at the edge of
+// the icon and is clear up to the label, so the pointer can go there without losing it. Colours are
+// turned round, which reads on every design; a design may set --nxe-tag-bg and --nxe-tag-ink.
+.nxe-tag {
+	position: fixed;
+	z-index: 10;
+	box-sizing: border-box !important;
+	display: flex !important;
+	align-items: center;
+	height: var(--nxe-pill) !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	padding-inline-start: calc(6px + var(--nxe-lens-over, 0px)) !important;
+	border: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	text-decoration: none !important;
+	cursor: pointer;
+	opacity: 0;
+	translate: -4px 0;
+	transition: opacity 120ms ease-out, translate 120ms ease-out;
+	&.is-open { opacity: 1; translate: none; z-index: 11; }
+	&__t {
+		max-width: 260px;
+		box-sizing: border-box;
+		padding: 5px 12px;
+		border: 1px solid transparent; // seen in forced colours only
+		border-radius: 99px;
+		background: var(--nxe-tag-bg, var(--color-main-text));
+		color: var(--nxe-tag-ink, var(--color-main-background));
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 18px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 	@media (prefers-reduced-motion: reduce) { transition: none; }
 }

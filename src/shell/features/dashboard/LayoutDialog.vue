@@ -3,14 +3,14 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script setup lang="ts">
-import type { NavApp, Size } from '@/shared/types'
+import type { NavApp, Place, Size } from '@/shared/types'
 
 import { generateUrl } from '@nextcloud/router'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-vue-next'
 import { computed, nextTick, ref } from 'vue'
 import WidgetIcon from './WidgetIcon.vue'
 import { about, isAdminWidget, isOurs, mergeLayout, moveTo, nameOfApp, unavailable } from './catalog'
-import { panelInfos, sizeOf, sizesFor } from './panels'
+import { allPlaces, HEAD_WIDGETS, panelInfos, setPlaces, sizeOf, sizesFor } from './panels'
 import { ocs } from '@/shared/api'
 import { NC } from '@/shared/compat'
 import { t } from '@/shared/l10n'
@@ -30,12 +30,14 @@ const missing = unavailable()
 let stored: string[] = []
 const order = ref<string[]>([])
 const draft = ref<Record<string, Size>>({})
+const places = ref<Record<string, Place>>({})
 const busy = ref(false)
 const error = ref('')
 const live = ref('')
 const dragged = ref<string | null>(null)
 
 const LABEL: Record<Size, [string, () => string]> = {
+	t: [t('Header'), () => t('In the header')],
 	h: ['½', () => t('flat')],
 	s: ['S', () => t('Small')],
 	m: ['M', () => t('Medium')],
@@ -61,6 +63,7 @@ async function open() {
 	error.value = ''
 	live.value = ''
 	draft.value = { ...props.sizes }
+	places.value = allPlaces()
 	stored = []
 	order.value = []
 	dlg.value?.showModal()
@@ -121,6 +124,21 @@ function over(id: string) {
 	}
 }
 
+/**
+ * Chooses the size of a widget, or its place in the header; the size stays for the way back.
+ *
+ * @param id widget id
+ * @param s the choice
+ */
+function resize(id: string, s: Size) {
+	if (places.value[id]) {
+		places.value = { ...places.value, [id]: s === 't' ? 'header' : 'card' }
+	}
+	if (s !== 't') {
+		draft.value = { ...draft.value, [id]: s }
+	}
+}
+
 /** Saves. Sizes show at once, a changed choice or order needs the page to load again. */
 async function save() {
 	busy.value = true
@@ -129,6 +147,14 @@ async function save() {
 		const sizes = { ...draft.value }
 		if (JSON.stringify(sizes) !== JSON.stringify(props.sizes)) {
 			await savePrefs({ dashboard_sizes: sizes })
+		}
+		const now = allPlaces()
+		const changed = Object.keys(places.value).filter((id) => places.value[id] !== now[id])
+		if (changed.length) {
+			await savePrefs(Object.fromEntries(changed.map((id) => [HEAD_WIDGETS[id], places.value[id]])))
+			setPlaces(places.value)
+		}
+		if (changed.length || JSON.stringify(sizes) !== JSON.stringify(props.sizes)) {
 			emit('sizes', sizes)
 		}
 		const layout = mergeLayout(order.value, stored, Object.keys(infos))
@@ -212,8 +238,8 @@ defineExpose({ open })
 										:name="'nxe-size-' + id"
 										:value="s"
 										:aria-label="LABEL[s][1]()"
-										:checked="sizeOf(id, draft) === s"
-										@change="draft = { ...draft, [id]: s }">
+										:checked="sizeOf(id, draft, places) === s"
+										@change="resize(id, s)">
 									<span aria-hidden="true">{{ LABEL[s][0] }}</span>
 								</label>
 							</fieldset>

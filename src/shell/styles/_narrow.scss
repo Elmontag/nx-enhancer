@@ -7,8 +7,8 @@
 // side: a rail with names and "More". Notifications, contacts and the account move into the
 // "More" sheet; their menus stay Nextcloud's own and open from there.
 
-$folded: 'html.nxe-folded:has(meta[name="nxenhancer-shell"][content~="rail"])';
-$typing: 'html.nxe-typing:has(meta[name="nxenhancer-shell"][content~="rail"])';
+$folded: 'html.nxe-folded:not(meta)[data-nxe][data-nxe~="rail"]';
+$typing: 'html.nxe-typing:not(meta)[data-nxe][data-nxe~="rail"]';
 $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 
 // Both bars of phones and tablets
@@ -18,6 +18,9 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 }
 
 @include touch-bars {
+	// The palette is reached from "More". Nextcloud's search would wait for it unseen and take a
+	// place in the bar until then, so that all apps in it move once more when it goes.
+	html:not(meta)[data-nxe][data-nxe~="rail"][data-nxe~="palette"] #{$page}:has(#nxe-rail) #header :is(#unified-search, .unified-search-menu, .header-center) { display: none !important; animation: none; }
 	@include rail {
 		#header {
 			// out of sight but still there: their menus open from the "More" sheet
@@ -86,7 +89,8 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 			box-shadow: inset 0 1px 0 var(--nxe-ink-line);
 			z-index: 2000;
 			:is(.header-start, .header-end) { flex-direction: row; width: auto; }
-			.header-start { flex: 1; min-width: 0; overflow: hidden !important; }
+			// no gap: an empty place of Nextcloud's app menu goes later, and the bar would move by it
+			.header-start { flex: 1; min-width: 0; gap: 0; overflow: hidden !important; }
 			.header-end { flex: none; gap: 0; }
 			.header-end > :not(.header-end__items), .header-end__item { width: 40px; min-height: 40px; }
 			#nextcloud { display: none !important; }
@@ -145,4 +149,42 @@ $moved: ':is(#notifications, #contactsmenu, #user-menu)';
 		margin-top: -28px;
 		border-radius: 0 14px 14px 0;
 	}
+}
+
+// @nc-compat 34-35: in a narrow list Files pins "New" to the corner of the window, below our bar
+// and at the size of a toolbar button. It floats in the corner of the frame instead, above the
+// bar and the mini player, at a size for a thumb.
+#{$rail} #{$page} .files-list__header-upload-button--narrow {
+	inset-block-end: calc(20px + var(--nxe-bar-h, 0px) + var(--nxe-strip, 0px));
+	inset-inline-end: 20px;
+	height: auto !important;
+	max-height: none !important;
+	.action-item__menutoggle {
+		width: 56px !important;
+		min-width: 56px !important;
+		height: 56px !important;
+		min-height: 56px !important;
+		border-radius: 18px !important;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 6px 16px rgba(0, 0, 0, .22) !important;
+		svg { width: 26px; height: 26px; }
+	}
+}
+// room at the end of the list, so the last file can be scrolled clear of the button
+#{$rail} #{$page}:has(.files-list__header-upload-button--narrow) .files-list { padding-block-end: 40px; }
+
+// @nc-compat 34-35: the editor of the calendar (version 6) fills the window on phones, but its guests keep name,
+// address and buttons on one line, which makes the whole form wider than the window (555 px with a
+// long address, 379 px without guests). They shrink here. If a class goes, it looks like Nextcloud.
+@include narrow {
+	#{$on} .modal-container .app-full {
+		.app-full-footer > * { width: 100%; min-width: 0; }
+		.app-full__actions { max-width: 100%; }
+		.save-buttons, .save-buttons .button-vue { min-width: 0; }
+		.invitees-list__header, .app-full__header__details-time { flex-wrap: wrap; }
+		.invitees-list-item { min-width: 0; }
+		.attendee-display { flex: 1 1 0; min-width: 0; }
+		.attendee-display__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+	}
+	// room for Nextcloud's header, which the bar at the bottom replaces
+	#{$rail} .modal-container .app-full { margin-top: 0; }
 }

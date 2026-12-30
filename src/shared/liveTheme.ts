@@ -5,6 +5,7 @@
 
 import { generateUrl } from '@nextcloud/router'
 import { ocs } from './api'
+import { syncMarks, THEME_EVENT } from './marks'
 
 /**
  * Shows a saved design at once, without loading the page again: what lib/Listener/PageListener.php
@@ -23,6 +24,7 @@ export function setBackgroundMeta(kind: string): void {
 	let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-bg"]')
 	if (!KINDS.includes(kind)) {
 		meta?.remove()
+		syncMarks()
 		return
 	}
 	if (!meta) {
@@ -31,6 +33,7 @@ export function setBackgroundMeta(kind: string): void {
 		document.head.appendChild(meta)
 	}
 	meta.content = kind
+	syncMarks()
 }
 
 /**
@@ -46,6 +49,7 @@ function setBare(bare: boolean): void {
 			flags.delete('bare')
 		}
 		meta.content = [...flags].join(' ')
+		syncMarks()
 	}
 }
 
@@ -61,6 +65,7 @@ export async function refreshTheme(): Promise<void> {
 	if (css.trim() === '') {
 		old.forEach((l) => l.remove())
 		setBare(true)
+		window.dispatchEvent(new Event(THEME_EVENT))
 		return
 	}
 	const background = ocs<{ background?: string }>('GET', 'apps/nxenhancer/api/v1/user/background').catch(() => null)
@@ -76,4 +81,5 @@ export async function refreshTheme(): Promise<void> {
 	setBackgroundMeta((await background)?.background ?? '')
 	setBare(false)
 	old.forEach((l) => l.remove())
+	window.dispatchEvent(new Event(THEME_EVENT))
 }

@@ -1,0 +1,19 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/karten.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+html body > :is(#content, #content-vue):not(.app-dashboard):not(#nxe) { background: none !important; box-shadow: none !important; }
+html body > :is(#content, #content-vue):not(.app-dashboard)::after { content: none; }
+:is(#app-content, #app-content-vue, .app-content):not(:is(#app-content, #app-content-vue, .app-content) *, .app-dashboard *) { background: linear-gradient(var(--nxs-panel) 0 0), linear-gradient(var(--nxs-frame) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important; border-color: transparent !important; border-radius: var(--nxs-r-frame) !important; overflow: clip auto; box-shadow: var(--nxs-edge) !important; }
+:is(.app-navigation, #app-navigation):not(:is(.app-navigation, #app-navigation) *):not(#nxe) { border: 0 !important; border-radius: var(--nxs-r-frame); box-shadow: var(--nxs-edge) !important; }
+@media (min-width: 1025px) {
+  :is(.app-navigation, #app-navigation):not(:is(.app-navigation, #app-navigation) *):not(#nxe) { background: linear-gradient(var(--nxs-panel) 0 0), linear-gradient(var(--nxs-frame) 0 0), var(--nxs-frost, none) center / cover no-repeat fixed !important; }
+  :is(.app-navigation:not(.app-navigation--close, .app-navigation--closed), #app-navigation) + :is(#app-content, #app-content-vue, .app-content) { margin-inline-start: var(--nxe-gap, 12px) !important; }
+  .app-navigation:not(.app-navigation--close, .app-navigation--closed) > .app-navigation-toggle-wrapper { translate: calc(var(--nxe-gap, 12px) + 2px) 0; }
+  [dir="rtl"] .app-navigation:not(.app-navigation--close, .app-navigation--closed) > .app-navigation-toggle-wrapper { translate: calc(-1 * var(--nxe-gap, 12px) - 2px) 0; }
+  .app-sidebar { border-radius: var(--nxs-r-frame); margin-inline-start: var(--nxe-gap, 12px); }
+}
+@media (min-width: 641px) {
+  html:not(#nxe):not(#nxe) body:has(> :is(#content, #content-vue):not(.app-onlyoffice, .app-eurooffice, .app-richdocuments, .app-drawio) > iframe) { --nxe-gap: var(--nxs-gap, 12px); }
+  body > :is(#content, #content-vue):has(> iframe):not(.app-onlyoffice, .app-eurooffice, .app-richdocuments, .app-drawio) { border-radius: var(--nxs-r-app, 24px) !important; overflow: clip; }
+}

@@ -21,10 +21,14 @@ changing what other apps do or what anybody is allowed to see.
 | Continuous playback | Music keeps playing while switching apps in the same tab; a mini player in the rail (on phones a strip above the bar) controls it. |
 | Dashboard | Calm header (weather, next event, status), widget sizes, Today as a timeline, Upcoming events, Tasks to tick off, Waiting for you, Continue, Quick capture, Storage; admin widgets in their own tab. |
 | Size of the interface | “Large” for touch screens and people who see less well. |
-| Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
+| Themes | Templates with a day and a night scene in Administration → NX Enhancer → Design (Wolkenblau is activated on install), own designs (a template plus own CSS, imported and exported as files) and a CSS supplement for every design. Background order: personal choice, administration, template, Nextcloud. |
 
-Every module can be switched off, limited to groups and preset for everyone; the
-administration decides which preferences people may change (“lock”).
+Every module can be switched off and preset for everyone; the administration decides which
+preferences people may change (“lock”) and can limit the whole interface to groups.
+
+NX Enhancer never blocks an app. Starting apps and shared shortcuts per group are only a starting
+point; every app stays within reach. To block an app, use “Limit to groups” under Apps in Nextcloud:
+the server then refuses it, and NX Enhancer leaves it out of the rail, the palette and the widgets.
 
 ## Security model
 
@@ -84,7 +88,7 @@ NX Enhancer is licensed under AGPL-3.0-or-later. It builds on the work of others
 - [Vue](https://vuejs.org) and the libraries of [Nextcloud](https://github.com/nextcloud-libraries) (`@nextcloud/vue` and others)
 - [Lucide](https://lucide.dev) icons, which contain parts of [Feather](https://feathericons.com)
 - [floating-ui](https://floating-ui.com), [floating-vue](https://github.com/Akryum/floating-vue), [focus-trap](https://github.com/focus-trap/focus-trap), [DOMPurify](https://github.com/cure53/DOMPurify), [axios](https://axios-http.com) and smaller helpers
-- The fonts Instrument Sans, Cinzel, Alegreya Sans and Almendra (SIL Open Font License), see [themes/FONTS.md](themes/FONTS.md)
+- The fonts Instrument Sans, Cinzel, Alegreya Sans, Almendra and Montserrat (SIL Open Font License), see [themes/FONTS.md](themes/FONTS.md)
 
 Each built file names the code it bundles, with copyright and license, in `js/*.license`; [REUSE.toml](REUSE.toml)
 covers icons, styles and fonts, and [LICENSES](LICENSES) holds every license text. The package passes

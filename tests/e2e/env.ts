@@ -40,9 +40,14 @@ export type Role = keyof typeof USERS
 
 export function password(role: Role): string {
 	const file = resolve(SECRETS, role === 'admin' ? 'admin' : 'e2e-user')
-	if (!existsSync(file)) {
-		mkdirSync(SECRETS, { recursive: true })
-		writeFileSync(file, randomBytes(18).toString('base64url') + 'Aa1!', { mode: 0o600 })
+	mkdirSync(SECRETS, { recursive: true })
+	try {
+		// written only if there is none yet
+		writeFileSync(file, randomBytes(18).toString('base64url') + 'Aa1!', { mode: 0o600, flag: 'wx' })
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code !== 'EEXIST') {
+			throw e
+		}
 	}
 	return readFileSync(file, 'utf8').trim()
 }

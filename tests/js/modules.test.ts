@@ -1,7 +1,7 @@
 import type { Shortcut } from '@/shared/types'
 
 import { describe, expect, it, vi } from 'vitest'
-import { deviceKind, worthKeeping } from '@/shell/features/continuity/recent'
+import { deviceKind, trimmedPath, worthKeeping } from '@/shell/features/continuity/recent'
 import { matchAction, standardActions } from '@/shell/features/palette/actions'
 import { guessIcon } from '@/shell/features/shortcuts/icons'
 import { createShortcutStore, currentPage, pageTitle } from '@/shell/features/shortcuts/store'
@@ -55,6 +55,15 @@ describe('shortcuts', () => {
 	})
 })
 
+describe('remembered pages', () => {
+	it('keep the folder and the open file, nothing that was typed', () => {
+		expect(trimmedPath('/index.php/apps/files/files/12?dir=%2FFotos&openfile=true&query=secret')).toBe('/index.php/apps/files/files/12?dir=%2FFotos&openfile=true')
+		expect(trimmedPath('/index.php/apps/mail/compose?to=a%40b.example&subject=x&body=y')).toBe('/index.php/apps/mail/compose')
+		expect(trimmedPath('/index.php/apps/music/#/album/3?q=x')).toBe('/index.php/apps/music/#/album/3')
+		expect(trimmedPath('/index.php/apps/calendar/timeGridWeek/now')).toBe('/index.php/apps/calendar/timeGridWeek/now')
+	})
+})
+
 describe('meeting links', () => {
 	it('prefers a Talk room of this cloud, else the first https link', () => {
 		expect(meetingLink(['Raum 3', 'Join: https://meet.example/abc and https://cloud.example/call/abcd1234'])).toBe('https://cloud.example/call/abcd1234')
@@ -73,6 +82,9 @@ describe('continuity', () => {
 	it('keeps real pages only', () => {
 		expect(worthKeeping('/index.php/apps/files/?dir=/x')).toBe(true)
 		expect(worthKeeping('/index.php/f/12')).toBe(true)
+		expect(worthKeeping('/index.php/apps/files/?dir=/search')).toBe(true)
+		expect(worthKeeping('/index.php/apps/files/search?query=a')).toBe(false)
+		expect(worthKeeping('/index.php/apps/music/#/search')).toBe(false)
 		expect(worthKeeping('/index.php/apps/dashboard/')).toBe(false)
 		expect(worthKeeping('/index.php/settings/user')).toBe(false)
 		expect(worthKeeping('/index.php/apps/files/' + 'x'.repeat(1100))).toBe(false)

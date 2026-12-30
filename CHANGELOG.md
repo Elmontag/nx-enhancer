@@ -4,6 +4,170 @@
 -->
 # Changelog
 
+## 1.6.0 – 2026-12-30
+
+### Added
+
+* Own designs as files: "Import design" beside the templates takes a CSS file from the designer or
+  from another Nextcloud as a new own design and chooses it; "Export design" hands one out. Name and
+  base travel in the first line, and the designer can open the file again. When a file looks like the
+  new version of a design you have, the app asks whether to replace it. A button above the templates
+  opens the designer on nxenhancer.de, with "Import design" beside it. Afterwards the new design is
+  in view and the page says that it now applies to everyone.
+* Own designs made with the designer: "Edit in the designer" opens them there with their settings.
+  These travel in the part of the address that browsers never send to the website. Designs with a
+  picture or typeface of your own still take the file.
+* Own designs can leave their rules to the app: a design made with the designer then holds
+  only its values (13 to 24 KB instead of 43 to 79) and one line that names the rules,
+  `/* nxe-rules: base open */`. They stay up to date with the app. Designs that bring all rules
+  themselves work as before. The parts are `base`, `liquid`, `clear`, `open`, `edge`, `knot`, `bar`,
+  `cards`, `sheet`, `head`, `page`, `band`, `events` and `bold`.
+* New building blocks for own designs, all optional: the open app on a round knot or with a line at
+  the edge of the bar, the app bar as a floating card, apps as two cards or as a sheet, the header of
+  the start page as a card or its widgets on a sheet, Today as bands instead of boxes, calendar events
+  as a pale ground with a dot in the calendar's color, bold headings. They never change what is set in
+  the app: size, app names, hard edge and the places of Today and Quick capture stay as chosen.
+* A lens over the app bar, for designs that ask for one: a round glass a little wider than the
+  bar rests on the open app, glides to the one you point at and shows its icon enlarged. For your
+  own CSS: `--nxe-lens-zoom` (1 to 1.9) switches it on, the lens is `.nxe-lens`. None of the
+  included designs uses it.
+* App names in the rail can also appear as a label beside the icon, which then stays as it is:
+  "On hover, as a label" in the settings. Designs can ask for it with
+  `--nxe-rail-names: tag`; it counts as long as "On hover" is set. For your own CSS: the label is
+  `.nxe-tag__t`, its colours are `--nxe-tag-bg` and `--nxe-tag-ink`.
+* Today can stand in the header of the start page: the day as a track across it, filled up to
+  now, with the events below. It stays a widget until someone chooses "In the header" – the
+  administration for everyone (and can lock it), each person in the settings or under
+  "Customize widgets". For your own CSS: `.nxe-hero .nxe-rb__track` and `.nxe-hero .nxe-rb__ev`.
+
+### Changed
+
+* Design settings: "Customize this template" stands right below the chosen template. It opens the
+  designer with that template, or makes a copy to change with your own CSS; the template itself is
+  never touched. An own design is edited right below its card. This replaces the card "Own design"
+  and the choice "Starts from", which is now the template you came from and can be changed under
+  "Advanced". Designs made with the designer always stand on Wolkenblau, on which they are drawn,
+  and keep their CSS folded.
+* Design settings: the pictures of the designs show day and night side by side, with the scene of the
+  template. Before, most templates looked almost black there, though they are light by day. A line
+  above them says that the choice applies to everyone right away.
+* Starting apps per group: the page says that they are only a starting point, and where Nextcloud
+  blocks an app. The descriptions claimed that single modules can be limited to groups; that is true
+  for the whole interface only.
+* Own designs: choosing another design asks first when there are unsaved changes; until now what was
+  typed was gone without a word. It also survives a look at another module, what the server refuses
+  stays in the field, and the browser asks before the page is left.
+* Quick capture stands in the header of the start page, where "Upload" was: an upload there gave no
+  hint where the file would end up. The widget can be moved back among the others in the same place
+  as Today. Dropping files on the header no longer uploads them.
+* The start page uses wide windows: its content grows to 1800 pixels (before: 1280), the widgets
+  grow with it.
+* A new event from Quick capture or the palette shows in Today at once.
+* Today marks the event that is running with a frame in the color of the current time, in every design,
+  and says so to screen readers. In the header, events that are over have only an outline left. For your
+  own CSS: `.nxe-rb__ev.is-now`, and `--nxe-done` on it holds how much of it has passed.
+* The calendar is calmer in every design: fine lines, today only tinted, days of other months
+  without a grey block, titles of events before their times and longer ones cut off less often.
+* The start page is there at once when you come back to it: widgets, also those of other apps,
+  and the header show their last content and are brought up to date in the background. The
+  content is kept in the browser tab only, for at most twelve hours, and is gone after logging
+  out and as soon as the session has ended. The widgets for administrators (logs, security) are not kept.
+* Pages load faster: two kinds of rules made the browser look through the whole page again on
+  every change. Files is there about a second earlier on a small computer; designs saved with
+  earlier versions profit as well. For your own CSS: ask `html[data-nxe~="rail"]` instead of
+  `html:has(meta[name="nxenhancer-shell"][content~="rail"])`; the old way still works.
+* Nothing moves any more while the start page loads: every row keeps the height it had last
+  time free for its cards, whatever widget they show. The browser remembers numbers only, until
+  you log out.
+* Quick capture: one frame instead of two around the field, and a small round button that
+  appears once there is text instead of the wide "Enter" key. The message that an entry was saved
+  fades out after eight seconds, but not while you point at it; errors stay.
+* Cards that reach below the window fade out softly instead of ending exactly at its edge.
+* App names that unfold in the rail replace the marks of the app (dot, number, active mark)
+  instead of lying on top of them. For your own CSS: `.is-named` and `.is-pointed` on the
+  entry, `.is-active` on the name.
+* For your own CSS: the entry last used in the navigation of an app carries `data-nxe-at` for
+  0.7 seconds, its list `data-nxe-held`. A design can let its mark glide there without the
+  mark jumping back on headings or free space.
+* The app bar stands in the page before the scripts of the app run, instead of after them, and
+  can be used right away. Our own scripts come in 8 files instead of 28.
+* Changing pages is calmer in every design: the page you leave stays in the picture for
+  up to a second and the app bar until its successor is ready, instead of an empty frame. Browsers without
+  page transitions and people who asked for less motion see the change as before.
+* Each of the six designs is about 7 KB smaller: rules that were written twice or cancelled
+  each other out are gone. Colours, pictures and fonts are the same.
+* Design templates share one frame now and only bring their own scenes and colors. Nothing
+  changes in their look; corrections reach all of them at once.
+* The fonts of the templates are files of the app instead of being embedded in the
+  stylesheet: browsers keep them when the design changes, and the stylesheet of a template
+  with its own fonts is 35 to 58 % smaller. Own designs can use these fonts by name,
+  and Montserrat as well.
+* Today: the bar grows for everything that begins or ends today outside of its hours. An event
+  across midnight counts only with its end that is today, runs to the edge of the bar and names
+  the other day. An event over several days no longer stretches the bar to 24 hours; on the days
+  in between it stands in the all-day line, which now says until when something lasts.
+
+### Fixed
+
+* Privacy: recently opened pages no longer keep what somebody typed. Apps put search terms or a whole
+  prepared mail into the address; now only the folder and the open file stay, and pages of a search are
+  not remembered. Entries kept by earlier versions are shortened as well.
+* Phones in languages read from right to left: Today opens at the current time, not at the evening.
+* The logo in the app bar no longer blinks when changing apps: a logo that is shown in the color of
+  the bar had its own colors for a second on every page, and was darker while the pages changed.
+* The page names the web app of the whole cloud before it has finished loading, no longer only once
+  everything stands. Until then browsers could offer to install the open app alone ("Dashboard").
+* Own designs with the rules of the app: apps that are only a frame, such as Element, were covered
+  by the empty sheet that stands in while an app loads.
+* Own designs: menus have one outline instead of two with different corners, their entries follow
+  the corners of the menu, the keyboard focus stays inside, and the search in a selection has no
+  second field around it. The date of overdue tasks is readable on dark designs.
+* Phones: the number of notifications in the "More" sheet was white on a pale red.
+* Phones: the cards of the start page no longer move when the header gets its content.
+* Quick capture and the palette read when an event ends: "Team tomorrow 2-3:30 pm", "14 bis 16 Uhr",
+  "24.12.-27.12.", "Friday 9:00 to Sunday 17:00". Before, such events were saved for the whole day
+  or for one hour. "4 pm" and "15.30 Uhr" count as times as well, "3:30 pm" is no longer at night,
+  and an event without a day says that it will be saved for today, all day.
+* Phones: the bar at the bottom has its apps at their places at once. When changing apps it first
+  showed "More" alone and lit up, then the apps in other widths.
+* Phones: the calendar's editor fits the screen. Guests with long addresses made it wider than
+  the window, and a strip at its top stayed empty.
+* "Edge below the header" now works with own designs as well, also when they name an edge
+  themselves.
+* The high contrast themes of Nextcloud stay readable with every design when the device is set the
+  other way round, for example "Dark high contrast" on a light device: the navigation had white text on
+  a pale ground. All colours of the design now come from the contrast theme, without a picture.
+* New tasks from the palette and from Quick capture go to the default list chosen in Tasks, events
+  to the default calendar, instead of simply the first one (#8). The message names the place.
+* Events created there carry the time zone, the one chosen in Calendar or that of the device; they
+  were written in UTC, so a series made of one moved by an hour with daylight saving time (#7).
+* Cards from Quick capture always went to the first board, for many the welcome board of Deck. The
+  board is now named while typing and can be chosen in the menu; the choice is remembered.
+  A card due “today” is due at the end of the day and no longer overdue at once.
+* The hint for the next entry in Quick capture was covered by the message about the last one; icons
+  in the menus of Quick capture and Continue stand in line with their text.
+* App names that unfold in the rail look like the design they belong to: with designs of the
+  designer they were white menu panels with the corners of a card. They now take corners and
+  colour from the rail and the edge from the buttons, also for the active app, and no text shines
+  through. Designs that leave their rules to the app get this by themselves; the others have to be
+  saved again from the designer.
+* Files, with own designs from the designer: the summary below the list (number and size) lies on
+  the glass like the list itself, no longer on a white box.
+* Own designs are checked twice when they are saved: as they were sent and as they will be served.
+  CSS that ends inside a comment, a text or `url()` is refused with a reason.
+* The small pictures of own designs in the administration did not match their CSS: they took the
+  colours of the dark look and missed ground, bar, cards and background picture.
+* Tasks and other apps that move the page themselves: the background picture was missing
+  behind the rail.
+* All apps, opened from the personal start page: the app tiles were squashed, their icons lay
+  in flat ovals. Two parts of the app used the same class name.
+* Opening a text file in the six designs: the file list no longer shines through the header
+  of the viewer.
+* Calendar in the six designs: back, period and forward are one control instead of three
+  boxes, and days of the months before and after are only hinted at.
+* Files on phones: the "New" button lay behind the app bar and could not be reached. It now
+  floats above the bar (and above the mini player) at a size for a thumb.
+
 ## 1.5.0 – 2026-12-21
 
 ### Added

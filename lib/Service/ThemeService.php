@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Service;
 
 use OCA\NxEnhancer\AppInfo\Application;
+use OCA\NxEnhancer\Config\CssGuard;
 use OCA\NxEnhancer\Config\Schema;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -17,14 +18,22 @@ use OCP\IL10N;
 
 /**
  * Theme templates shipped in themes/ plus the administrator's own CSS.
+ * All templates share one frame (themes/frame.css); a template file only holds its scenes and
+ * colors, which are put into the frame here. Fonts are linked files of the app: every design can
+ * use them by name, and browsers only load those that are really used.
  * Only files listed in the manifest are ever read; ids are checked against
  * a strict pattern, so no request value can reach the file system.
  */
 class ThemeService {
-	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/';
+	private const ID_PATTERN = '/^[a-z0-9-]{1,64}$/D';
 	private const NEXTCLOUD_BLUE = '#00679e';
+	/** The line the designer writes its settings into, and the template its designs are drawn on. */
+	private const FROM_DESIGNER = '/^ \* nxs:\{/m';
+	private const DESIGNER_BASE = 'wolkenblau';
+	/** Block of a template file → mark in the frame that it replaces. */
+	private const PARTS = [':root' => 'root', '.light' => 'light', '.dark' => 'dark'];
 
-	/** @var array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string}>|null */
+	/** @var array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string, fonts: list<string>}>|null */
 	private ?array $templates = null;
 
 	public function __construct(
@@ -34,7 +43,7 @@ class ThemeService {
 	) {
 	}
 
-	/** @return array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string}> */
+	/** @return array<string, array{id: string, name: string, description: string, primary: string, background: string, file: string, hash: string, fonts: list<string>}> */
 	public function templates(): array {
 		if ($this->templates !== null) {
 			return $this->templates;
@@ -55,6 +64,7 @@ class ThemeService {
 				'background' => self::color($t['background'] ?? ''),
 				'file' => $t['id'] . '.css',
 				'hash' => is_string($t['hash'] ?? null) ? $t['hash'] : '',
+				'fonts' => array_values(array_filter(is_array($t['fonts'] ?? null) ? $t['fonts'] : [], is_string(...))),
 			];
 		}
 		return $this->templates;
@@ -70,12 +80,92 @@ class ThemeService {
 			return '';
 		}
 		$css = @file_get_contents($this->dir() . '/' . $t['file']);
-		return $css === false ? '' : $css;
+		$frame = @file_get_contents($this->dir() . '/frame.css');
+		return $css === false || $frame === false ? '' : self::compose($css, $frame);
+	}
+
+	/** The complete stylesheet of a template; '' if a part is missing (better Nextcloud's look than half a design). */
+	private static function compose(string $css, string $frame): string {
+		$marks = [];
+		foreach (self::PARTS as $block => $mark) {
+			$values = self::block($css, $block);
+			if ($values === null) {
+				return '';
+			}
+			$marks['/* @' . $mark . ' */'] = $values;
+		}
+		return substr($css, 0, (int)strpos($css, '*/') + 2) . "\n" . strtr($frame, $marks);
+	}
+
+	/** The values in one block of a template file, null if it is not there. */
+	private static function block(string $css, string $block): ?string {
+		$open = "\n" . $block . " {\n";
+		$start = strpos($css, $open);
+		$end = $start === false ? false : strpos($css, "\n}", $start);
+		return $end === false ? null : trim(substr($css, $start + strlen($open), $end - $start - strlen($open)));
+	}
+
+	/**
+	 * What a small picture of a template is drawn in, by day and by night, out of the template
+	 * itself. Reads its file, so only for the page that shows the pictures.
+	 *
+	 * @return array{light: array<string, string>, dark: array<string, string>}
+	 */
+	public function look(string $id): array {
+		$t = $this->template($id);
+		$css = $t === null ? '' : (string)@file_get_contents($this->dir() . '/' . $t['file']);
+		$scenes = self::block($css, ':root') ?? '';
+		$value = static fn (string $block, string $name): string => preg_match('/^\s*' . $name . ':\s*(.+);$/m', $block, $m) === 1 ? $m[1] : '';
+		$out = [];
+		foreach (['light' => 'day', 'dark' => 'night'] as $mode => $time) {
+			$values = self::block($css, '.' . $mode) ?? '';
+			$rail = self::color($value($values, '--theme-chrome'));
+			$out[$mode] = [
+				'primary' => self::color($value($values, '--color-primary-element')),
+				'background' => self::color($value($values, '--theme-ground-plain')),
+				// the scene shows through the app bar
+				'rail' => $rail === '' ? '' : $rail . '80',
+				'card' => self::color($value($values, '--color-main-background')),
+				'scene' => $value($scenes, '--theme-scene-' . $time),
+			];
+		}
+		return $out;
+	}
+
+	/**
+	 * Fonts of the app that the chosen design uses, with their address. A font that own CSS
+	 * brings itself is left to it.
+	 *
+	 * @return list<array{family: string, weight: string, url: string}>
+	 */
+	public function fonts(): array {
+		$id = $this->activeId();
+		$own = $this->ownDesign($id);
+		$names = $this->template($own['base'] ?? $id)['fonts'] ?? [];
+		$css = ($own['css'] ?? '') . $this->customCss();
+		$brought = preg_match_all('/@font-face\s*\{[^}]*?font-family:\s*["\']?([^;"\'}]+)/i', $css, $m) ? array_map(trim(...), $m[1]) : [];
+		$raw = @file_get_contents($this->dir() . '/fonts/fonts.json');
+		$list = $raw === false ? [] : json_decode($raw, true);
+		$out = [];
+		foreach (is_array($list) ? $list : [] as $f) {
+			if (!in_array($f['family'], $brought, true) && (in_array($f['family'], $names, true) || str_contains($css, $f['family']))) {
+				$out[] = ['family' => $f['family'], 'weight' => $f['weight'], 'url' => $this->webPath() . '/themes/fonts/' . $f['file'] . '?v=' . $this->appManager->getAppVersion(Application::APP_ID)];
+			}
+		}
+		return $out;
+	}
+
+	private function fontFaces(): string {
+		return implode("\n", array_map(
+			static fn (array $f) => "@font-face { font-family: '{$f['family']}'; font-weight: {$f['weight']}; font-display: swap; src: url(\"{$f['url']}\") format('woff2'); }",
+			$this->fonts(),
+		));
 	}
 
 	/**
 	 * Own designs of the administration: a bundled template as base (or none) plus own CSS. They are
 	 * chosen like a template, so switching between all of them works; the supplement CSS applies to each.
+	 * Those of the designer always stand on the template they are drawn on (as in design.ts).
 	 *
 	 * @return array<string, array{id: string, name: string, base: string, css: string}>
 	 */
@@ -85,8 +175,10 @@ class ThemeService {
 			if (!is_array($d) || !is_string($d['id'] ?? null) || preg_match(Schema::OWN_DESIGN_PATTERN, $d['id']) !== 1) {
 				continue;
 			}
-			$base = is_string($d['base'] ?? null) && $this->template($d['base']) !== null ? $d['base'] : '';
-			$out[$d['id']] = ['id' => $d['id'], 'name' => (string)($d['name'] ?? ''), 'base' => $base, 'css' => is_string($d['css'] ?? null) ? $d['css'] : ''];
+			$css = is_string($d['css'] ?? null) ? $d['css'] : '';
+			$base = preg_match(self::FROM_DESIGNER, $css) === 1 ? self::DESIGNER_BASE : ($d['base'] ?? null);
+			$base = is_string($base) && $this->template($base) !== null ? $base : '';
+			$out[$d['id']] = ['id' => $d['id'], 'name' => (string)($d['name'] ?? ''), 'base' => $base, 'css' => $css];
 		}
 		return $out;
 	}
@@ -105,6 +197,21 @@ class ThemeService {
 		return $this->activeId() !== '' || $this->customCss() !== '';
 	}
 
+	/**
+	 * CSS of the administration as it is served: rules filled in, raised above the template.
+	 */
+	private function served(string $css): string {
+		return CssPrecedence::raise(DesignRules::fill($css, $this->dir() . '/rules'));
+	}
+
+	/**
+	 * What is wrong with CSS somebody wants to save, null if it is fine. Reads it twice: as it was
+	 * sent, and as it will be served, because rewriting must never turn text into rules.
+	 */
+	public function cssProblem(string $css): ?string {
+		return CssGuard::problem($css) ?? CssGuard::problem(PageMarks::fast($this->served($css)));
+	}
+
 	public function css(): string {
 		$parts = [];
 		$id = $this->activeId();
@@ -112,14 +219,17 @@ class ThemeService {
 			if ($own['base'] !== '') {
 				$parts[] = $this->templateCss($own['base']);
 			}
-			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . CssPrecedence::raise($own['css']);
+			$parts[] = "/* Own design (Administration → NX Enhancer → Design) */\n" . $this->served($own['css']);
 		} elseif ($id !== '') {
 			$parts[] = $this->templateCss($id);
 		}
 		if (($custom = $this->customCss()) !== '') {
 			$parts[] = "/* Supplement for every design */\n" . CssPrecedence::raise($custom);
 		}
-		return implode("\n", $parts);
+		if ($parts !== [] && ($fonts = $this->fontFaces()) !== '') {
+			$parts[] = "/* Fonts of the app */\n" . $fonts;
+		}
+		return PageMarks::fast(implode("\n", $parts));
 	}
 
 	/**
@@ -140,7 +250,7 @@ class ThemeService {
 		$own = $this->ownDesign($id);
 		$base = $own['base'] ?? $id;
 		return substr(hash('sha256', implode('|', [
-			$this->appManager->getAppVersion(Application::APP_ID), $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', $this->customCss(),
+			$this->appManager->getAppVersion(Application::APP_ID), 'marks', $id, $base, $this->template($base)['hash'] ?? '', $own['css'] ?? '', DesignRules::hash($own['css'] ?? '', $this->dir() . '/rules'), $this->customCss(), $this->webPath(),
 		])), 0, 16);
 	}
 
@@ -152,6 +262,10 @@ class ThemeService {
 
 	private function customCss(): string {
 		return $this->appConfig->getValueString(Application::APP_ID, 'theme_custom_css', '', true);
+	}
+
+	private function webPath(): string {
+		return $this->appManager->getAppWebPath(Application::APP_ID);
 	}
 
 	private function dir(): string {

@@ -1,0 +1,7 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/kraeftig.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+:root, [data-theme-default], [data-theme-light], [data-theme-dark] { --theme-title-weight: 800; --nxs-w-active: 700; }
+#app-dashboard .nxe-hero__title { font-weight: 800 !important; letter-spacing: -.03em; line-height: 1.1; }
+#app-dashboard .panel--header h2 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.01em; }

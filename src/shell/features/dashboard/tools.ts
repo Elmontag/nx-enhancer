@@ -3,57 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { getCurrentUser } from '@nextcloud/auth'
-import axios from '@nextcloud/axios'
-import { generateRemoteUrl } from '@nextcloud/router'
 import { readShellState } from '../../state'
 import { ocs } from '@/shared/api'
 import { NC } from '@/shared/compat'
 import { savePrefs } from '@/shared/prefs'
-
-/**
- * A free name for an upload: "name (2).ext", "name (3).ext", … for the n-th attempt.
- *
- * @param name original file name
- * @param attempt 0 for the first attempt
- */
-export function candidate(name: string, attempt: number): string {
-	return attempt ? name.replace(/(\.[^.]*)?$/, (ext) => ` (${attempt + 1})${ext}`) : name
-}
-
-/**
- * Uploads files into the person's home folder, never overwriting: on a conflict the
- * next free name is used (If-None-Match: *).
- *
- * @param files files to upload
- * @param progress called after each file
- */
-export async function upload(files: File[], progress: (done: number, failed: number) => void): Promise<{ done: number, failed: number }> {
-	const uid = getCurrentUser()?.uid ?? ''
-	let done = 0
-	let failed = 0
-	for (const f of files) {
-		let ok = false
-		for (let attempt = 0; attempt < 10 && !ok; attempt++) {
-			const url = generateRemoteUrl('dav') + '/files/' + encodeURIComponent(uid) + '/' + encodeURIComponent(candidate(f.name, attempt))
-			try {
-				await axios.put(url, f, { headers: { 'If-None-Match': '*', 'Content-Type': f.type || 'application/octet-stream' } })
-				ok = true
-			} catch (e) {
-				if ((e as { response?: { status?: number } }).response?.status !== 412) {
-					break
-				}
-			}
-		}
-		if (ok) {
-			done++
-		} else {
-			failed++
-		}
-		progress(done, failed)
-	}
-	return { done, failed }
-}
 
 interface Saved { until: number, prev: string, msg?: string }
 const valid = (v: unknown): v is Saved => !!v && typeof (v as Saved).until === 'number' && typeof (v as Saved).prev === 'string'

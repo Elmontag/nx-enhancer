@@ -1,0 +1,12 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/knoten.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+.nxe-rail__item { border-radius: 50% !important; }
+.nxe-rail__item.is-active:not(.is-named) { background: var(--nxs-knot, var(--color-primary-element)) !important; color: var(--nxs-knot-ink, var(--color-primary-element-text)) !important; box-shadow: none !important; }
+.nxe-pill { border-radius: 99px !important; }
+.nxe-pill.is-active { background: var(--nxs-knot, var(--color-primary-element)) !important; color: var(--nxs-knot-ink, var(--color-primary-element-text)) !important; }
+.nxe-pill.is-active .nxe-pill__i { color: inherit; }
+html[data-nxe~="labels"] .nxe-rail__item { border-radius: 18px !important; }
+@media (max-width: 640px), (pointer: coarse) { .nxe-rail__item { border-radius: 18px !important; } }
+[data-themes*="highcontrast"] { --nxs-knot: var(--color-main-text) !important; --nxs-knot-ink: var(--color-main-background) !important; }

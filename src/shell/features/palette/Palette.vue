@@ -15,7 +15,7 @@ import { FileText, Laptop, Monitor, Pin, Search, Smartphone, Tablet } from 'luci
 import { computed, nextTick, ref } from 'vue'
 import AppIcon from '../../components/AppIcon.vue'
 import ShortcutIcon from '../shortcuts/ShortcutIcon.vue'
-import { loadRecent } from '../continuity/recent'
+import { loadRecent, trimmedPath } from '../continuity/recent'
 import { routeTo } from '../media/navigate'
 import { currentPage } from '../shortcuts/store'
 import { createActions, matchAction, standardActions } from './actions'
@@ -95,7 +95,7 @@ const recentHits = computed(() => {
 	if (q.value || !props.recent) {
 		return []
 	}
-	const here = currentPage()
+	const here = trimmedPath(currentPage())
 	return recentPages.value.filter((r) => r.path !== here).slice(0, 5)
 })
 /**

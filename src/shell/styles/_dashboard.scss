@@ -5,7 +5,7 @@
 
 // Nextcloud draws its own dashboard first (centered greeting, narrow columns); it stays unseen
 // until ours has placed the cards, then fades in. If the script cannot run, it shows after 3 s.
-html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
+html:not(meta)[data-nxe][data-nxe~="dashboard"] #app-dashboard {
 	&:not(:has(.panels[data-nxe-cols])) {
 		visibility: hidden;
 		animation: nxe-reveal 0s linear 3s forwards;
@@ -46,7 +46,7 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	}
 	#app-dashboard {
 		--nxe-card-pad: 20px;
-		--nxe-side: max(28px, calc((100% - var(--nxe-cap, 1280px)) / 2 + 28px));
+		--nxe-side: max(28px, calc((100% - var(--nxe-cap, 1800px)) / 2 + 28px));
 		box-sizing: border-box;
 		display: grid !important;
 		grid-template-columns: minmax(0, 1fr);
@@ -71,7 +71,6 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 		margin: 18px 0 0 !important;
 		padding: 0 var(--nxe-side) !important;
 	}
-	#app-dashboard .panels[data-nxe-cols="1"] { grid-template-rows: none !important; }
 	#app-dashboard .panels[data-nxe-cols="1"] > .panel { grid-column: 1 / -1 !important; grid-row: auto !important; }
 	#app-dashboard .panels > .panel:not([style*="grid-column"]) { grid-column: span 2; }
 	// tabs: everyday cards vs. administration
@@ -196,6 +195,11 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	:is(.empty-content__name, .empty-content__description) { margin: 0 !important; font-size: 14px !important; }
 	.empty-content__description { color: var(--color-text-maxcontrast) !important; }
 }
+// cards at the lower edge of the window run out softly (features/dashboard/cut.ts)
+#{$on}.nxe-dash #app-dashboard .panel[data-nxe-cut] {
+	mask-image: linear-gradient(#000 calc(var(--nxe-cut) - 48px), transparent var(--nxe-cut));
+	mask-clip: no-clip;
+}
 // our own widgets size to their content; flat cards have no scroll area
 #{$on}.nxe-dash #app-dashboard .panel:has(.nxe-widget) .panel--content { display: flex; flex-direction: column; max-height: none; overflow: visible !important; }
 #{$on}.nxe-dash #app-dashboard .panel[data-nxe-size="h"] { justify-content: flex-start; }
@@ -226,7 +230,6 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	padding: 26px var(--nxe-side, 28px) 18px;
 	color: var(--nxe-head-ink);
 	&.has-tabs { padding-bottom: 0; }
-	&.is-drop { box-shadow: inset 0 0 0 3px currentColor; }
 	// hard edge: the band carries the scene itself
 	&::before {
 		content: '';
@@ -341,6 +344,26 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 	&:focus-visible { outline: 2px solid var(--color-main-text) !important; outline-offset: -2px; }
 	&[aria-checked="true"] { font-weight: 600 !important; &::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-radius: 50%; background: var(--nxe-dot); } }
 }
+// Widgets in the header (features/dashboard/head.ts): their card stays in Nextcloud's grid, unseen
+#{$on}.nxe-dash #app-dashboard .panels > .panel[data-nxe-size="t"] { display: none !important; }
+#app-dashboard[data-nxe-tab="admin"] .nxe-hero__slot { display: none; }
+.nxe-hero__slot:empty { display: none; }
+.nxe-hero__slot--capture {
+	flex: 0 1 400px;
+	min-width: 260px;
+	.nxe-ph { display: none; }
+}
+.nxe-hero__slot--today {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 22px;
+	> .nxe-widget { flex: 1 1 auto; min-width: 0; }
+	// calendars to show and refresh: beside the hours, quiet until the pointer or the keyboard is there
+	> .nxe-ph { flex: none; gap: 0; margin-top: -8px; opacity: .72; }
+	&:is(:hover, :focus-within) > .nxe-ph { opacity: 1; }
+	> .nxe-ph :is(.nxe-ph__n, .nxe-ph__more) { display: none; }
+}
 // tabs on the lower edge of the header
 .nxe-tabs {
 	display: flex;
@@ -372,7 +395,6 @@ html:has(meta[name="nxenhancer-shell"][content~="dashboard"]) #app-dashboard {
 @media (max-width: 640px) {
 	.nxe-hero { padding: 20px var(--nxe-side, 16px) 16px; }
 	.nxe-hero__title { font-size: 25px; }
-	.nxe-hero__upload { display: none !important; }
 	// the buttons start at the left edge here, so do their menus
 	.nxe-hmenu__box { inset-inline: 0 auto; }
 	.nxe-hero__more .nxe-hmenu__box { inset-inline-start: -90px; }

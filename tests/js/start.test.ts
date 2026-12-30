@@ -61,6 +61,10 @@ group('timeline of today', () => {
 		expect(new Set(r.boxes.map((b) => b.lane)).size).toBe(2)
 		expect(Math.min(...r.boxes.map((b) => b.width))).toBeGreaterThan(0)
 	})
+	it('ends at the hour it is given and grows with a later event', () => {
+		expect(ribbon([], NOW, 18).ticks.at(-1)!.h).toBe(18)
+		expect(ribbon([ev(19, 0, 20, 30)], NOW, 18).ticks.at(-1)!.h).toBe(22)
+	})
 	it('has no line outside its hours', () => {
 		expect(ribbon([], new Date(2026, 11, 16, 6, 0)).now).toBeNull()
 	})

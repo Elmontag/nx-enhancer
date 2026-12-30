@@ -81,3 +81,18 @@ export async function api(page: Page, method: string, path: string, body?: unkno
 		return { status: r.status, json: json as { ocs?: { data?: Record<string, unknown> } } | null }
 	}, { method, path, body, opts: { token: opts.token !== false, ocsHeader: opts.ocsHeader !== false } })
 }
+
+/**
+ * Put the design settings back as they were. In two steps: a chosen design is checked against the
+ * own designs that are stored, so both in one request are refused once a test replaced the list.
+ *
+ * @param page page of the administrator
+ * @param before the values read before the test
+ */
+export async function putThemeBack(page: Page, before: Record<string, unknown>) {
+	const { theme_template: chosen, ...rest } = before
+	for (const values of [rest, { theme_template: chosen }]) {
+		const r = await api(page, 'PUT', 'apps/nxenhancer/api/v1/admin/theme', { values })
+		expect(r.status, 'the design settings are back as before the test').toBe(200)
+	}
+}

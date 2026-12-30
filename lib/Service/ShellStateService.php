@@ -52,7 +52,7 @@ class ShellStateService {
 		// display flags travel in the same meta element so the first paint is already right
 		$features['large'] = $mine['ui_density'] === 'large';
 		$features['labels'] = $features['rail'] && $mine['rail_names'] === 'always';
-		$features['names'] = $features['rail'] && $mine['rail_names'] === 'hover';
+		$features['names'] = $features['rail'] && in_array($mine['rail_names'], ['hover', 'tag'], true);
 		// without a theme there is no scene; the layout then keeps Nextcloud's own background
 		$features['bare'] = !$this->themes->hasTheme();
 
@@ -89,6 +89,8 @@ class ShellStateService {
 			'firstRun' => !$mine['rail_customized'] && $mine['seen_apps'] === [],
 			'paletteProviders' => $admin['palette_providers'],
 			'dashboardSizes' => (object)$mine['dashboard_sizes'],
+			'dashboardPlaces' => ['nxenhancer-today' => $mine['today_place'], 'nxenhancer-capture' => $mine['capture_place']],
+			'dashboardFixed' => array_values(array_intersect(['today_place', 'capture_place'], $this->settings->lockedKeys())),
 			'focus' => $mine['focus'][0] ?? null,
 			'apps' => $this->navigation->apps(),
 			'canOptOut' => (bool)$admin['allow_optout'],

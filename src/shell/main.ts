@@ -13,10 +13,11 @@ import { trackRecent } from './features/continuity/recent'
 import { mountDashboard } from './features/dashboard'
 import { emergencySwitch, localStore } from './features/emergency'
 import { mountFrameFit } from './features/frameFit'
+import { mountGlide } from './features/glide'
 import { patchHeaderHeight } from './features/headerCompat'
 import { applyMonoLogo } from './features/logo'
 import { watchLogout } from './features/logout'
-import { useOwnManifest } from './features/manifest'
+import { useOwnManifest, useOwnManifestEarly } from './features/manifest'
 import { enableContinuity, isPage } from './features/media/navigate'
 import { isStaged, listenToStage, resumeStage, stageOwner } from './features/media/stage'
 import { initMedia, stopAllMedia } from './features/media/store'
@@ -25,7 +26,8 @@ import { createShortcutStore } from './features/shortcuts/store'
 import { mountToasts } from './features/toasts'
 import { readShellState } from './state'
 import { NC } from '@/shared/compat'
-import { isEditable, waitFor } from '@/shared/dom'
+import { isEditable, pageReady, waitFor } from '@/shared/dom'
+import { syncMarks } from '@/shared/marks'
 
 import './styles/index.scss'
 
@@ -38,6 +40,7 @@ const root = document.documentElement
  */
 function off(reason?: unknown) {
 	document.querySelector('meta[name="nxenhancer-shell"]')?.remove()
+	syncMarks()
 	root.classList.remove('nxe-shell')
 	if (reason) {
 		// eslint-disable-next-line no-console -- tells administrators why the interface stepped back
@@ -46,12 +49,27 @@ function off(reason?: unknown) {
 }
 
 /**
- *
+ * Runs before the scripts of the app (see PageListener::addShell), some of which take seconds:
+ * the app bar stands in the first picture. Everything that
+ * needs the page of the app or Nextcloud's globals comes after `pageReady`.
  */
 async function boot() {
+	syncMarks()
 	const state = readShellState()
 	if (!state || emergencySwitch(window.location.search, localStore(), state.canOptOut || state.user.isAdmin) || !/^body-(user|settings)$/.test(document.body?.id ?? '')) {
 		off()
+		return
+	}
+	if (!isStaged()) {
+		useOwnManifestEarly()
+	}
+	const f = state.features
+	if (f.rail) {
+		applyMonoLogo(false)
+	}
+	const start = f.rail ? await waitFor<HTMLElement>(NC.headerStart, 8000) : null
+	if (f.rail && !start) {
+		off('header not found')
 		return
 	}
 	root.classList.add('nxe-shell')
@@ -59,21 +77,36 @@ async function boot() {
 	root.classList.toggle('nxe-in-stage', staged)
 	const store = createAppsStore(state)
 	const active = store.state.active
-	const f = state.features
+	if (f.media) {
+		if (resumeStage(isPage)) {
+			return
+		}
+		initMedia(active, stageOwner())
+	}
+	const shortcuts = f.shortcuts ? createShortcutStore(state.shortcuts?.own ?? [], state.shortcuts?.shared ?? []) : null
+
+	let openPalette: (() => void) | null = null
+	if (f.rail && start) {
+		watchInstall()
+		const host = document.createElement('div')
+		host.className = 'nxe-rail-host'
+		start.appendChild(host)
+		const name = state.user.displayName || state.user.uid
+		const user = { name, initials: name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') }
+		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? state.display.names : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, user, onPalette: () => pageReady.then(() => openPalette?.()) }) }).mount(host)
+	}
+
+	await pageReady
 	if (!staged) {
 		useOwnManifest()
 	}
-
+	mountGlide()
 	watchLogout(() => {
 		if (f.media) {
 			stopAllMedia()
 		}
 	})
 	if (f.media) {
-		if (resumeStage(isPage)) {
-			return
-		}
-		initMedia(active, stageOwner())
 		enableContinuity(active)
 		if (!staged) {
 			listenToStage()
@@ -87,9 +120,7 @@ async function boot() {
 	if (f.continuity && !staged) {
 		trackRecent()
 	}
-	const shortcuts = f.shortcuts ? createShortcutStore(state.shortcuts?.own ?? [], state.shortcuts?.shared ?? []) : null
 
-	let openPalette: (() => void) | null = null
 	if (f.palette) {
 		const host = document.createElement('div')
 		document.body.appendChild(host)
@@ -120,18 +151,6 @@ async function boot() {
 
 	if (f.rail) {
 		mountFrameFit()
-		watchInstall()
-		const start = await waitFor<HTMLElement>(NC.headerStart, 8000)
-		if (!start) {
-			off('header not found')
-			return
-		}
-		const host = document.createElement('div')
-		host.className = 'nxe-rail-host'
-		start.appendChild(host)
-		const name = state.user.displayName || state.user.uid
-		const user = { name, initials: name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') }
-		createApp({ render: () => h(Rail, { store, lineIcons: state.lineIcons, names: f.names ? 'hover' : f.labels ? 'always' : 'never', mediaEnabled: f.media, shortcuts: state.shortcuts?.inRail ? shortcuts : null, user, onPalette: () => openPalette?.() }) }).mount(host)
 		patchHeaderHeight()
 		applyMonoLogo()
 	}
@@ -150,15 +169,4 @@ async function boot() {
 	}
 }
 
-/**
- *
- */
-function start() {
-	boot().catch(off)
-}
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', start)
-} else {
-	start()
-}
+boot().catch(off)

@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Changing apps loads a new page, and the bar and the app are only built by scripts after that.
+// Browsers with cross-document view transitions keep the old picture until the new one has
+// something to show; the others change pages as before. Only opacity moves, and clicks reach the
+// new page all the time.
+@use 'base' as *;
+
+// Two ways out that must not restart each other: the time limit fades opacity, arriving content
+// fades by filter. With one property the old page would flash up again when content comes late.
+@keyframes nxe-swap-limit { to { opacity: 0; } }
+@keyframes nxe-swap-leave { to { filter: opacity(0); } }
+@keyframes nxe-swap-wait { from, to { opacity: 0; } }
+@keyframes nxe-swap-come { from { opacity: 0; } }
+// Blending belongs to this one way out: designs bring their own animation, for which it stays normal
+@keyframes nxe-swap-leave-bar { from { mix-blend-mode: plus-lighter; } to { filter: opacity(0); mix-blend-mode: plus-lighter; } }
+
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition { navigation: auto; }
+
+	#{$on}::view-transition { pointer-events: none; }
+	// The name makes the bar a picture of its own, in which backdrop-filter sees nothing of the page:
+	// while a menu of the bar is open it goes without, or the page would show through unblurred
+	#{$rail} #header:not(:has(.header-menu--opened, .nxe-menu)) { view-transition-name: nxe-rail; }
+
+	// The new page lies ready below, the old one goes: after 900 ms at the latest …
+	#{$on}::view-transition-new(root),
+	#{$on}::view-transition-group(nxe-rail) { animation: none; }
+	#{$on}::view-transition-new(root),
+	#{$on}::view-transition-old(root) { mix-blend-mode: normal; }
+	#{$on}::view-transition-old(root) { z-index: 1; animation: nxe-swap-limit 120ms linear 900ms both; }
+	// The bar is the last to be built and looks the same on every page. Both pictures of it are
+	// see-through: the new one waits and comes as the old one goes, or the logo would show twice
+	#{$on}::view-transition-new(nxe-rail),
+	#{$on}::view-transition-old(nxe-rail) { mix-blend-mode: normal; }
+	#{$on}::view-transition-new(nxe-rail) { animation: nxe-swap-wait 4s both; }
+	#{$on}::view-transition-old(nxe-rail) { z-index: 1; animation: nxe-swap-limit 120ms linear 4s both; }
+
+	// … or as soon as its content is there (the first animation keeps running unchanged)
+	// @nc-compat 34-35: #app-content-vue does not count, the server already sends it empty
+	#{$on}:has(.app-content, #app-content, #app-dashboard .panels[data-nxe-cols], #body-public)::view-transition-old(root) {
+		animation: nxe-swap-limit 120ms linear 900ms both, nxe-swap-leave 160ms ease-out both;
+	}
+	#{$on}:has(#nxe-rail)::view-transition-new(nxe-rail) { animation: nxe-swap-come 120ms ease-out both; }
+	#{$on}:has(#nxe-rail)::view-transition-old(nxe-rail) { animation: nxe-swap-limit 120ms linear 4s both, nxe-swap-leave-bar 120ms ease-out both; }
+}

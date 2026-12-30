@@ -19,6 +19,24 @@ export const sameDay = (a: Date, b: Date): boolean => a.toDateString() === b.toD
 export const hm = (d: Date): string => d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 
 /**
+ * From when to when, naming the day of an end that is not today: "22:00 – Wed 06:00".
+ *
+ * @param e the event
+ * @param e.start its beginning
+ * @param e.end its end
+ * @param now the current time
+ */
+export function spanText(e: { start: Date, end: Date }, now: Date): string {
+	const at = (d: Date) => {
+		// midnight at the end of today still is today
+		const near = d >= day0(now, -6) && d < day0(now, 7)
+		const day = sameDay(d, now) || +d === +day0(now, 1) ? '' : d.toLocaleDateString(locale(), near ? { weekday: 'short' } : { day: 'numeric', month: 'short' }) + ' '
+		return day + hm(d)
+	}
+	return at(e.start) + ' – ' + at(e.end)
+}
+
+/**
  * A day in words, seen from now: today, tomorrow, a weekday within a week, else the date.
  *
  * @param d day

@@ -71,6 +71,57 @@ test.describe('touch screens', () => {
 		})
 	}
 
+	test('the bar has its apps at their places from its first picture on', async ({ as }) => {
+		const { page } = await as('user')
+		await page.setViewportSize({ width: 390, height: 844 })
+		await page.addInitScript(() => {
+			const seen: string[] = []
+			;(window as unknown as { nxeSeen: string[] }).nxeSeen = seen
+			const note = () => {
+				const places = [...document.querySelectorAll<HTMLElement>('.nxe-rail__item')].filter((e) => e.offsetWidth)
+					.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)}+${Math.round(r.width)}${e.classList.contains('is-active') ? '*' : ''}` }).join(' ')
+				if (places && places !== seen.at(-1)) {
+					seen.push(places)
+				}
+				requestAnimationFrame(note)
+			}
+			requestAnimationFrame(note)
+		})
+		for (const path of ['/apps/files/', '/apps/dashboard/']) {
+			await open(page, path)
+			await expect(page.locator('#nxe-palette')).toBeAttached()
+			await page.waitForTimeout(1500)
+			expect(await page.evaluate(() => (window as unknown as { nxeSeen: string[] }).nxeSeen), path).toHaveLength(1)
+		}
+	})
+
+	test('the editor of the calendar fits a small phone, also with guests', async ({ as }) => {
+		const { page } = await as('user')
+		await page.setViewportSize({ width: 360, height: 740 })
+		await open(page, '/apps/files/')
+		const dav = (method: string, body?: string) => page.evaluate(async ([m, b]) => {
+			const w = window as unknown as { OC: { requestToken: string, getCurrentUser: () => { uid: string } } }
+			const r = await fetch(`/remote.php/dav/calendars/${encodeURIComponent(w.OC.getCurrentUser().uid)}/personal/nxe-e2e-guests.ics`, { method: m!, body: b, headers: { requesttoken: w.OC.requestToken, 'Content-Type': 'text/calendar' } })
+			return r.status
+		}, [method, body] as const)
+		// SCHEDULE-AGENT=NONE: nobody gets a mail
+		expect(await dav('PUT', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:nxe', 'BEGIN:VEVENT', 'UID:nxe-e2e-guests', 'DTSTAMP:20270101T000000Z', 'DTSTART:20270309T100000Z', 'DTEND:20270309T120000Z', 'SUMMARY:nxe guests', 'RRULE:FREQ=WEEKLY;COUNT=2', 'ORGANIZER;SCHEDULE-AGENT=NONE;CN=Host:mailto:host@example.org', 'ATTENDEE;SCHEDULE-AGENT=NONE;CN=A guest with quite a long name:mailto:a.guest.with.quite.a.long.name@example.org', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'))).toBeLessThan(300)
+		try {
+			const response = await page.goto('/apps/calendar/timeGridDay/2027-03-09')
+			test.skip(!response || response.status() >= 400, 'calendar is not installed')
+			await page.locator('.fc-timegrid-event', { hasText: 'nxe guests' }).first().click()
+			await expect(page.locator('.app-full .invitees-list-item').first()).toBeVisible()
+			const m = await page.evaluate(() => {
+				const box = document.querySelector<HTMLElement>('.app-full')!.closest<HTMLElement>('.modal-container__content')!
+				return { over: box.scrollWidth - box.clientWidth, top: document.querySelector('.app-full')!.getBoundingClientRect().top }
+			})
+			expect(m.over, 'nothing to scroll sideways').toBeLessThanOrEqual(0)
+			expect(m.top, 'no room for a header that is not there').toBeLessThan(20)
+		} finally {
+			await dav('DELETE')
+		}
+	})
+
 	test('turning the device moves the bar without loading the page again', async ({ as }) => {
 		const { page } = await as('user')
 		await page.setViewportSize({ width: 820, height: 1180 })
@@ -134,7 +185,7 @@ test.describe('touch screens', () => {
 		const target = ['activity', 'notes', 'tasks', 'deck', 'contacts', 'calendar'].map((id) => hrefs.find((h) => !inBar.includes(h) && h.endsWith(`/apps/${id}/`))).find(Boolean)
 		test.skip(!target, 'every app is in the bar')
 		await page.locator(`#nxe-more a[href="${target}"]`).click()
-		await expect(page).toHaveURL(new RegExp(target!.replace('/index.php', '').replace(/\//g, '\\/')), { timeout: 30_000 })
+		await expect(page).toHaveURL((url) => url.href.includes(target!.replace('/index.php', '')), { timeout: 30_000 })
 		await page.locator('#nxe-rail').waitFor()
 		await expect(page.locator('.nxe-rail__more')).toHaveClass(/is-active/)
 	})
@@ -252,6 +303,18 @@ test.describe('with a mouse', () => {
 		await page.waitForTimeout(200)
 		expect((await look(page)).header, 'no touch keyboard, the bar stays').toBe(true)
 	})
+})
+
+test('the page offers the whole cloud from the start, not its app alone', async ({ as }) => {
+	const { page } = await as('user')
+	// before the page is through with loading: whoever installs then must not get "Dashboard"
+	await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+		(window as unknown as { nxeManifest?: string | null }).nxeManifest = document.querySelector('link[rel="manifest"]')?.getAttribute('href')
+	}, { capture: true, once: true }))
+	for (const path of ['/apps/dashboard/', '/apps/files/']) {
+		await page.goto(path)
+		await expect.poll(() => page.evaluate(() => (window as unknown as { nxeManifest?: string }).nxeManifest), path).toMatch(/\/apps\/nxenhancer\/manifest\.webmanifest$/)
+	}
 })
 
 test('the manifest of the whole cloud: installable with a PNG icon, shortcuts of the pinned apps', async ({ as, instance }) => {

@@ -1,0 +1,15 @@
+/* Rules shared by designs made with the NX Enhancer designer; driven by the --nxs-* values of the design.
+ * Generated from css/kopfkarte.css of the designer (npm run regeln), do not edit here.
+ * SPDX-FileCopyrightText: 2026 NX Enhancer contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard { --nxe-side: max(0px, calc((100% - var(--nxe-cap, 1800px)) / 2)); padding: 12px 12px 12px 0 !important; }
+html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard > .panels { gap: 12px; margin-top: 12px !important; }
+:where(html.nxe-dash:not([data-nxe-edge="hard"])) .nxe-hero {
+  margin-inline: var(--nxe-side); padding: var(--nxs-head-pad, 28px 32px 22px); border-radius: var(--nxs-r-head, var(--nxs-r-card));
+  background: var(--nxs-card); -webkit-backdrop-filter: var(--nxs-blur-card); backdrop-filter: var(--nxs-blur-card); box-shadow: var(--nxs-edge), var(--nxs-shadow);
+}
+@media (max-width: 640px), (pointer: coarse) and (orientation: portrait) {
+  html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard { --nxe-side: 8px; padding: 8px 0 !important; }
+  html.nxe-dash:not([data-nxe-edge="hard"]) #app-dashboard > .panels { margin-top: 8px !important; gap: 8px; }
+  :where(html.nxe-dash:not([data-nxe-edge="hard"])) .nxe-hero { padding: var(--nxs-head-pad-s, 20px 18px 16px); }
+}

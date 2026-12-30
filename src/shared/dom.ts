@@ -4,6 +4,27 @@
  */
 
 /**
+ * Whether the scripts of the page are still running. `readyState` does not tell: it is "interactive"
+ * both before and after them.
+ */
+function starting(): boolean {
+	const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+	return document.readyState === 'loading' || (document.readyState === 'interactive' && !nav?.domContentLoadedEventStart)
+}
+
+/**
+ * Resolves once all scripts of the page ran. Our shell is the first of them (see
+ * lib/Listener/PageListener.php): before this, Nextcloud's globals (OC, web root, translations)
+ * and the page of the app are missing.
+ */
+export const pageReady: Promise<void> = starting()
+	? new Promise((resolve) => {
+			document.addEventListener('DOMContentLoaded', () => resolve(), { once: true })
+			window.addEventListener('load', () => resolve(), { once: true })
+		})
+	: Promise.resolve()
+
+/**
  * Resolves with the first element matching the selector, or null after the timeout.
  *
  * @param selector

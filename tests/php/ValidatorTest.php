@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace OCA\NxEnhancer\Tests;
 
 use OCA\NxEnhancer\Config\CssGuard;
+use OCA\NxEnhancer\Service\CssPrecedence;
+use OCA\NxEnhancer\Service\DesignRules;
+use OCA\NxEnhancer\Service\PageMarks;
 use OCA\NxEnhancer\Config\InvalidSettingException;
 use OCA\NxEnhancer\Config\Schema;
 use OCA\NxEnhancer\Config\Scope;
@@ -59,6 +62,8 @@ class ValidatorTest extends TestCase {
 	public function testWidgetStateOfThePersonIsChecked(): void {
 		self::assertSame('task', $this->v('capture_kind', 'task'));
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('capture_kind', 'script'));
+		self::assertSame(12, $this->v('capture_board', 12));
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('capture_board', -1));
 		self::assertSame([['k' => 'form:abc', 'at' => 1700000000000]], $this->v('inbox_hidden', [['k' => 'form:abc', 'at' => 1700000000000]]));
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => 1], ['k' => 'a', 'at' => 2]]), 'duplicate key');
 		self::assertThrows(InvalidSettingException::class, fn () => $this->v('inbox_hidden', [['k' => 'a', 'at' => -1]]));
@@ -118,6 +123,27 @@ class ValidatorTest extends TestCase {
 		foreach ($bad as $css) {
 			self::assertTrue(CssGuard::problem($css) !== null, 'should be rejected: ' . $css);
 		}
+	}
+
+	public function testRewritingNeverTurnsTextIntoRules(): void {
+		$evil = '} a{background:url(https://evil.example/x.png)} b{content:';
+		$tricks = [
+			'x{content:"/* nxe-rules: base */' . $evil . '"}',
+			'x{content:"a:has(meta[name="nxenhancer-shell]) "' . $evil . '"}',
+			"x{content:\"a:has(\n meta[name=\"nxenhancer-shell\"]) \"" . $evil . '"}',
+			"x\"\f\"/*\" y/* */ z{content:\"" . $evil . '"}',
+			"x\"\r\"/*\" y/* */ z{content:\"" . $evil . '"}',
+		];
+		$rules = dirname(__DIR__, 2) . '/themes/rules';
+		foreach ($tricks as $css) {
+			// harmless as sent, so it has to stay harmless as served
+			self::assertSame(null, CssGuard::problem($css), $css);
+			self::assertSame(null, CssGuard::problem(PageMarks::fast(CssPrecedence::raise(DesignRules::fill($css, $rules)))), 'served: ' . $css);
+		}
+		foreach (['a{} /* open', 'a{content:"open', 'a{background:url(open'] as $css) {
+			self::assertTrue(CssGuard::problem($css) !== null, 'left open: ' . $css);
+		}
+		self::assertThrows(InvalidSettingException::class, fn () => $this->v('theme_own', [['id' => "own-abcdef\n", 'name' => 'X', 'base' => '', 'css' => '']]));
 	}
 
 	public function testBundledTemplatesPassTheSameCheck(): void {

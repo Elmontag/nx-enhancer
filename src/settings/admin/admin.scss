@@ -37,9 +37,9 @@
 	}
 	.nxe-setting { max-width: none; }
 	.nxe-setting__row { justify-content: space-between; }
-	.nxe-choice { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+	.nxe-choice { grid-template-columns: minmax(0, 1fr) fit-content(60%); align-items: center; }
 	// the lock sits next to the value, as with the switches
-	.nxe-choice__value { flex-direction: row; align-items: center; .nxe-select { min-width: 180px; } .nxe-lock { align-self: center; } }
+	.nxe-choice__value { flex-direction: row; align-items: center; min-width: 0; .nxe-select { flex: 0 1 auto; min-width: min(180px, 100% - 44px); } .nxe-lock { align-self: center; } }
 }
 
 .nxe-modules {
@@ -151,58 +151,67 @@
 	}
 }
 
-.nxe-themes .nxe-theme { padding: 6px 6px 10px; }
+.nxe-themes__hint { margin: 0 0 10px; }
+// room for the button above when a card is brought into view
+.nxe-themes .nxe-theme { padding: 6px 6px 10px; scroll-margin-top: 56px; }
 .nxe-theme__name { padding: 0 4px; font-weight: 500; }
 
 .nxe-thumb {
-	--thumb-bg: var(--color-primary-element);
-	--thumb-rail: var(--color-main-background);
-	--thumb-primary: var(--color-primary-element);
-	--thumb-card: var(--color-main-background);
-	display: flex;
+	position: relative;
+	display: block;
 	height: 84px;
 	border-radius: 8px;
 	overflow: hidden;
-	background: var(--thumb-bg);
-	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
 
+	// by day, and over its right half by night
+	&__look {
+		position: absolute; inset: 0;
+		display: flex;
+		background: var(--thumb-scene, none) center / cover no-repeat, var(--thumb-background, var(--color-primary-element));
+		& + & { clip-path: inset(0 0 0 50%); }
+	}
+	&::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
 	&__rail {
 		display: flex; flex-direction: column; align-items: center; gap: 6px;
 		width: 18px; padding-top: 8px;
-		background: var(--thumb-rail);
-		i { width: 8px; height: 8px; border-radius: 2px; background: var(--thumb-primary); opacity: .9; }
+		background: var(--thumb-rail, var(--color-main-background));
+		i { width: 8px; height: 8px; border-radius: 2px; background: var(--thumb-primary, var(--color-primary-element)); opacity: .9; }
 	}
 	&__main { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
-	&__hero { height: 14px; width: 70%; border-radius: 4px; background: var(--thumb-primary); }
+	&__hero { height: 14px; width: 70%; border-radius: 4px; background: var(--thumb-primary, var(--color-primary-element)); }
 	&__cards {
 		flex: 1; display: grid; grid-template-columns: 2fr 1fr; gap: 5px;
-		i { border-radius: 4px; background: var(--thumb-card); }
+		i { border-radius: 4px; background: var(--thumb-card, var(--color-main-background)); }
 		i:last-child { grid-column: span 2; }
 	}
 }
 
-// "+ own design": the size of a card, quieter
-.nxe-theme--add {
-	color: var(--color-text-maxcontrast);
-	box-shadow: inset 0 0 0 1px var(--color-border-maxcontrast);
-	background: none;
-	&:hover { color: var(--color-main-text); }
-}
-.nxe-theme__plus { display: flex; align-items: center; justify-content: center; height: 84px; border-radius: 8px; border: 1px dashed var(--color-border-maxcontrast); }
-
-// the chosen own design: name, base, CSS
+// the chosen own design: name, where it comes from, CSS
 .nxe-own {
-	margin: 12px 0 16px;
+	min-width: 0;
 	padding: 14px 16px;
 	border-radius: var(--border-radius-large, 12px);
 	background: var(--color-background-hover);
-	&__row { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 10px; }
-	&__field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 0; }
+	&__field { display: flex; flex-direction: column; gap: 4px; max-width: 420px; .nxe-select { width: 100%; box-sizing: border-box; } }
+	&__origin { margin: 8px 0 12px; }
+	&__arrived { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 500; outline: none; > svg { flex: none; } }
+	&__designer { margin-bottom: 12px; }
 	&__remove { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 }
 
-.nxe-supplement {
-	margin-top: 20px;
+// what belongs to the chosen card takes a row of its own right below it, the cards after it fill the
+// gaps above
+.nxe-themes { grid-auto-flow: dense; > .nxe-customize, > .nxe-own { grid-column: 1 / -1; } }
+.nxe-customize {
+	padding: 12px 14px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-background-hover);
+	p { margin: 2px 0 10px; }
+	&__ways { display: flex; flex-wrap: wrap; gap: 8px; }
+}
+
+.nxe-supplement { margin-top: 20px; }
+.nxe-supplement, .nxe-fold {
 	> summary {
 		display: flex; align-items: center; gap: 8px;
 		min-height: 44px;
@@ -220,7 +229,23 @@
 	@media (prefers-reduced-motion: reduce) { > summary::before { transition: none; } }
 }
 
+// the way to the designer stands above the templates, where it is seen without scrolling
+.nxe-designer {
+	display: flex; gap: 16px;
+	margin-bottom: 20px;
+	padding: 16px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+	> svg { flex: none; }
+	&__text { min-width: 0; line-height: 1.45; }
+	p { margin: 2px 0 12px; }
+	&__steps { display: flex; flex-wrap: wrap; gap: 8px; }
+	&__question { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--color-border-dark); outline: none; p { font-weight: 500; } }
+	.nxe-setting__error { margin: 12px 0 0; }
+}
+
 // main text colour: the primary colour is no text colour and may lack contrast on the page
 .nxe-linkout { display: inline-flex; align-items: center; gap: 4px; color: var(--color-main-text); text-decoration: underline; text-underline-offset: 3px; &:hover { text-decoration-thickness: 2px; } }
-.nxe-setting__desc--flush { margin-inline-start: 0; }
+.nxe-setting__desc.nxe-setting__desc--flush { margin-inline-start: 0; }
 

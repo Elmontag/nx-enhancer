@@ -29,6 +29,8 @@ use OCP\IUserSession;
  */
 class RecentController extends OCSController {
 	public const MAX = 20;
+	/** What may stay of a query; the same list as KEEP in recent.ts. */
+	public const KEEP = ['dir', 'fileid', 'openfile', 'opendetails', 'view'];
 
 	public function __construct(
 		string $appName,
@@ -61,9 +63,9 @@ class RecentController extends OCSController {
 		if (!$this->settings->keepsRecent($uid)) {
 			return new DataResponse(['pages' => []]);
 		}
-		$values = $this->settings->userValues($uid);
+		$path = self::trimmed($path);
 		$entry = ['path' => $path, 'title' => mb_substr(trim($title), 0, 120) ?: '…', 'app' => $app, 't' => $this->time->getTime(), 'device' => $device];
-		$list = array_values(array_filter((array)$values['recent_pages'], static fn (array $p): bool => ($p['path'] ?? '') !== $path));
+		$list = array_values(array_filter($this->pages($uid), static fn (array $p): bool => ($p['path'] ?? '') !== $path));
 		array_unshift($list, $entry);
 		try {
 			$this->settings->setUser($uid, ['recent_pages' => array_slice($list, 0, self::MAX)]);
@@ -85,8 +87,32 @@ class RecentController extends OCSController {
 		return new DataResponse(['pages' => []]);
 	}
 
-	/** @return list<array<string, mixed>> */
+	/**
+	 * The address without what somebody typed: apps put search terms or a whole prepared
+	 * mail into the query. Only the folder and the open file stay.
+	 */
+	public static function trimmed(string $path): string {
+		[$rest, $hash] = array_pad(explode('#', $path, 2), 2, '');
+		[$base, $query] = array_pad(explode('?', $rest, 2), 2, '');
+		$parts = array_filter(explode('&', $query), static fn (string $p): bool => in_array(urldecode(explode('=', $p, 2)[0]), self::KEEP, true));
+		$hash = explode('?', $hash, 2)[0];
+		return $base . ($parts === [] ? '' : '?' . implode('&', $parts)) . ($hash === '' ? '' : '#' . $hash);
+	}
+
+	/**
+	 * Entries of earlier versions are trimmed as well; the next page opened stores them that way.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
 	private function pages(string $uid): array {
-		return $this->settings->keepsRecent($uid) ? array_values((array)$this->settings->userValues($uid)['recent_pages']) : [];
+		if (!$this->settings->keepsRecent($uid)) {
+			return [];
+		}
+		$pages = [];
+		foreach ((array)$this->settings->userValues($uid)['recent_pages'] as $p) {
+			$p['path'] = self::trimmed((string)($p['path'] ?? ''));
+			$pages[$p['path']] ??= $p;
+		}
+		return array_values($pages);
 	}
 }
